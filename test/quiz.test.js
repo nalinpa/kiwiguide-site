@@ -516,7 +516,7 @@ test("account screen: the owner's framing, sign-in only (no save), then the trip
   assert.ok(!acc.includes("thisTrip") && !acc.includes("session") && !acc.includes("q-dialog"), "no trip, no Saving to, no dialog");
   assert.ok(!src.includes("Save your trip"));
   // every sign-in ends in afterSignIn: the session, sign_up for a new account, the cards
-  assert.match(src, /function afterSignIn\(s, by, optIn\) \{\s*session = s;\s*if \(s\.isNew\) \{\s*track\("sign_up", \{ method: by \}\);\s*saveEmailOptIn\(fetch\.bind\(window\), s\.idToken, s\.uid, optIn\)\.catch\(function \(\) \{\}\);[^\n]*\s*\}\s*go\(S\.choice\);\s*\}/);
+  assert.match(src, /function afterSignIn\(s, by, optIn\) \{\s*session = s; acctEnt = null;\s*if \(s\.isNew\) \{\s*track\("sign_up", \{ method: by \}\);\s*saveEmailOptIn\(fetch\.bind\(window\), s\.idToken, s\.uid, optIn\)\.catch\(function \(\) \{\}\);[^\n]*\s*\}\s*go\(S\.choice\);\s*\}/);
   assert.match(src, /\}, function \(s\) \{ afterSignIn\(s, "email", acct\.optIn\); \}\);/);
   assert.match(src, /\}, function \(s\) \{ afterSignIn\(s, by, optIn\); \}\);/);
   assert.equal((src.match(/track\("sign_up"/g) || []).length, 1);
@@ -722,7 +722,7 @@ test("a free trip keeps Save and open in the app; a bought one shows Unlock This
   // a free trip is the only one the Save button can save, even from a stale button
   assert.match(fn("doSave"), /^  function doSave\(\) \{\s*if \(locked\(thisTrip\(\)\)\) return startUnlock\(\);/);
   // locked is tripOffer's rule 1, not a second copy of it
-  assert.match(pageSrc, /function locked\(t\) \{ return tripOffer\(t, \{ premium: false, paidTrips: 0 \}\)\.kind !== "free"; \}/);
+  assert.match(pageSrc, /function locked\(t\) \{\s*var k = tripOffer\(t, acctEnt\)\.kind;\s*return k !== "free" && k !== "owned";\s*\}/);
   assert.match(pageSrc, /act === "unlock"\) startUnlock\(\);/);
   // the hand-checked trip carries its template's free flag from builder-data.json
   assert.match(pageSrc, /free: o\.kind === "suggested" && !!/);
@@ -815,4 +815,19 @@ test("after the form: wait for the grant, save, spend; a failure after paying sa
   ]) assert.ok(pageSrc.includes(line), line);
   assert.match(fn("onUCancel"), /e\.preventDefault\(\);/);
   assert.match(fn("onUCancel"), /if \(u && u\.paidOnce && !u\.failed\)/);
+});
+
+// W12: a hand-checked trip for an account with premium is shown and saved like a free one
+test("W12: an owned trip shows the whole trip and Save and open in the app; unread or unreadable entitlements keep the taste", () => {
+  assert.match(pageSrc, /var acctEnt = null, entLoading = false;/);
+  // the account is read once the trip shows; only an answer that says premium lifts the taste (an error or no answer leaves it)
+  const read = fn("readEnt");
+  assert.match(read, /getEntitlements\(net\(\), session\.idToken\)\.then\(function \(e\) \{ acctEnt = e; if \(e\.premium\) render\(\); \}, function \(\) \{ \/\* unread: the taste stays \*\/ \}\)/);
+  assert.match(renderSrc, /if \(name === "reveal"\) readEnt\(\);/);
+  const reveal = screen("reveal", "done");
+  assert.ok(reveal.includes("data-act=\"unlock\">' + (acct.error ? \"Try again\" : \"Save and open in the app\")"), "owned: no Unlock This Trip, the save words");
+  assert.match(reveal, /owned = !lock && t\.kind === "suggested" && !t\.free;/);
+  // the click still goes through the unlock, which reads the account again before saving: no checkout, no spend (account.test)
+  assert.match(pageSrc, /function afterSignIn[^]*?acctEnt = null;/);
+  assert.match(pageSrc, /function finish\(email, title, kept\) \{[^]*?acctEnt = null;/);
 });

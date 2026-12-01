@@ -495,7 +495,19 @@ if (typeof document !== "undefined") (function () {
   var WIDE = matchMedia("(min-width: 1024px)"); // side by side: the same query as styles.css
   // A trip that isn't free shows a taste: the Trip view only (no Days switch), day 1 beside it from 1024px. A click on it
   // opens the price dialog (startUnlock); the day tabs and the activity lines would give the rest away.
-  function locked(t) { return tripOffer(t, { premium: false, paidTrips: 0 }).kind !== "free"; }
+  // An account the page hasn't read (or couldn't) is never taken for premium: only an answer saying premium lifts the taste
+  // for a hand-checked trip (owned: shown and saved like a free one, W12). The click still re-reads the account before saving.
+  var acctEnt = null, entLoading = false;
+  function locked(t) {
+    var k = tripOffer(t, acctEnt).kind;
+    return k !== "free" && k !== "owned";
+  }
+  function readEnt() {
+    var t = thisTrip();
+    if (!session || acctEnt || entLoading || !t || t.kind !== "suggested" || t.free) return;
+    entLoading = true;
+    getEntitlements(net(), session.idToken).then(function (e) { acctEnt = e; if (e.premium) render(); }, function () { /* unread: the taste stays */ }).then(function () { entLoading = false; });
+  }
   function tvLocked() { var t = STEPS[stepFromHash(location.hash)] === "reveal" && thisTrip(); return !!t && locked(t); }
   function paintTrip() {
     var el = document.getElementById("tv"), t = thisTrip(), P = load.pack, start = startDateFor(st, new Date());
@@ -678,7 +690,7 @@ if (typeof document !== "undefined") (function () {
           '<p class="q-small">' + esc((x.title || "Your trip") + (dt ? " · " + dt : "")) + '</p><p class="q-error" id="q-err" role="alert">' + esc(acct.error) + "</p>" +
           '<div class="q-actions q-stack"><button type="button" class="q-cta" data-act="replace">Replace it</button><button type="button" class="q-again" id="q-keep" data-act="keep" autofocus>Keep my trip</button></div></dialog>';
       }
-      var lock = locked(t);
+      var lock = locked(t), owned = !lock && t.kind === "suggested" && !t.free;
       var missing = t.missing.map(function (a) { return labelOf(ACTIVITIES, a).toLowerCase(); });
       // Where each picked activity is: one line per activity, naming its places and days, after the trip (so Day 1 is on a phone's first screen).
       var notes = lock ? "" : acts.map(function (a) {
@@ -692,6 +704,7 @@ if (typeof document !== "undefined") (function () {
         // the button at the top, before the trip (the owner, 2026-11-23 and 2026-11-26); its status and error lines take no
         // space while empty (styles.css); the dialog's own error line stands in while it is up
         (lock ? '<p class="q-lead">A taste of your trip. Unlock it to see every day and save it to Trips.</p><div class="q-actions q-stack"><button type="button" class="q-cta" data-act="unlock">' + (acct.error ? "Try again" : "Unlock This Trip") + "</button></div>"
+          : owned ? '<div class="q-actions q-stack"><button type="button" class="q-cta" data-act="unlock">' + (acct.error ? "Try again" : "Save and open in the app") + "</button></div>"
           : '<div class="q-actions q-stack"><button type="button" class="q-cta" data-act="save">' + (acct.error ? "Try again" : "Save and open in the app") + "</button></div>") +
         '<p class="q-status" id="q-status" role="status"></p>' + (dialog ? "" : '<p class="q-error" id="q-err" role="alert">' + esc(acct.error) + "</p>") +
         '<p class="q-match">' + esc(summaryLine(t, st)) + "</p>" +
@@ -753,6 +766,7 @@ if (typeof document !== "undefined") (function () {
     // one trip for the answers: no cards, it shows on its own (back from it goes past the cards: prevStep)
     if (name === "choice") { var list = options(); if (list.length === 1) { st.pick = list[0].key; save(); location.replace("#" + S.reveal); return; } }
     if (name === "reveal" && !thisTrip()) { st.pick = null; save(); location.replace("#" + S.choice); return; }
+    if (name === "reveal") readEnt();
     if (name === "reveal" && st.pick !== revealed) {
       revealed = st.pick; try { sessionStorage.setItem("kg-revealed", revealed); } catch (e) { /* fires again */ }
       track("quiz_reveal", Object.assign({ trip: st.pick }, measureParams(thisTrip(), st)));
@@ -969,7 +983,7 @@ if (typeof document !== "undefined") (function () {
   function finish(email, title, kept) {
     savedMem = { email: email, title: title, kept: !!kept, pick: st.pick };
     try { sessionStorage.setItem(SAVED, JSON.stringify(savedMem)); } catch (e) { /* the copy in memory shows it this time */ }
-    session = null;
+    session = null; acctEnt = null;
     go(S.done);
   }
 
@@ -1238,7 +1252,7 @@ if (typeof document !== "undefined") (function () {
 
   // Every sign-in ends here (email, Google, Apple): signed in, on to the trip cards. Nothing is saved until the trip's button.
   function afterSignIn(s, by, optIn) {
-    session = s;
+    session = s; acctEnt = null;
     if (s.isNew) {
       track("sign_up", { method: by });
       saveEmailOptIn(fetch.bind(window), s.idToken, s.uid, optIn).catch(function () {}); // yes or no is recorded; never awaited, never blocks

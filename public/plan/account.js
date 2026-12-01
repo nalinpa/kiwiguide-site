@@ -214,6 +214,83 @@ function saveFlow(fetchFn, idToken, body) {
   });
 }
 
+// ---- Paying for a trip. One unlock is made when Unlock is clicked (newUnlock); the page runs prepare, then (if there is
+// something to buy) checkout, then finish. `pay` is pay.js's functions (a parameter so this file tests alone).
+// The order is fixed: ask Replace or Keep, pay, wait for the grant, save, spend. Nothing is saved until the account's own
+// answer has cleared the unlock (u.cleared): a paid trip is left, premium is owned, or the payment has shown.
+function newUnlock(trip, uuid) {
+  return { trip: trip, spendId: uuid() }; // the spend id is not the trip's: replacing the one trip keeps its id
+}
+
+// The same call made twice at once shares the first one; once it has settled the next call runs again.
+function inflight(u, key, fn) {
+  if (u[key]) return u[key];
+  var p = u[key] = Promise.resolve().then(fn);
+  var clear = function () { u[key] = null; };
+  p.then(clear, clear);
+  return p;
+}
+
+// { result: "has-trip", existing } (ask Replace or Keep first; the page sets u.replace on Replace and calls again),
+// { result: "ready", offer: { kind } } (a paid trip is left, or premium is owned: save with no checkout),
+// or { result: "pay", offer, before } with the offer's price as the payment service will charge it.
+// Rejects, and clears nothing, when the account or the offer can't be read.
+function unlockPrepare(fetchFn, idToken, pay, u) {
+  return inflight(u, "_prepare", function () {
+    var asked = u.listed ? Promise.resolve() : listTrips(fetchFn, idToken).then(function (l) { u.listed = true; u.existing = l.length ? newestFirst(l)[0] : null; });
+    return asked.then(function () {
+      if (u.existing && !u.replace) return { result: "has-trip", existing: u.existing };
+      return pay.getEntitlements(fetchFn, idToken).then(function (ent) {
+        var o = pay.tripOffer(u.trip, ent);
+        if (o.kind === "free" || o.kind === "owned" || o.kind === "credit") { u.offer = o; u.cleared = true; return { result: "ready", offer: o }; }
+        if (o.kind !== "buy") throw { status: 0, error: "bad_answer" };
+        return pay.getOffers(fetchFn, idToken).then(function (offers) {
+          var of = offers[o.offer];
+          if (!of) throw { status: 0, error: "bad_answer" };
+          u.cleared = false;
+          u.before = { paidTrips: ent.paidTrips, premium: ent.premium };
+          u.offer = { offer: o.offer, bundle: o.bundle, productId: of.productId, priceCents: of.priceCents, currency: of.currency };
+          return { result: "pay", offer: u.offer, before: u.before };
+        });
+      });
+    });
+  });
+}
+
+// The one checkout of this unlock. Never before Replace was chosen, never when there is nothing to buy.
+function unlockCheckout(fetchFn, idToken, pay, u) {
+  if (u.session) return Promise.resolve(u.session);
+  return inflight(u, "_checkout", function () {
+    if (u.existing && !u.replace) throw { status: 0, error: "replace_first" };
+    if (!u.offer || !u.offer.offer) throw { status: 0, error: "nothing_to_buy" };
+    return pay.createCheckout(fetchFn, idToken, u.offer.offer).then(function (s) { u.session = s; return s; });
+  });
+}
+
+// After the form says the payment completed (or when prepare said ready): wait for the grant to show, save (POST, or PUT
+// over the replaced trip), then spend a paid trip with the unlock's own id. A hand-checked trip never spends.
+// A failed save leaves the paid trip alone and can be run again; a failed spend after a good save goes on.
+function unlockFinish(fetchFn, idToken, pay, u, body, opts) {
+  return inflight(u, "_finish", function () {
+    var granted = Promise.resolve();
+    if (!u.cleared) {
+      if (!u.before) throw { status: 0, error: "not_cleared" };
+      granted = pay.waitForGrant(fetchFn, idToken, u.before, { tries: opts && opts.tries, ms: opts && opts.ms, want: u.trip.kind === "suggested" ? "premium" : "trip" }).then(function (ok) {
+        if (!ok) throw { status: 0, error: "grant_pending" };
+        u.cleared = true;
+      });
+    }
+    return granted.then(function () {
+      if (u.saved) return;
+      return (u.replace ? replaceTrip(fetchFn, idToken, u.existing.id, body) : saveTrip(fetchFn, idToken, body)).then(function () { u.saved = true; });
+    }).then(function () {
+      if (u.trip.kind === "suggested") return { saved: true, spent: null };
+      if (u.spent) return { saved: true, spent: true };
+      return pay.spendTrip(fetchFn, idToken, u.spendId).then(function () { u.spent = true; return { saved: true, spent: true }; }, function () { return { saved: true, spent: false }; });
+    });
+  });
+}
+
 var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 // "1–10 Mar 2027", or "28 Feb – 3 Mar 2027" across months.
 function tripDates(start, end) {
@@ -247,4 +324,4 @@ function saveErrorMessage(status, error) {
   return "The trip could not be saved. Your account is kept. Try again.";
 }
 
-if (typeof module !== "undefined") module.exports = { FIREBASE_WEB_KEY: FIREBASE_WEB_KEY, GOOGLE_WEB_CLIENT_ID: GOOGLE_WEB_CLIENT_ID, googleAuthUrl: googleAuthUrl, newToken: newToken, readGoogleReturn: readGoogleReturn, signInWithGoogle: signInWithGoogle, completeGoogle: completeGoogle, APPLE_SERVICES_ID: APPLE_SERVICES_ID, appleAuthUrl: appleAuthUrl, sha256Hex: sha256Hex, signInWithApple: signInWithApple, createAccount: createAccount, tripBody: tripBody, signUp: signUp, signIn: signIn, resetPassword: resetPassword, saveEmailOptIn: saveEmailOptIn, listTrips: listTrips, saveTrip: saveTrip, replaceTrip: replaceTrip, tripDates: tripDates, saveFlow: saveFlow, guard: guard, newestFirst: newestFirst, authErrorMessage: authErrorMessage, saveErrorMessage: saveErrorMessage };
+if (typeof module !== "undefined") module.exports = { FIREBASE_WEB_KEY: FIREBASE_WEB_KEY, GOOGLE_WEB_CLIENT_ID: GOOGLE_WEB_CLIENT_ID, googleAuthUrl: googleAuthUrl, newToken: newToken, readGoogleReturn: readGoogleReturn, signInWithGoogle: signInWithGoogle, completeGoogle: completeGoogle, APPLE_SERVICES_ID: APPLE_SERVICES_ID, appleAuthUrl: appleAuthUrl, sha256Hex: sha256Hex, signInWithApple: signInWithApple, createAccount: createAccount, tripBody: tripBody, signUp: signUp, signIn: signIn, resetPassword: resetPassword, saveEmailOptIn: saveEmailOptIn, listTrips: listTrips, saveTrip: saveTrip, replaceTrip: replaceTrip, tripDates: tripDates, saveFlow: saveFlow, newUnlock: newUnlock, unlockPrepare: unlockPrepare, unlockCheckout: unlockCheckout, unlockFinish: unlockFinish, guard: guard, newestFirst: newestFirst, authErrorMessage: authErrorMessage, saveErrorMessage: saveErrorMessage };

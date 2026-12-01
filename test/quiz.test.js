@@ -703,3 +703,116 @@ test("the paused page names no price", () => {
   const html = runPaused("#start", {}).html;
   assert.doesNotMatch(html, /\$|price|pay|cost|free|premium|stripe|subscri/i);
 });
+
+// ---- Paying for a trip (Task 11) ----
+const pageSrc = src.slice(src.indexOf("// ---- the page ----"));
+const fn = (name) => { const at = pageSrc.indexOf("  function " + name + "("); assert.ok(at >= 0, name); return pageSrc.slice(at, pageSrc.indexOf("\n  }\n", at) + 4); };
+
+test("paused still wins: none of the payment code runs before the paused page returns", () => {
+  const paused = pageSrc.indexOf("if (PAUSED) {"), ret = pageSrc.indexOf("return;\n  }", paused);
+  assert.ok(paused > 0 && ret > paused);
+  for (const w of ["var unlock", "startUnlock", "STRIPE_JS", "createEmbeddedCheckoutPage"]) assert.ok(pageSrc.indexOf(w) > ret, w + " is after the paused return");
+});
+
+test("a free trip keeps Save and open in the app; a bought one shows Unlock This Trip", () => {
+  const reveal = screen("reveal", "done");
+  assert.ok(reveal.includes('data-act="save">\' + (acct.error ? "Try again" : "Save and open in the app")'), "the free trip's button as before");
+  assert.ok(reveal.includes('data-act="unlock">\' + (acct.error ? "Try again" : "Unlock This Trip")'), "the bought trip's button");
+  assert.match(reveal, /var lock = locked\(t\)/);
+  // a free trip is the only one the Save button can save, even from a stale button
+  assert.match(fn("doSave"), /^  function doSave\(\) \{\s*if \(locked\(thisTrip\(\)\)\) return startUnlock\(\);/);
+  // locked is tripOffer's rule 1, not a second copy of it
+  assert.match(pageSrc, /function locked\(t\) \{ return tripOffer\(t, \{ premium: false, paidTrips: 0 \}\)\.kind !== "free"; \}/);
+  assert.match(pageSrc, /act === "unlock"\) startUnlock\(\);/);
+  // the hand-checked trip carries its template's free flag from builder-data.json
+  assert.match(pageSrc, /free: o\.kind === "suggested" && !!/);
+});
+
+test("the taste: the Trip view only, no Days switch, day 1 beside it from 1024px; a click on the trip opens the price dialog", () => {
+  const paint = fn("paintTrip");
+  assert.match(paint, /var lock = locked\(t\)/);
+  assert.match(paint, /if \(lock\) \{ tv\.view = "trip"; tv\.day = 0; \}/);
+  assert.match(paint, /el\.className = "q-days tv tv-on-" \+ tv\.view \+ \(lock \? " tv-locked" : ""\)/);
+  assert.match(paint, /\(lock \? "" : '<div class="tv-switch">'/, "no Days switch on a locked trip");
+  // the click is caught before any day opens (a tap on a day row would switch to Days); scrolling is no click
+  const click = pageSrc.slice(pageSrc.indexOf('root.addEventListener("click"'));
+  assert.match(click, /if \(tvLocked\(\) && e\.target\.closest\("#tv"\)\) return startUnlock\(\);/);
+  assert.ok(click.indexOf('closest("#tv")') < click.indexOf('act === "tv-view"'));
+  // where each activity is, day by day, would give the whole trip away
+  assert.match(screen("reveal", "done"), /var notes = lock \? "" : /);
+  // from 1024px the day panel shows beside the list and the switch and tabs are hidden: day 1 only, as the day is pinned
+  assert.match(readFileSync(new URL("../public/styles.css", import.meta.url), "utf8"), /\.tv-switch, \.tv-tabs, \.tv-body > \.tv-i \{ display: none; \}/);
+});
+
+test("unlock: the has-trip question first (Keep ends the unlock), then the offer, then the form; one unlock at a time", () => {
+  const start = fn("startUnlock");
+  assert.match(start, /if \(!session \|\| g\.busy\(\)\) return;/);
+  assert.match(start, /if \(unlock\) \{ if \(unlock\.again && !\(ud && ud\.open\)\) unlock\.again\(\); return; \}/);
+  assert.match(start, /unlock = newUnlock\(thisTrip\(\), function \(\) \{ return crypto\.randomUUID\(\); \}\);/);
+  // prepare asks Replace or Keep through the page's own dialog
+  assert.match(fn("runPrepare"), /r\.result === "has-trip"\) \{ acct\.note = "has-trip"; acct\.existing = r\.existing;/);
+  assert.match(fn("keepIt"), /unlock = null;/);
+  assert.match(fn("doReplace"), /if \(unlock\) return replaceForUnlock\(\);/);
+  assert.match(fn("replaceForUnlock"), /unlock\.replace = true;/);
+  // the checkout is opened by the dialog's one button only, through unlockCheckout; the save only through unlockFinish
+  assert.equal((pageSrc.match(/unlockCheckout\(/g) || []).length, 1);
+  assert.equal((pageSrc.match(/unlockFinish\(/g) || []).length, 1);
+  // direct saves: Save and Replace, free trips only
+  assert.equal((pageSrc.match(/saveFlow\(/g) || []).length, 1);
+  assert.equal((pageSrc.match(/replaceTrip\(/g) || []).length, 1);
+  assert.equal((pageSrc.match(/saveTrip\(/g) || []).length, 0);
+  assert.match(fn("doReplace"), /if \(locked\(thisTrip\(\)\)\) return;/, "a stale Replace on a locked trip does nothing");
+});
+
+test("unlock: while the key is the placeholder the button says payments aren't set up and opens no checkout", () => {
+  const pay = fn("payClick");
+  assert.match(pay, /STRIPE_KEY === "pk_test_REPLACE_BEFORE_PREVIEW"/);
+  assert.ok(pay.indexOf("STRIPE_KEY ===") < pay.indexOf("unlockCheckout("), "checked before any checkout call");
+  assert.match(pay, /Payments aren't set up yet\.[^\n]*\n\s*return;/);
+});
+
+test("the form: Stripe.js from Stripe on demand; createEmbeddedCheckoutPage with the checkout's client secret; the form's onComplete starts the wait", () => {
+  assert.match(pageSrc, /var STRIPE_JS = "https:\/\/js\.stripe\.com\/dahlia\/stripe\.js";/);
+  const mount = fn("mountForm");
+  assert.match(mount, /Stripe\(STRIPE_KEY\)\.createEmbeddedCheckoutPage\(\{ fetchClientSecret: function \(\) \{ return Promise\.resolve\(s\.clientSecret\); \}, onComplete: onPaid \}\)/);
+  assert.match(mount, /\.mount\("#u-checkout"\)/);
+  const paidFn = fn("onPaid");
+  assert.match(paidFn, /if \(!u \|\| u\.paidOnce\) return;\s*u\.paidOnce = true;/);
+  assert.match(paidFn, /runFinish\(\)/);
+  assert.match(paidFn, /\.destroy\(\)/);
+});
+
+test("analytics: paywall_shown, begin_checkout and purchase carry the offer's own value and currency; trip_saved once per save", () => {
+  assert.match(fn("showPrice"), /track\("paywall_shown"\)/);
+  assert.match(fn("mountForm"), /track\("begin_checkout", \{ value: u\.offer\.priceCents \/ 100, currency: u\.offer\.currency \}\)/);
+  assert.match(fn("onPaid"), /track\("purchase", \{ transaction_id: u\.session\.sessionId, value: u\.offer\.priceCents \/ 100, currency: u\.offer\.currency \}\)/);
+  assert.equal((pageSrc.match(/track\("purchase"/g) || []).length, 1);
+  assert.equal((pageSrc.match(/track\("trip_saved"/g) || []).length, 3, "Save, Replace, and the one unlock save");
+  assert.match(fn("afterUnlock"), /track\("trip_saved", Object\.assign\(\{ trip: st\.pick, replaced: !!u\.replace \}, measureParams\(thisTrip\(\), st\)\)\);/);
+});
+
+test("the price dialog: the label from the offer, the plan's own words", () => {
+  assert.match(fn("showPrice"), /priceLabel\(u\.offer\.priceCents, u\.offer\.currency\)/);
+  for (const line of [
+    "Your trip, saved to Trips and yours to change. Premium is included: every place in the guide, and every trip feature.",
+    "Your trip, saved to Trips and yours to change.",
+    "Every place in the guide and every trip feature, this trip included.",
+    "You've paid for a trip that isn't saved yet. Unlock this one at no charge.",
+    '<h2 id="u-h">Unlock This Trip</h2>',
+  ]) assert.ok(pageSrc.includes(line), line);
+  assert.doesNotMatch(pageSrc, /Itinerary|\bPlans\b|Location/);
+});
+
+test("after the form: wait for the grant, save, spend; a failure after paying says so and retries without a checkout; Escape can't abandon a paid unlock", () => {
+  assert.match(fn("runFinish"), /unlockFinish\(net\(\), session\.idToken, PAY, u, newBody\(\)\)/);
+  const fail = fn("uFail");
+  assert.match(fail, /grant_pending/);
+  assert.match(fail, /u\.again = /);
+  for (const line of [
+    "Your payment went through and will show on your account shortly.",
+    "Your trip is paid for but isn't saved yet. Try again and it will be saved at no charge.",
+    "We couldn't reach payments. Nothing was charged and nothing was saved.",
+  ]) assert.ok(pageSrc.includes(line), line);
+  assert.match(fn("onUCancel"), /e\.preventDefault\(\);/);
+  assert.match(fn("onUCancel"), /if \(u && u\.paidOnce && !u\.failed\)/);
+});

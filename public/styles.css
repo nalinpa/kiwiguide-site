@@ -571,6 +571,9 @@ button.q-cta:disabled { opacity: 0.6; cursor: default; }
 .q-dialog p { margin: 0 0 8px; }
 .q-dialog .q-small { font-size: 0.875rem; color: var(--muted); }
 .q-dialog .q-actions { margin-top: 12px; }
+.q-pay { width: min(94vw, 460px); max-height: 92dvh; overflow-y: auto; }
+.q-price { font-size: 1.5rem; font-weight: 800; }
+#u-checkout { min-height: 120px; }
 .q-alt, .q-terms { margin: 0; text-align: center; }
 .q-terms { font-size: 0.8125rem; line-height: 1.45; color: var(--muted); margin-top: auto; }
 .q-link { font: inherit; background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; cursor: pointer; }

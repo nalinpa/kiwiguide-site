@@ -1,0 +1,92 @@
+// Paying for a trip: the calls to the payment service (commerce.blacksands.app) and the app's rules for what a trip needs.
+// Small functions that take fetchFn and the visitor's id token, so they test without a browser (test/pay.test.js); the
+// flow that ties them together is account.js (unlockPrepare, unlockCheckout, unlockFinish), the screens are quiz.js.
+// Prices are never written here: the page shows what /offers says will be charged.
+
+var COMMERCE = "https://commerce.blacksands.app/v1/apps/southislandguide";
+// The publishable key only (it is meant to be public). Test mode until Task 17; the placeholder keeps the pay button off.
+var STRIPE_KEY = "pk_test_REPLACE_BEFORE_PREVIEW";
+
+function payCount(n) { return typeof n === "number" && n >= 0 && n % 1 === 0; }
+function payBad() { return { status: 0, error: "bad_answer" }; }
+
+// What a trip needs, by the app's rules, in order. ent is { premium, paidTrips } from getEntitlements; anything else is
+// "unknown", never free: a trip is only saved when this says free, owned or credit, or once its payment has shown.
+function tripOffer(trip, ent) {
+  if (trip.kind === "suggested" && trip.free === true) return { kind: "free" };
+  if (!ent || typeof ent.premium !== "boolean" || !payCount(ent.paidTrips)) return { kind: "unknown" };
+  if (trip.kind === "suggested") return ent.premium ? { kind: "owned" } : { kind: "buy", offer: "premium" };
+  if (ent.paidTrips > 0) return { kind: "credit" };
+  // the server picks the product (the trip alone, or the bundle with premium) from what the account has
+  return { kind: "buy", offer: "trip", bundle: !ent.premium };
+}
+
+// One call. Every answer is { ok: true, data } or { ok: false, error }; anything else (a page, a half answer, no signal)
+// rejects, so the page can never take "unknown" for "fine".
+function payCall(fetchFn, idToken, method, path, payload) {
+  var opts = { method: method, headers: { Authorization: "Bearer " + idToken } };
+  if (payload) { opts.headers["Content-Type"] = "application/json"; opts.body = JSON.stringify(payload); }
+  return fetchFn(COMMERCE + path, opts).then(function (r) {
+    return r.json().then(function (b) { return b; }, function () { return null; }).then(function (b) {
+      if (!r.ok || !b || b.ok !== true || !b.data || typeof b.data !== "object") throw { status: r.ok ? 0 : r.status, error: b && typeof b.error === "string" ? b.error : "bad_answer" };
+      return b.data;
+    });
+  }, function () { throw { status: 0, error: "" }; });
+}
+
+function goodOffer(o) {
+  return o === null || (!!o && typeof o === "object" && typeof o.productId === "string" && typeof o.priceCents === "number" && o.priceCents > 0 && o.priceCents % 1 === 0 && typeof o.currency === "string" && /^[A-Za-z]{3}$/.test(o.currency));
+}
+// { premium, trip, paidTrips }: each offer is { productId, priceCents, currency } or null. priceCents is what will be charged.
+function getOffers(fetchFn, idToken) {
+  return payCall(fetchFn, idToken, "GET", "/offers").then(function (d) {
+    if (!goodOffer(d.premium) || !goodOffer(d.trip) || !payCount(d.paidTrips)) throw payBad();
+    return d;
+  });
+}
+// { premium, paidTrips }: premium is any entry.
+function getEntitlements(fetchFn, idToken) {
+  return payCall(fetchFn, idToken, "GET", "/entitlements").then(function (d) {
+    if (!Array.isArray(d.entitlements) || !payCount(d.paidTrips)) throw payBad();
+    return { premium: d.entitlements.length > 0, paidTrips: d.paidTrips };
+  });
+}
+// Only the offer's name goes: the server picks the product and the price.
+function createCheckout(fetchFn, idToken, offer) {
+  return payCall(fetchFn, idToken, "POST", "/checkout", { offer: offer }).then(function (d) {
+    if (typeof d.clientSecret !== "string" || !d.clientSecret || typeof d.sessionId !== "string" || !d.sessionId) throw payBad();
+    return { clientSecret: d.clientSecret, sessionId: d.sessionId };
+  });
+}
+
+// After the form says the payment completed, the grant lands by webhook: look until it shows. true when it does, false
+// after the tries; a look that fails counts as a try. before: { paidTrips, premium } as read before the checkout. want
+// "premium" (a hand-checked trip) waits for premium, "trip" (the default) for the paid-trip count to rise.
+function waitForGrant(fetchFn, idToken, before, opts) {
+  var tries = opts && opts.tries !== undefined ? opts.tries : 30, ms = opts && opts.ms !== undefined ? opts.ms : 2000, want = (opts && opts.want) || "trip";
+  function look(n) {
+    return getEntitlements(fetchFn, idToken).then(function (now) {
+      return want === "premium" ? now.premium && !before.premium : now.paidTrips > before.paidTrips;
+    }, function () { return false; }).then(function (got) {
+      if (got) return true;
+      if (n + 1 >= tries) return false;
+      return new Promise(function (go) { setTimeout(go, ms); }).then(function () { return look(n + 1); });
+    });
+  }
+  return tries > 0 ? look(0) : Promise.resolve(false);
+}
+
+// The spend id is made when Unlock is clicked: the same id twice spends once.
+function spendTrip(fetchFn, idToken, spendId) {
+  return payCall(fetchFn, idToken, "POST", "/trips/spend", { spendId: spendId }).then(function (d) {
+    if (d.spent !== true) throw payBad();
+    return d;
+  });
+}
+
+// The label for an amount in the offer's own currency.
+function priceLabel(cents, currency) {
+  return new Intl.NumberFormat("en-NZ", { style: "currency", currency: currency }).format(cents / 100);
+}
+
+if (typeof module !== "undefined") module.exports = { COMMERCE: COMMERCE, STRIPE_KEY: STRIPE_KEY, tripOffer: tripOffer, getOffers: getOffers, getEntitlements: getEntitlements, createCheckout: createCheckout, waitForGrant: waitForGrant, spendTrip: spendTrip, priceLabel: priceLabel };

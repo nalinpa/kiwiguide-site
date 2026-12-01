@@ -305,3 +305,237 @@ test("the plan page CSP allows Firestore", () => {
   assert.doesNotMatch(conn("/reset/*"), /firestore/);
   assert.doesNotMatch(h.split(/\r?\n(?=\S)/).find((b) => b.includes("/*\n") || /^\/\*\r?\n/.test(b)).match(/connect-src[^\r\n]*/)[0], /firestore/);
 });
+
+// ---- Paying for a trip (Task 11): the order, one unlock at a time, nothing paid-for saved free ----
+const P = createRequire(import.meta.url)("../public/plan/pay.js");
+const { newUnlock, unlockPrepare, unlockCheckout, unlockFinish } = A;
+const builtTrip = { kind: "built", key: "built-x", label: "Built", start: "christchurch", days: ten.days };
+const handTrip = { kind: "suggested", key: "two-days-x", label: "Hand", start: "christchurch", days: ten.days };
+const offerOf = (priceCents, currency = "nzd") => ({ productId: "p", priceCents, currency });
+const goodBody = tripBody(ten, "2027-01-01", uuid);
+const NOWAIT = { ms: 0 };
+
+// The api, the payment service and the trip api as one stand-in. w.calls holds "METHOD what" in the order sent.
+function world(o = {}) {
+  const w = { trips: [], premium: false, paidTrips: 0, calls: [], spends: [], posts: 0, ...o };
+  const f = async (url, opts) => {
+    const m = opts.method || "GET", path = url.replace(P.COMMERCE, "COMMERCE").replace("https://api.blacksands.app/v1/southislandguide/itineraries", "TRIPS");
+    w.calls.push(m + " " + path);
+    if (w.down && path.startsWith("COMMERCE")) throw new TypeError("network");
+    if (w.answer && w.answer[m + " " + path]) return w.answer[m + " " + path]();
+    if (path === "TRIPS") {
+      if (m === "GET") return res(200, { data: { itineraries: w.trips } });
+      if (w.saveFails) return res(500, {});
+      w.posts++; return res(200, { data: { id: "new" } });
+    }
+    if (path.startsWith("TRIPS/")) return w.saveFails ? res(500, {}) : res(200, {});
+    if (path === "COMMERCE/entitlements") return res(200, { ok: true, data: { entitlements: w.premium ? [{ productId: "p", purchaseId: "x", grantedAt: 1 }] : [], paidTrips: w.paidTrips } });
+    if (path === "COMMERCE/offers") return res(200, { ok: true, data: { premium: w.premium ? null : offerOf(2500), trip: w.paidTrips ? null : offerOf(w.premium ? 1500 : 2000), paidTrips: w.paidTrips } });
+    if (path === "COMMERCE/checkout") return w.checkoutStatus ? res(w.checkoutStatus, { ok: false, error: w.checkoutError }) : res(200, { ok: true, data: { clientSecret: "cs", sessionId: "sess_1" } });
+    if (path === "COMMERCE/trips/spend") {
+      if (w.spendFails) return res(500, { ok: false, error: "x" });
+      w.spends.push(JSON.parse(opts.body).spendId); return res(200, { ok: true, data: { spent: true, paidTrips: 0 } });
+    }
+    throw new Error("unexpected " + m + " " + path);
+  };
+  f.world = w;
+  return f;
+}
+const what = (f) => f.world.calls;
+const paid = (f) => { f.world.paidTrips += 1; }; // the webhook lands
+const sees = (f, re) => f.world.calls.some((c) => re.test(c));
+const prepared = async (f, trip) => { const u = newUnlock(trip, () => "spend-1"); const r = await unlockPrepare(f, "T", P, u); return { u, r }; };
+
+test("newUnlock: the spend id is made once, with the unlock", () => {
+  let k = 0;
+  const u = newUnlock(builtTrip, () => "id-" + ++k);
+  assert.equal(u.spendId, "id-1");
+  assert.equal(k, 1);
+});
+
+test("with a trip on the account: Replace or Keep shows before the checkout; Keep opens no checkout", async () => {
+  const f = world({ trips: [{ id: "old", title: "Old", updatedAt: 5 }] });
+  const { u, r } = await prepared(f, builtTrip);
+  assert.deepEqual([r.result, r.existing.id], ["has-trip", "old"]);
+  // nothing about money is asked or sent while the question is open
+  assert.deepEqual(what(f), ["GET TRIPS"]);
+  // and the checkout refuses until Replace was chosen: Keep never gets here
+  await assert.rejects(unlockCheckout(f, "T", P, u), (e) => e.error === "replace_first");
+  assert.ok(!sees(f, /checkout/), "Keep (no Replace) never opens a checkout");
+  // Replace: now the offer is read, then the checkout may open
+  u.replace = true;
+  assert.equal((await unlockPrepare(f, "T", P, u)).result, "pay");
+  assert.equal((await unlockCheckout(f, "T", P, u)).sessionId, "sess_1");
+  assert.equal(what(f).filter((c) => c === "GET TRIPS").length, 1, "the list is read once");
+});
+
+test("prepare: no trip on the account goes to the offer, its price read from the payment service", async () => {
+  const { r } = await prepared(world({}), builtTrip);
+  assert.equal(r.result, "pay");
+  assert.deepEqual([r.offer.offer, r.offer.bundle, r.offer.priceCents, r.offer.currency], ["trip", true, 2000, "nzd"]);
+  assert.deepEqual(r.before, { paidTrips: 0, premium: false });
+  const p2 = await prepared(world({ premium: true }), builtTrip);
+  assert.deepEqual([p2.r.offer.bundle, p2.r.offer.priceCents], [false, 1500], "premium owner: the trip alone, at its own price");
+  const p3 = await prepared(world({}), handTrip);
+  assert.deepEqual([p3.r.offer.offer, p3.r.offer.priceCents], ["premium", 2500]);
+});
+
+test("after payment: save (POST, or PUT over the replaced trip), then spend with the unlock's own id, in that order", async () => {
+  for (const replace of [false, true]) {
+    const f = world(replace ? { trips: [{ id: "old", updatedAt: 1 }] } : {});
+    const { u, r } = await prepared(f, builtTrip);
+    if (replace) { u.replace = true; assert.equal((await unlockPrepare(f, "T", P, u)).result, "pay"); } else assert.equal(r.result, "pay");
+    await unlockCheckout(f, "T", P, u);
+    paid(f);
+    f.world.calls.length = 0;
+    assert.deepEqual(await unlockFinish(f, "T", P, u, goodBody, NOWAIT), { saved: true, spent: true });
+    assert.deepEqual(what(f), ["GET COMMERCE/entitlements", replace ? "PUT TRIPS/old" : "POST TRIPS", "POST COMMERCE/trips/spend"]);
+    assert.deepEqual(f.world.spends, ["spend-1"], "the id made when Unlock was clicked");
+  }
+});
+
+test("the order: no save before the grant shows, never on the form's word alone; the retry only re-checks", async () => {
+  const f = world({});
+  const { u } = await prepared(f, builtTrip);
+  await unlockCheckout(f, "T", P, u);
+  f.world.calls.length = 0;
+  // the form said complete but the paid trip never shows (30 looks): nothing saved, nothing spent
+  await assert.rejects(unlockFinish(f, "T", P, u, goodBody, NOWAIT), (e) => e.error === "grant_pending");
+  assert.ok(!sees(f, /TRIPS|spend/), what(f).join(", "));
+  assert.equal(what(f).filter((c) => c === "GET COMMERCE/entitlements").length, 30);
+  // it shows on the retry: re-check, save, spend; never a second checkout
+  paid(f);
+  assert.deepEqual(await unlockFinish(f, "T", P, u, goodBody, NOWAIT), { saved: true, spent: true });
+  assert.equal(what(f).filter((c) => c === "POST COMMERCE/checkout").length, 0);
+});
+
+test("a failed save after paying leaves the paid trip alone; the retry saves at no charge, then spends once", async () => {
+  const f = world({});
+  const { u } = await prepared(f, builtTrip);
+  await unlockCheckout(f, "T", P, u);
+  paid(f);
+  f.world.saveFails = true;
+  await assert.rejects(unlockFinish(f, "T", P, u, goodBody, NOWAIT), (e) => e.status === 500);
+  assert.deepEqual(f.world.spends, [], "not spent: the trip isn't saved");
+  assert.equal(f.world.paidTrips, 1, "the paid trip is still on the account");
+  f.world.saveFails = false;
+  f.world.calls.length = 0;
+  assert.deepEqual(await unlockFinish(f, "T", P, u, goodBody, NOWAIT), { saved: true, spent: true });
+  assert.ok(!sees(f, /checkout/), "a retry never opens another checkout");
+  assert.deepEqual(f.world.spends, ["spend-1"]);
+});
+
+test("a failed spend after a good save keeps the saved trip and goes on", async () => {
+  const f = world({ paidTrips: 1 });
+  const { u } = await prepared(f, builtTrip);
+  f.world.spendFails = true;
+  assert.deepEqual(await unlockFinish(f, "T", P, u, goodBody, NOWAIT), { saved: true, spent: false });
+  assert.equal(f.world.posts, 1);
+});
+
+test("with a paid trip left: no checkout; save then spend", async () => {
+  const f = world({ paidTrips: 1 });
+  const { u, r } = await prepared(f, builtTrip);
+  assert.deepEqual([r.result, r.offer.kind], ["ready", "credit"]);
+  await assert.rejects(unlockCheckout(f, "T", P, u), (e) => e.error === "nothing_to_buy");
+  f.world.calls.length = 0;
+  assert.deepEqual(await unlockFinish(f, "T", P, u, goodBody, NOWAIT), { saved: true, spent: true });
+  assert.deepEqual(what(f), ["POST TRIPS", "POST COMMERCE/trips/spend"], "no grant wait for a trip already paid");
+});
+
+test("a hand-checked trip never spends a paid trip: premium owned saves with no spend; bought premium saves after its grant", async () => {
+  const owned = world({ premium: true, paidTrips: 2 });
+  const a = await prepared(owned, handTrip);
+  assert.deepEqual([a.r.result, a.r.offer.kind], ["ready", "owned"]);
+  assert.deepEqual(await unlockFinish(owned, "T", P, a.u, goodBody, NOWAIT), { saved: true, spent: null });
+  assert.ok(!sees(owned, /spend/));
+  const f = world({ paidTrips: 2 });
+  const { u, r } = await prepared(f, handTrip);
+  assert.deepEqual([r.result, r.offer.offer], ["pay", "premium"]);
+  await unlockCheckout(f, "T", P, u);
+  await assert.rejects(unlockFinish(f, "T", P, u, goodBody, NOWAIT), (e) => e.error === "grant_pending"); // a paid trip is no grant for premium
+  f.world.premium = true;
+  assert.deepEqual(await unlockFinish(f, "T", P, u, goodBody, NOWAIT), { saved: true, spent: null });
+  assert.ok(!sees(f, /spend/));
+  assert.equal(f.world.paidTrips, 2);
+});
+
+// W1: every way the answer can fail ends in no save
+test("W1: the payment service down, or an answer it doesn't understand, saves nothing", async () => {
+  const cases = {
+    down: { down: true },
+    notJson: { answer: { "GET COMMERCE/entitlements": () => ({ ok: true, status: 200, json: async () => { throw new SyntaxError("<html>"); } }) } },
+    noData: { answer: { "GET COMMERCE/entitlements": () => res(200, { ok: true }) } },
+    badCount: { answer: { "GET COMMERCE/entitlements": () => res(200, { ok: true, data: { entitlements: [], paidTrips: "1" } }) } },
+    serverError: { answer: { "GET COMMERCE/entitlements": () => res(500, { ok: false, error: "x" }) } },
+    noOffer: { answer: { "GET COMMERCE/offers": () => res(200, { ok: true, data: { premium: null, trip: null, paidTrips: 0 } }) } },
+  };
+  for (const trip of [builtTrip, handTrip]) for (const [name, o] of Object.entries(cases)) {
+    const f = world(o);
+    const u = newUnlock(trip, () => "s");
+    await assert.rejects(unlockPrepare(f, "T", P, u), (e) => typeof e.status === "number", name);
+    // and the save step refuses an unlock nothing cleared
+    await assert.rejects(unlockFinish(f, "T", P, u, goodBody, NOWAIT), (e) => e.error === "not_cleared", name);
+    assert.ok(!sees(f, /POST TRIPS|PUT TRIPS|spend|checkout/), name + ": " + what(f).join(", "));
+  }
+});
+
+test("W1: a refused checkout clears nothing, so nothing is saved", async () => {
+  for (const [status, error] of [[409, "owned"], [409, "has_paid_trip"], [404, "no_product"], [503, "checkout_unavailable"], [401, "unauthorized"]]) {
+    const f = world({ checkoutStatus: status, checkoutError: error });
+    const { u } = await prepared(f, builtTrip);
+    await assert.rejects(unlockCheckout(f, "T", P, u), (e) => e.status === status && e.error === error);
+    await assert.rejects(unlockFinish(f, "T", P, u, goodBody, NOWAIT), (e) => e.error === "grant_pending");
+    assert.ok(!sees(f, /POST TRIPS|PUT TRIPS|spend/), error);
+  }
+  const f = world({});
+  await assert.rejects(unlockFinish(f, "T", P, newUnlock(builtTrip, () => "s"), goodBody, NOWAIT), (e) => e.error === "not_cleared");
+  assert.deepEqual(what(f), []);
+});
+
+// W3
+test("W3: a second click, a second dialog or a slow answer starts one checkout, one save and one spend", async () => {
+  const f = world({});
+  const { u } = await prepared(f, builtTrip);
+  const [a, b] = await Promise.all([unlockCheckout(f, "T", P, u), unlockCheckout(f, "T", P, u)]);
+  assert.deepEqual(a, b);
+  await unlockCheckout(f, "T", P, u);
+  assert.equal(what(f).filter((c) => c === "POST COMMERCE/checkout").length, 1);
+  paid(f);
+  const [x, y] = await Promise.all([unlockFinish(f, "T", P, u, goodBody, NOWAIT), unlockFinish(f, "T", P, u, goodBody, NOWAIT)]);
+  assert.deepEqual(x, y);
+  await unlockFinish(f, "T", P, u, goodBody, NOWAIT);
+  assert.equal(f.world.posts, 1, "one save");
+  assert.deepEqual(f.world.spends, ["spend-1"], "one spend");
+});
+
+// W4
+test("W4: paid, then the tab closed: signing in again, the same trip unlocks with no checkout and no price", async () => {
+  const f = world({ paidTrips: 1 }); // the first visit paid; this is a fresh page and a fresh unlock
+  const { u, r } = await prepared(f, builtTrip);
+  assert.equal(r.result, "ready");
+  assert.ok(!sees(f, /checkout|offers/));
+  assert.deepEqual(await unlockFinish(f, "T", P, u, goodBody, NOWAIT), { saved: true, spent: true });
+});
+
+test("the plan page CSP allows Stripe's form and the payment service, and loosens nothing else", () => {
+  const h = readFileSync(new URL("../public/_headers", import.meta.url), "utf8");
+  const blocks = h.split(/\r?\n(?=\S)/);
+  const csp = (path) => /Content-Security-Policy: ([^\r\n]*)/.exec(blocks.find((b) => b.startsWith(path + "\n") || b.startsWith(path + "\r")))[1];
+  const dir = (c, name) => (c.split("; ").find((d) => d.startsWith(name + " ")) || "").split(" ").slice(1);
+  const plan = csp("/plan/*");
+  // docs.stripe.com/security/guide, "Stripe.js": script-src and frame-src js.stripe.com and *.js.stripe.com; frame-src hooks.stripe.com (redirect methods); connect-src api.stripe.com
+  for (const s of ["https://js.stripe.com", "https://*.js.stripe.com"]) assert.ok(dir(plan, "script-src").includes(s) && dir(plan, "frame-src").includes(s), s);
+  assert.ok(dir(plan, "frame-src").includes("https://hooks.stripe.com"));
+  for (const s of ["https://api.stripe.com", "https://commerce.blacksands.app"]) assert.ok(dir(plan, "connect-src").includes(s), s);
+  // what was there stays
+  for (const s of ["'self'", "https://www.googletagmanager.com"]) assert.ok(dir(plan, "script-src").includes(s), s);
+  for (const s of ["'self'", "https://identitytoolkit.googleapis.com", "https://firestore.googleapis.com", "https://api.blacksands.app", "https://*.google-analytics.com", "https://analytics.google.com", "https://*.analytics.google.com", "https://*.googletagmanager.com"]) assert.ok(dir(plan, "connect-src").includes(s), s);
+  assert.deepEqual(dir(plan, "img-src"), ["'self'", "https://api.blacksands.app", "https://*.google-analytics.com", "https://*.googletagmanager.com"]);
+  assert.deepEqual(dir(plan, "default-src"), ["'self'"]);
+  for (const d of ["object-src", "base-uri", "form-action", "frame-ancestors"]) assert.deepEqual(dir(plan, d), ["'none'"], d);
+  assert.ok(!plan.includes("unsafe-inline") && !plan.includes("unsafe-eval"));
+  // no other block knows Stripe or the payment service
+  for (const b of blocks) if (!b.startsWith("/plan/*") && !b.startsWith("#")) assert.doesNotMatch(b, /stripe|commerce/i, b.split("\n")[0]);
+  assert.deepEqual(dir(csp("/reset/*"), "connect-src"), ["https://identitytoolkit.googleapis.com"]);
+});

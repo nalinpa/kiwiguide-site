@@ -361,7 +361,7 @@ test("wired in: script tag before quiz.js, the reveal uses the view, no inline s
 });
 
 test("budget: everything the quiz loads is under 300 KB gzipped", () => {
-  const files = ["plan/index.html", "styles.css", "plan/measure.js", "plan/account.js", "plan/builder.js", "plan/tripview.js", "plan/quiz.js", "plan/pack.js", "plan/builder-data.json", "plan/trips.json", "img/icons.svg"];
+  const files = ["plan/index.html", "styles.css", "plan/measure.js", "plan/account.js", "plan/pay.js", "plan/builder.js", "plan/tripview.js", "plan/quiz.js", "plan/pack.js", "plan/builder-data.json", "plan/trips.json", "img/icons.svg"];
   const total = files.reduce((s, f) => s + gzipSync(read(f)).length, 0);
   assert.ok(total < 300 * 1024, total + " bytes");
 });

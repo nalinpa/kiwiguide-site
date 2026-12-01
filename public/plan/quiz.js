@@ -482,7 +482,8 @@ if (typeof document !== "undefined") (function () {
             var p = places[it.siteId] || {};
             return Object.assign({}, it, { thumb: p.thumb, fallback: p.fallback, category: p.category || [], activities: p.activities || [] });
           }) });
-        }) });
+        }), // a hand-checked trip is free when its template says so (builder-data.json); a built one never is
+        free: o.kind === "suggested" && !!(load.data.templates.filter(function (t) { return t.key === o.key; })[0] || {}).free });
       }) };
     }
     return cache.list;
@@ -492,16 +493,22 @@ if (typeof document !== "undefined") (function () {
   // Repainted on its own, so a tap on a day keeps the page where it is.
   var tv = { pick: null, view: "trip", day: 0 };
   var WIDE = matchMedia("(min-width: 1024px)"); // side by side: the same query as styles.css
+  // A trip that isn't free shows a taste: the Trip view only (no Days switch), day 1 beside it from 1024px. A click on it
+  // opens the price dialog (startUnlock); the day tabs and the activity lines would give the rest away.
+  function locked(t) { return tripOffer(t, { premium: false, paidTrips: 0 }).kind !== "free"; }
+  function tvLocked() { var t = STEPS[stepFromHash(location.hash)] === "reveal" && thisTrip(); return !!t && locked(t); }
   function paintTrip() {
     var el = document.getElementById("tv"), t = thisTrip(), P = load.pack, start = startDateFor(st, new Date());
+    var lock = locked(t);
+    if (lock) { tv.view = "trip"; tv.day = 0; }
     var look = function (id) { return load.data.places[id]; };
     t = Object.assign({}, t, { days: t.days.map(function (d, i) { return Object.assign({}, d, { date: addDays(start, i) }); }) }); // dated as tripBody dates the saved trip
     var n = tv.day = TripView.clampDay(tv.day, t), rows = TripView.tripRows(t, P, look), row = rows[n];
     rows.forEach(function (r) { r.warn = r.overLimit ? driveLine(r.overLimit, st.drive) : ""; });
-    el.className = "q-days tv tv-on-" + tv.view;
-    el.innerHTML = dots('<div class="tv-switch">' + ["trip", "days"].map(function (v) {
+    el.className = "q-days tv tv-on-" + tv.view + (lock ? " tv-locked" : "");
+    el.innerHTML = dots((lock ? "" : '<div class="tv-switch">' + ["trip", "days"].map(function (v) {
       return '<button type="button" data-act="tv-view" data-val="' + v + '" aria-pressed="' + (tv.view === v) + '">' + (v === "trip" ? "Trip" : "Days") + "</button>";
-    }).join("") + "</div>" +
+    }).join("") + "</div>") +
       '<div class="tv-trip">' + TripView.renderTrip(rows, n) + "</div>" +
       // a tab stop of its own, so a keyboard can scroll the side by side day (WebKit gives a scroller none)
       '<div class="tv-days" tabindex="0" role="region" aria-label="' + esc(row.dateLabel) + '"><div class="tv-tabs">' + t.days.map(function (d, i) {
@@ -660,7 +667,8 @@ if (typeof document !== "undefined") (function () {
             '<span class="q-trip-text"><b class="q-badge ' + (built ? "q-built" : "q-sugg") + '">' + (built ? "Built for you" : "Hand-checked trip") + "</b><strong>" + esc(t.label) + "</strong><span>" + esc(routeLine(t)) + "</span><em>" + days(t.days.length) + " · " + esc(endLabel(t)) + "</em></span></button>";
         }).join("");
     },
-    // The trip, with one button: Save and open in the app (owner, 2026-11-26). Never saved here: render sends a saved one to done.
+    // The trip, with one button: Save and open in the app (owner, 2026-11-26), or Unlock This Trip for one that isn't free (a taste of it
+    // shows, paintTrip). Never saved here: render sends a saved one to done.
     reveal: function () {
       var t = thisTrip(), w = whenLabel(), sline = seasonLine(st.season), acts = st.activities, dialog = "";
       // the account has a trip of its own: Replace or Keep
@@ -670,9 +678,10 @@ if (typeof document !== "undefined") (function () {
           '<p class="q-small">' + esc((x.title || "Your trip") + (dt ? " · " + dt : "")) + '</p><p class="q-error" id="q-err" role="alert">' + esc(acct.error) + "</p>" +
           '<div class="q-actions q-stack"><button type="button" class="q-cta" data-act="replace">Replace it</button><button type="button" class="q-again" id="q-keep" data-act="keep" autofocus>Keep my trip</button></div></dialog>';
       }
+      var lock = locked(t);
       var missing = t.missing.map(function (a) { return labelOf(ACTIVITIES, a).toLowerCase(); });
       // Where each picked activity is: one line per activity, naming its places and days, after the trip (so Day 1 is on a phone's first screen).
-      var notes = acts.map(function (a) {
+      var notes = lock ? "" : acts.map(function (a) {
         var at = [];
         t.days.forEach(function (d, k) { d.items.forEach(function (i) { if (i.activities.indexOf(a) >= 0) at.push(i.siteName + " (Day " + (k + 1) + ")"); }); });
         return at.length ? '<p class="q-act">' + esc(labelOf(ACTIVITIES, a) + ": " + at.join(", ")) + "</p>" : "";
@@ -682,7 +691,8 @@ if (typeof document !== "undefined") (function () {
         '<p class="q-when"><b>From ' + esc(areaName(t.start)) + (t.end === t.start ? " and back" : " to " + esc(areaName(t.end))) + '</b><br><span class="q-nb">' + days(t.days.length) + (w ? " · " + w : "") + ".</span> Change the dates in the app.</p>" +
         // the button at the top, before the trip (the owner, 2026-11-23 and 2026-11-26); its status and error lines take no
         // space while empty (styles.css); the dialog's own error line stands in while it is up
-        '<div class="q-actions q-stack"><button type="button" class="q-cta" data-act="save">' + (acct.error ? "Try again" : "Save and open in the app") + "</button></div>" +
+        (lock ? '<p class="q-lead">A taste of your trip. Unlock it to see every day and save it to Trips.</p><div class="q-actions q-stack"><button type="button" class="q-cta" data-act="unlock">' + (acct.error ? "Try again" : "Unlock This Trip") + "</button></div>"
+          : '<div class="q-actions q-stack"><button type="button" class="q-cta" data-act="save">' + (acct.error ? "Try again" : "Save and open in the app") + "</button></div>") +
         '<p class="q-status" id="q-status" role="status"></p>' + (dialog ? "" : '<p class="q-error" id="q-err" role="alert">' + esc(acct.error) + "</p>") +
         '<p class="q-match">' + esc(summaryLine(t, st)) + "</p>" +
         (missing.length ? '<p class="q-miss">Nothing for ' + esc(and(missing, "or")) + " on this route.</p>" : "") +
@@ -880,7 +890,9 @@ if (typeof document !== "undefined") (function () {
     if (e.target.closest("a.badge")) track("app_store_click", { trip: st.pick });
     stopHint();
     var b = e.target.closest("[data-act]");
-    if (!b || g.busy()) return;
+    if (g.busy()) return;
+    if (tvLocked() && e.target.closest("#tv")) return startUnlock();
+    if (!b) return;
     var act = b.getAttribute("data-act"), v = b.getAttribute("data-val"), step = stepFromHash(location.hash);
     if (act === "start") { if (!started) { started = true; track("quiz_start"); } answered("start", v); if (st.start !== v) { st.end = null; allEnds = false; } st.start = v; st.pick = null; save(); loadData(); go(S.band); }
     else if (act === "finish") { answered("finish", v); st.end = v; st.pick = null; save(); go(S.break1); }
@@ -929,7 +941,8 @@ if (typeof document !== "undefined") (function () {
     }
     else if (act === "pick") { answered("choice", v); st.pick = v; save(); go(S.reveal); }
     else if (act === "save") doSave();
-    else if (act === "again") { tv = { pick: null, view: "trip", day: 0 }; deck = null; allTowns = allEnds = false; st = blankState(); save(); session = null; acct = { mode: "create", error: "", note: "", existing: null, email: "", optIn: false }; savedMem = null; try { sessionStorage.removeItem(SAVED); } catch (e2) { /* fine */ } go(S.start); }
+    else if (act === "unlock") startUnlock();
+    else if (act === "again") { tv = { pick: null, view: "trip", day: 0 }; unlock = null; deck = null; allTowns = allEnds = false; st = blankState(); save(); session = null; acct = { mode: "create", error: "", note: "", existing: null, email: "", optIn: false }; savedMem = null; try { sessionStorage.removeItem(SAVED); } catch (e2) { /* fine */ } go(S.start); }
     else if (act === "mode") { var ef = document.getElementById("q-email"); if (ef) acct.email = ef.value; acct.mode = v; acct.error = ""; render(); }
     else if (act === "google") goGoogle();
     else if (act === "apple") goApple();
@@ -991,18 +1004,214 @@ if (typeof document !== "undefined") (function () {
     finish(session.email, thisTrip().label);
   }
   function doSave() {
+    if (locked(thisTrip())) return startUnlock(); // only a free trip saves from here: the rest go through the unlock
     acct.error = ""; setErr("");
     run(function () { return saveFlow(fetch.bind(window), session.idToken, newBody()); }, afterSave);
     var sb = document.getElementById("q-status"); if (sb && g.busy()) sb.textContent = "Saving…"; // fail() clears it
   }
   function doReplace() {
+    if (unlock) return replaceForUnlock();
+    if (locked(thisTrip())) return;
     acct.error = "";
     run(function () { return replaceTrip(fetch.bind(window), session.idToken, acct.existing.id, newBody()); }, function () { track("trip_saved", Object.assign({ trip: st.pick, replaced: true }, measureParams(thisTrip(), st))); finish(session.email, thisTrip().label); });
     // buttons are off while it runs; say so (a failure re-renders a fresh dialog, success leaves the screen)
     var dlg = document.getElementById("q-dialog"), rb = root.querySelector("[data-act=replace]");
     if (g.busy() && dlg && rb) { dlg.setAttribute("aria-busy", "true"); rb.textContent = "Replacing…"; }
   }
-  function keepIt() { if (session && acct.existing && !g.busy()) finish(session.email, acct.existing.title || "Your trip", true); }
+  function keepIt() {
+    if (!session || !acct.existing || g.busy()) return;
+    unlock = null; // Keep means no payment and no save
+    finish(session.email, acct.existing.title || "Your trip", true);
+  }
+
+  // ---- Unlock This Trip (a trip that isn't free). One unlock at a time, made when Unlock is clicked; account.js holds the order
+  // (Replace or Keep, pay, wait for the grant, save, spend) and checks each step, this is its screens. Prices are only ever
+  // what /offers says (priceLabel); nothing here names one.
+  var STRIPE_JS = "https://js.stripe.com/dahlia/stripe.js"; // from Stripe, as it requires (never self-hosted); loaded when someone pays
+  var PAY = { tripOffer: tripOffer, getEntitlements: getEntitlements, getOffers: getOffers, createCheckout: createCheckout, waitForGrant: waitForGrant, spendTrip: spendTrip };
+  var unlock = null, ud = null, form = null, stripeLoad = null;
+  // the plan's own paywall words (calls made in the plan, 10)
+  var WORDS = {
+    bundle: "Your trip, saved to Trips and yours to change. Premium is included: every place in the guide, and every trip feature.",
+    trip: "Your trip, saved to Trips and yours to change.",
+    premium: "Every place in the guide and every trip feature, this trip included.",
+    credit: "You've paid for a trip that isn't saved yet. Unlock this one at no charge.",
+  };
+  function net() { return fetch.bind(window); }
+
+  // One dialog for every step, on the page itself (not in the quiz root, so a re-render can't drop the payment form).
+  function udialog() {
+    if (!ud) {
+      ud = document.createElement("dialog");
+      ud.className = "q-dialog q-pay";
+      ud.setAttribute("aria-labelledby", "u-h");
+      ud.addEventListener("click", onUClick);
+      ud.addEventListener("cancel", onUCancel);
+      document.body.appendChild(ud);
+    }
+    return ud;
+  }
+  function showU(html) {
+    var d = udialog();
+    d.innerHTML = dots(html);
+    if (!d.open) d.showModal();
+    var h = d.querySelector("h2");
+    if (h) { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); }
+  }
+  function closeU() { if (ud && ud.open) ud.close(); }
+  function uErr(text) { var e = document.getElementById("u-err"); if (e) e.textContent = text; }
+  function busyU(on) { if (ud) Array.prototype.forEach.call(ud.querySelectorAll("button"), function (b) { b.disabled = on; }); }
+  function working(text) { showU('<h2 id="u-h">Unlock This Trip</h2><p role="status">' + esc(text) + "</p>"); }
+  function buttons(primary, secondary) {
+    return '<div class="q-actions q-stack">' + primary + secondary + "</div>";
+  }
+  var LATER = '<button type="button" class="q-again" data-u="later">Not now</button>';
+
+  // fn is one network step (one at a time, with every other button off); a failure ends in uFail, never a stuck dialog.
+  function runU(fn, onOk) {
+    var p = g.run(fn);
+    if (!p) return;
+    setDisabled(true); busyU(true);
+    var done = function () { setDisabled(false); busyU(false); var sb = document.getElementById("q-status"); if (sb) sb.textContent = ""; };
+    p.then(function (r) { done(); try { onOk(r); } catch (e) { uFail(e); } }, function (err) { done(); uFail(err); });
+  }
+
+  function startUnlock() {
+    if (!session || g.busy()) return;
+    if (unlock && unlock.trip.key !== thisTrip().key) unlock = null; // another trip since: a new unlock (a paid trip stays on the account)
+    if (unlock) { if (unlock.again && !(ud && ud.open)) unlock.again(); return; }
+    unlock = newUnlock(thisTrip(), function () { return crypto.randomUUID(); });
+    runPrepare();
+  }
+
+  // Replace or Keep comes before anything is paid; then what the account has decides: pay, a paid trip left, or premium owned.
+  function runPrepare() {
+    var u = unlock, sb = document.getElementById("q-status");
+    u.stage = "prepare"; u.failed = false; u.again = runPrepare;
+    runU(function () { return unlockPrepare(net(), session.idToken, PAY, u); }, function (r) {
+      if (r.result === "has-trip") { acct.note = "has-trip"; acct.existing = r.existing; acct.error = ""; return render(); }
+      u.again = null;
+      if (r.result !== "pay") return r.offer.kind === "credit" ? showCredit() : runFinish();
+      showPrice();
+    });
+    if (sb && g.busy()) sb.textContent = "Checking…";
+  }
+  function replaceForUnlock() {
+    unlock.replace = true; // Replace was chosen: the question is settled
+    acct.note = ""; acct.error = "";
+    render();
+    runPrepare();
+  }
+
+  function showPrice() {
+    var u = unlock, o = u.offer;
+    if (!u.shown) { u.shown = true; track("paywall_shown"); }
+    showU('<h2 id="u-h">Unlock This Trip</h2><p>' + esc(o.offer === "premium" ? WORDS.premium : o.bundle ? WORDS.bundle : WORDS.trip) + '</p><p class="q-price">' + esc(priceLabel(u.offer.priceCents, u.offer.currency)) +
+      '</p><p class="q-error" id="u-err" role="alert"></p>' + buttons('<button type="button" class="q-cta" data-u="pay">Unlock for ' + esc(priceLabel(u.offer.priceCents, u.offer.currency)) + "</button>", LATER));
+  }
+  function showCredit() {
+    showU('<h2 id="u-h">Unlock This Trip</h2><p>' + esc(WORDS.credit) + '</p><p class="q-error" id="u-err" role="alert"></p>' +
+      buttons('<button type="button" class="q-cta" data-u="go">Unlock This Trip</button>', LATER));
+  }
+
+  // The dialog's one button: Stripe's form. Nothing opens while the key is the placeholder.
+  function payClick() {
+    var u = unlock;
+    if (!u || g.busy()) return;
+    if (STRIPE_KEY === "pk_test_REPLACE_BEFORE_PREVIEW") {
+      uErr("Payments aren't set up yet.");
+      return;
+    }
+    u.stage = "checkout"; uErr("");
+    runU(function () { return unlockCheckout(net(), session.idToken, PAY, u); }, mountForm);
+  }
+  function loadStripe() {
+    if (window.Stripe) return Promise.resolve();
+    if (!stripeLoad) stripeLoad = new Promise(function (ok, no) {
+      var s = document.createElement("script");
+      s.src = STRIPE_JS;
+      s.onload = ok;
+      s.onerror = function () { stripeLoad = null; s.remove(); no(new Error("stripe")); };
+      document.head.appendChild(s);
+    });
+    return stripeLoad;
+  }
+  function mountForm(s) {
+    var u = unlock;
+    showU('<h2 id="u-h">Unlock This Trip</h2><div id="u-checkout"></div><p class="q-error" id="u-err" role="alert"></p>' + buttons("", LATER));
+    if (!u.began) { u.began = true; track("begin_checkout", { value: u.offer.priceCents / 100, currency: u.offer.currency }); }
+    loadStripe().then(function () {
+      return Stripe(STRIPE_KEY).createEmbeddedCheckoutPage({ fetchClientSecret: function () { return Promise.resolve(s.clientSecret); }, onComplete: onPaid });
+    }).then(function (c) {
+      if (unlock !== u || !document.getElementById("u-checkout")) return c.destroy(); // closed while it loaded
+      form = c;
+      c.mount("#u-checkout");
+    }).catch(function () { uErr("The payment form would not load. Nothing was charged. Close this and try again."); });
+  }
+  // The form says the payment completed: that alone saves nothing. The grant has to show first (unlockFinish waits for it).
+  function onPaid() {
+    var u = unlock;
+    if (!u || u.paidOnce) return;
+    u.paidOnce = true;
+    track("purchase", { transaction_id: u.session.sessionId, value: u.offer.priceCents / 100, currency: u.offer.currency });
+    if (form) { form.destroy(); form = null; }
+    runFinish();
+  }
+
+  function runFinish() {
+    var u = unlock;
+    if (!u || !session) return;
+    if (g.busy()) return setTimeout(runFinish, 300); // a form that completes while another step is answering
+    u.stage = "finish"; u.failed = false; u.again = runFinish;
+    working(u.paidOnce ? "Payment received. Saving your trip…" : "Saving your trip…");
+    runU(function () { return unlockFinish(net(), session.idToken, PAY, u, newBody()); }, afterUnlock);
+  }
+  function afterUnlock() {
+    var u = unlock;
+    track("trip_saved", Object.assign({ trip: st.pick, replaced: !!u.replace }, measureParams(thisTrip(), st)));
+    closeU(); unlock = null;
+    finish(session.email, thisTrip().label);
+  }
+
+  // A step failed. Before paying: say nothing was charged. After: say the trip is paid for; Try again only re-checks and saves.
+  function uFail(err) {
+    var u = unlock;
+    if (!u) return fail(err);
+    if (err && err.status === 401) { closeU(); unlock = null; return fail(err); } // signed out: sign in again, the paid trip waits on the account
+    // the account changed under the checkout (a paid trip, or premium): read it again, never pay twice
+    if (err && err.status === 409 && u.stage === "checkout" && !u.paidOnce) { u.session = null; return runPrepare(); }
+    u.failed = true;
+    var late = u.paidOnce || (u.offer && u.offer.kind === "credit");
+    var text = err && err.error === "grant_pending" ? "Your payment went through and will show on your account shortly. Try again to check again."
+      : u.stage === "finish" ? (late ? (err && err.status === 409 && err.error === "date_overlap" ? saveErrorMessage(409, "date_overlap") + " Your paid trip is kept for it." : "Your trip is paid for but isn't saved yet. Try again and it will be saved at no charge.") : saveErrorMessage(err && err.status, err && err.error))
+      : "We couldn't reach payments. Nothing was charged and nothing was saved.";
+    if (u.stage === "checkout") { uErr(text); return; } // the price dialog stays, its button tries again
+    u.again = u.stage === "finish" ? runFinish : runPrepare;
+    var close = u.stage === "finish" ? '<button type="button" class="q-again" data-u="close">Close</button>' : LATER;
+    showU('<h2 id="u-h">Unlock This Trip</h2><p class="q-error" id="u-err" role="alert">' + esc(text) + "</p>" + buttons('<button type="button" class="q-cta" data-u="retry">Try again</button>', close));
+  }
+
+  function onUClick(e) {
+    var b = e.target.closest("[data-u]"), u = unlock;
+    if (!b || !u || g.busy()) return;
+    var a = b.getAttribute("data-u");
+    if (a === "pay") payClick();
+    else if (a === "go") runFinish();
+    else if (a === "retry") { if (u.again) u.again(); }
+    else if (a === "later") abortUnlock();
+    else if (a === "close") closeU(); // after paying the unlock stays: Unlock on the trip picks it up again
+  }
+  function abortUnlock() {
+    if (form) { try { form.destroy(); } catch (e) { /* already gone */ } form = null; }
+    closeU(); unlock = null;
+  }
+  // Escape: before anything is paid it ends the unlock; once paid, or while saving, it can't dismiss it (an error can be closed).
+  function onUCancel(e) {
+    var u = unlock;
+    if (u && u.paidOnce && !u.failed) { e.preventDefault(); return; }
+    if (u && u.stage === "finish" && !u.failed) { e.preventDefault(); return; }
+    if (u && !u.paidOnce && u.stage !== "finish") abortUnlock();
+  }
 
   // Escape on the dialog means Keep (cancel does not bubble, so listen while it goes down).
   root.addEventListener("cancel", function (e) { e.preventDefault(); keepIt(); }, true);

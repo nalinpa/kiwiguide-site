@@ -956,7 +956,7 @@ if (typeof document !== "undefined") (function () {
     else if (act === "pick") { answered("choice", v); st.pick = v; save(); go(S.reveal); }
     else if (act === "save") doSave();
     else if (act === "unlock") startUnlock();
-    else if (act === "again") { tv = { pick: null, view: "trip", day: 0 }; unlock = null; deck = null; allTowns = allEnds = false; st = blankState(); save(); session = null; acct = { mode: "create", error: "", note: "", existing: null, email: "", optIn: false }; savedMem = null; try { sessionStorage.removeItem(SAVED); } catch (e2) { /* fine */ } go(S.start); }
+    else if (act === "again") { tv = { pick: null, view: "trip", day: 0 }; abortUnlock(); deck = null; allTowns = allEnds = false; st = blankState(); save(); session = null; acct = { mode: "create", error: "", note: "", existing: null, email: "", optIn: false }; savedMem = null; try { sessionStorage.removeItem(SAVED); } catch (e2) { /* fine */ } go(S.start); }
     else if (act === "mode") { var ef = document.getElementById("q-email"); if (ef) acct.email = ef.value; acct.mode = v; acct.error = ""; render(); }
     else if (act === "google") goGoogle();
     else if (act === "apple") goApple();
@@ -999,6 +999,7 @@ if (typeof document !== "undefined") (function () {
     // the sign-in ran out before the save: back to the account step to sign in again
     if (err && err.status === 401) {
       acct = { mode: "signin", error: saveErrorMessage(401), note: "", existing: null, email: session ? session.email : "", optIn: false };
+      abortUnlock(); // the account's unlock goes with its session (a remembered payment stays under its account)
       session = null; return go(S.account);
     }
     // any other failed save: the trip again with the error; its button tries again
@@ -1056,7 +1057,7 @@ if (typeof document !== "undefined") (function () {
   function dropPending(p) { if (p && session && pendings[session.uid] === p) delete pendings[session.uid]; }
   // An unlock is for the trip on screen when it was made: the same trip as shown (the options cache makes a new object whenever the
   // answers change, and a built trip's key doesn't), so a stale unlock is never used and what is saved is what is shown.
-  function mine(u) { return !!u && u.trip === thisTrip(); }
+  function mine(u) { return !!u && !!session && u.uid === session.uid && u.trip === thisTrip(); } // and for the account that made it
   // the plan's own paywall words (calls made in the plan, 10)
   var WORDS = {
     bundle: "Your trip, saved to Trips and yours to change. Premium is included: every place in the guide, and every trip feature.",
@@ -1074,6 +1075,7 @@ if (typeof document !== "undefined") (function () {
       ud.setAttribute("aria-labelledby", "u-h");
       ud.addEventListener("click", onUClick);
       ud.addEventListener("cancel", onUCancel);
+      ud.addEventListener("close", onUClose);
       document.body.appendChild(ud);
     }
     return ud;
@@ -1108,6 +1110,7 @@ if (typeof document !== "undefined") (function () {
     if (unlock && !mine(unlock)) unlock = null; // another trip since: a new unlock (a payment it made is kept in `pendings`)
     if (unlock) { if (unlock.again && !(ud && ud.open)) unlock.again(); return; }
     unlock = newUnlock(thisTrip(), function () { return crypto.randomUUID(); });
+    unlock.uid = session.uid;
     runPrepare();
   }
 
@@ -1123,7 +1126,6 @@ if (typeof document !== "undefined") (function () {
       if (r.result !== "pay") return r.offer.kind === "credit" ? showCredit() : runFinish(); // needs no checkout: a remembered payment is none of its business
       if (p && p.completed) return showPaidWait(u); // money has been taken: no checkout, no form, for any trip
       if (p && p.offer.productId === u.offer.productId) { u.session = p.session; u.pending = p; u.reused = true; } // opened, the same product: its session, not a new one
-      else if (p) delete pendings[session.uid]; // opened, another product, nothing paid: this unlock makes its own
       showPrice();
     });
     if (sb && g.busy()) sb.textContent = "Checking…";
@@ -1156,6 +1158,8 @@ if (typeof document !== "undefined") (function () {
       return;
     }
     u.stage = "checkout"; uErr("");
+    var op = pendingNow();
+    if (op && !op.completed && !u.session && op.offer.productId !== u.offer.productId) dropPending(op); // opened for another product, nothing paid: a new checkout is made now
     runU(function () { return unlockCheckout(net(), session.idToken, PAY, u); }, mountForm);
   }
   function loadStripe() {
@@ -1170,12 +1174,13 @@ if (typeof document !== "undefined") (function () {
     return stripeLoad;
   }
   function mountForm(s) {
-    var u = unlock;
+    var u = unlock, rec;
     showU('<h2 id="u-h">Unlock This Trip</h2><div id="u-checkout"></div><p class="q-error" id="u-err" role="alert"></p>' + buttons("", LATER));
     if (!u.pending || u.pending.session !== s) u.pending = pendings[session.uid] = { session: s, offer: u.offer, before: u.before, want: u.offer.offer === "premium" ? "premium" : "trip", completed: false };
+    rec = u.pending;
     if (!u.began && !u.reused) { u.began = true; track("begin_checkout", { value: u.offer.priceCents / 100, currency: u.offer.currency }); }
     loadStripe().then(function () {
-      return Stripe(STRIPE_KEY).createEmbeddedCheckoutPage({ fetchClientSecret: function () { return Promise.resolve(s.clientSecret); }, onComplete: onPaid });
+      return Stripe(STRIPE_KEY).createEmbeddedCheckoutPage({ fetchClientSecret: function () { return Promise.resolve(s.clientSecret); }, onComplete: function () { onPaid(u, rec); } });
     }).then(function (c) {
       if (unlock !== u || !document.getElementById("u-checkout")) return c.destroy(); // closed while it loaded
       form = c;
@@ -1183,12 +1188,12 @@ if (typeof document !== "undefined") (function () {
     }).catch(function () { uErr("The payment form would not open. A payment already made will show on your account shortly. Close this and try again."); });
   }
   // The form says the payment completed: that alone saves nothing. The grant has to show first (unlockFinish waits for it).
-  function onPaid() {
-    var u = unlock;
-    if (!u || u.paidOnce) return;
+  function onPaid(u, rec) {
+    if (rec.completed) return;
+    rec.completed = true; // the record of the session this form was mounted for, whatever unlock is current now
+    track("purchase", { transaction_id: rec.session.sessionId, value: rec.offer.priceCents / 100, currency: rec.offer.currency });
+    if (unlock !== u) return; // its unlock is gone: the record stands, completed
     u.paidOnce = true;
-    if (u.pending) u.pending.completed = true;
-    track("purchase", { transaction_id: u.session.sessionId, value: u.offer.priceCents / 100, currency: u.offer.currency });
     if (form) { form.destroy(); form = null; }
     runFinish();
   }
@@ -1254,6 +1259,11 @@ if (typeof document !== "undefined") (function () {
     if (form) { try { form.destroy(); } catch (e) { /* already gone */ } form = null; }
     closeU(); unlock = null;
   }
+  // Some browsers close the dialog on Escape without a cancel event: the same as Not now, unless a payment has completed or a save is running.
+  function onUClose() {
+    var u = unlock;
+    if (u && !u.paidOnce && u.stage !== "finish") abortUnlock();
+  }
   // Escape: before anything is paid it ends the unlock; once paid, or while saving, it can't dismiss it (an error can be closed).
   function onUCancel(e) {
     var u = unlock;
@@ -1287,6 +1297,7 @@ if (typeof document !== "undefined") (function () {
 
   // Every sign-in ends here (email, Google, Apple): signed in, on to the trip cards. Nothing is saved until the trip's button.
   function afterSignIn(s, by, optIn) {
+    abortUnlock(); // whoever signs in, an earlier account's unlock is not theirs
     session = s; acctEnt = null;
     if (s.isNew) {
       track("sign_up", { method: by });

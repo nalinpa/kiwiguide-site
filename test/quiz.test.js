@@ -516,7 +516,7 @@ test("account screen: the owner's framing, sign-in only (no save), then the trip
   assert.ok(!acc.includes("thisTrip") && !acc.includes("session") && !acc.includes("q-dialog"), "no trip, no Saving to, no dialog");
   assert.ok(!src.includes("Save your trip"));
   // every sign-in ends in afterSignIn: the session, sign_up for a new account, the cards
-  assert.match(src, /function afterSignIn\(s, by, optIn\) \{\s*session = s; acctEnt = null;\s*if \(s\.isNew\) \{\s*track\("sign_up", \{ method: by \}\);\s*saveEmailOptIn\(fetch\.bind\(window\), s\.idToken, s\.uid, optIn\)\.catch\(function \(\) \{\}\);[^\n]*\s*\}\s*go\(S\.choice\);\s*\}/);
+  assert.match(src, /function afterSignIn\(s, by, optIn\) \{\s*abortUnlock\(\);[^\n]*\s*session = s; acctEnt = null;\s*if \(s\.isNew\) \{\s*track\("sign_up", \{ method: by \}\);\s*saveEmailOptIn\(fetch\.bind\(window\), s\.idToken, s\.uid, optIn\)\.catch\(function \(\) \{\}\);[^\n]*\s*\}\s*go\(S\.choice\);\s*\}/);
   assert.match(src, /\}, function \(s\) \{ afterSignIn\(s, "email", acct\.optIn\); \}\);/);
   assert.match(src, /\}, function \(s\) \{ afterSignIn\(s, by, optIn\); \}\);/);
   assert.equal((src.match(/track\("sign_up"/g) || []).length, 1);
@@ -774,10 +774,11 @@ test("unlock: while the key is the placeholder the button says payments aren't s
 test("the form: Stripe.js from Stripe on demand; createEmbeddedCheckoutPage with the checkout's client secret; the form's onComplete starts the wait", () => {
   assert.match(pageSrc, /var STRIPE_JS = "https:\/\/js\.stripe\.com\/dahlia\/stripe\.js";/);
   const mount = fn("mountForm");
-  assert.match(mount, /Stripe\(STRIPE_KEY\)\.createEmbeddedCheckoutPage\(\{ fetchClientSecret: function \(\) \{ return Promise\.resolve\(s\.clientSecret\); \}, onComplete: onPaid \}\)/);
+  assert.match(mount, /Stripe\(STRIPE_KEY\)\.createEmbeddedCheckoutPage\(\{ fetchClientSecret: function \(\) \{ return Promise\.resolve\(s\.clientSecret\); \}, onComplete: function \(\) \{ onPaid\(u, rec\); \} \}\)/);
   assert.match(mount, /\.mount\("#u-checkout"\)/);
   const paidFn = fn("onPaid");
-  assert.match(paidFn, /if \(!u \|\| u\.paidOnce\) return;\s*u\.paidOnce = true;/);
+  assert.match(paidFn, /function onPaid\(u, rec\) \{\s*if \(rec\.completed\) return;\s*rec\.completed = true;/);
+  assert.match(paidFn, /if \(unlock !== u\) return;[^\n]*\s*u\.paidOnce = true;/);
   assert.match(paidFn, /runFinish\(\)/);
   assert.match(paidFn, /\.destroy\(\)/);
 });
@@ -785,7 +786,7 @@ test("the form: Stripe.js from Stripe on demand; createEmbeddedCheckoutPage with
 test("analytics: paywall_shown, begin_checkout and purchase carry the offer's own value and currency; trip_saved once per save", () => {
   assert.match(fn("showPrice"), /track\("paywall_shown"\)/);
   assert.match(fn("mountForm"), /track\("begin_checkout", \{ value: u\.offer\.priceCents \/ 100, currency: u\.offer\.currency \}\)/);
-  assert.match(fn("onPaid"), /track\("purchase", \{ transaction_id: u\.session\.sessionId, value: u\.offer\.priceCents \/ 100, currency: u\.offer\.currency \}\)/);
+  assert.match(fn("onPaid"), /track\("purchase", \{ transaction_id: rec\.session\.sessionId, value: rec\.offer\.priceCents \/ 100, currency: rec\.offer\.currency \}\)/);
   assert.equal((pageSrc.match(/track\("purchase"/g) || []).length, 1, "one place counts a payment, whichever form completes it (pagewire.test.js counts the events)");
   assert.equal((pageSrc.match(/track\("trip_saved"/g) || []).length, 3, "Save, Replace, and the one unlock save");
   assert.match(fn("afterUnlock"), /track\("trip_saved", Object\.assign\(\{ trip: st\.pick, replaced: !!u\.replace \}, measureParams\(thisTrip\(\), st\)\)\);/);

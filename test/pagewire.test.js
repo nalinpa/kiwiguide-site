@@ -32,10 +32,12 @@ function boot(answers, w0 = {}) {
     if (url.includes("firestore")) return res(200, {});
     const path = url.replace("https://commerce.blacksands.app/v1/apps/southislandguide", "COMMERCE").replace("https://api.blacksands.app/v1/southislandguide/itineraries", "TRIPS");
     w.calls.push(m + " " + path);
+    const tok = String((opts.headers || {}).Authorization || "").replace("Bearer ", "");
+    if ((w.expired || []).includes(tok) && /^(COMMERCE|TRIPS)/.test(path)) return res(401, { ok: false, error: "unauthorized" });
     if (path === "TRIPS" && m === "GET") return res(200, { data: { itineraries: w.trips } });
     if (path === "TRIPS" || path.startsWith("TRIPS/")) {
       const b = JSON.parse(opts.body);
-      w.saves.push({ m, path, title: b.title, start: b.startDate, n: b.days.reduce((t, d) => t + d.items.length, 0), ok: !w.saveFails && !(w.overlapMonth && b.startDate.startsWith(w.overlapMonth)) });
+      w.saves.push({ m, path, tok, title: b.title, start: b.startDate, n: b.days.reduce((t, d) => t + d.items.length, 0), ok: !w.saveFails && !(w.overlapMonth && b.startDate.startsWith(w.overlapMonth)) });
       if (w.overlapMonth && b.startDate.startsWith(w.overlapMonth)) return res(409, { error: "date_overlap" });
       return w.saveFails ? res(500, {}) : res(200, { data: { id: "new" } });
     }
@@ -428,4 +430,136 @@ test("W16: paid, the save fails with the overlap answer, the visitor picks anoth
   assert.equal(p.w.saves.length, 2);
   assert.ok(p.w.saves[1].ok && !p.w.saves[1].start.startsWith(first.slice(0, 7)), "the new month: " + p.w.saves[1].start);
   assert.deepEqual([p.w.spends.length, p.w.checkouts], [1, 0]);
+});
+
+// ---- W17: an unlock belongs to the account that made it ----
+test("W17: account A's cleared unlock does not survive A's session: B opens the same trip and gets B's own offer, nothing saved to B, nothing spent for A", async () => {
+  const p = boot(ANSWERS("christchurch", "christchurch", 2), { paidTrips: 1, saveFails: true });
+  await p.signIn(); // A, who has a paid trip
+  await p.pick(BUILT);
+  await p.click("unlock");
+  await p.dlg("go"); // cleared by A's credit; the save fails
+  assert.equal(p.w.saves.length, 1);
+  await p.dlg("close"); // the unlock is kept for a retry
+  p.w.saveFails = false;
+  p.w.expired = ["ID"];
+  await p.pick(FREE);
+  await p.click("save"); // A's token has expired: 401, the session ends
+  assert.match(p.html(), /sign in again/i);
+  assert.ok(!p.ud.open, "no dialog left over from A");
+  p.w.login = { idToken: "ID2", localId: "u2" }; // B, with nothing paid
+  await p.signIn();
+  await p.pick(BUILT);
+  await p.click("unlock");
+  assert.deepEqual(p.w.saves.filter((s) => s.tok === "ID2"), [], "nothing saved to B's account without B's own clearance");
+  assert.match(p.udHtml(), /Unlock for/, "B's own price");
+  assert.deepEqual([p.w.spends.length, p.w.checkouts], [0, 0]);
+});
+
+test("W17: A signs back in after B and still gets no second checkout for the payment A completed", async () => {
+  const p = boot(ANSWERS("christchurch", "christchurch", 2));
+  await p.signIn();
+  await p.pick(BUILT);
+  await p.click("unlock");
+  await p.dlg("pay");
+  await p.complete(); // A paid, grant not seen
+  await p.dlg("close");
+  p.w.expired = ["ID"];
+  await p.pick(FREE);
+  await p.click("save"); // A's session ends
+  p.w.login = { idToken: "ID2", localId: "u2" };
+  await p.signIn();
+  await p.pick(BUILT);
+  await p.click("unlock");
+  assert.match(p.udHtml(), /Unlock for/, "B has nothing remembered, and A's unlock is not B's");
+  await p.dlg("later");
+  p.w.expired = ["ID", "ID2"];
+  await p.pick(FREE);
+  await p.click("save"); // B's session ends
+  p.w.expired = [];
+  p.w.login = { idToken: "ID", localId: "u1" };
+  await p.signIn();
+  await p.pick(BUILT);
+  await p.click("unlock");
+  assert.match(p.udHtml(), /will show on your account shortly/, "A's payment is still remembered");
+  assert.deepEqual([p.w.checkouts, p.forms.length], [1, 1], "no second checkout for A");
+});
+
+// ---- W18 ----
+test("W18: a form left behind its unlock completes: its own record becomes completed, and no second checkout follows for that account", async () => {
+  const p = boot(CHRIST_QT());
+  await p.signIn();
+  await p.pick(BUILT4);
+  await p.click("unlock");
+  await p.dlg("pay");
+  await p.click("again"); // the unlock is dropped, Stripe's frame is still there
+  p.forms[0].opts.onComplete(); // and the payment goes through in it
+  await tick(20);
+  assert.equal(purchases(p), 1);
+  await p.answerQuiz("christchurch", "queenstown");
+  await p.signIn();
+  await p.pick(BUILT4);
+  await p.click("unlock");
+  assert.match(p.udHtml(), /will show on your account shortly/, "completed, not offered again");
+  assert.ok(!/data-u="pay"/.test(p.udHtml()));
+  assert.deepEqual([p.w.checkouts, p.forms.length], [1, 1]);
+});
+
+test("W18: a stale form's completion never marks the current unlock", async () => {
+  const p = boot(CHRIST_QT());
+  await p.signIn();
+  await p.pick(HAND);
+  await p.click("unlock");
+  await p.dlg("pay"); // premium, cs_1
+  await p.click("again");
+  await p.answerQuiz("christchurch", "queenstown");
+  await p.signIn();
+  await p.pick(BUILT4);
+  await p.click("unlock");
+  await p.dlg("pay"); // the trip's own product, cs_2, the current unlock
+  assert.deepEqual(p.forms.map((f) => f.secret), ["cs_1", "cs_2"]);
+  p.forms[0].opts.onComplete(); // the old frame completes
+  await tick(20);
+  assert.deepEqual([p.w.saves.length, p.w.spends.length], [0, 0]);
+  assert.ok(/u-checkout/.test(p.udHtml()), "the current unlock is still at its form");
+  p.w.paidTrips = 1;
+  await p.complete(1); // its own payment
+  assert.deepEqual([p.w.saves.length, p.w.spends.length, p.w.checkouts], [1, 1, 2]);
+});
+
+test("W18: another product's price shown over an opened record, then Not now: the record stays, and the first product's unlock reuses its session", async () => {
+  const p = boot(CHRIST_QT());
+  await p.signIn();
+  await p.pick(HAND);
+  await p.click("unlock");
+  await p.dlg("pay"); // premium, cs_1, opened
+  await p.dlg("later");
+  await p.pick(BUILT4);
+  await p.click("unlock");
+  assert.match(p.udHtml(), /\$20\.00/, "the bundle's price is shown");
+  await p.dlg("later");
+  await p.pick(HAND);
+  await p.click("unlock");
+  await p.dlg("pay");
+  assert.equal(p.w.checkouts, 1, "no second checkout for premium");
+  assert.equal(p.forms[1].secret, "cs_1");
+});
+
+test("W18: a payment dialog closed without a cancel event is Not now: the next Unlock works and makes no second checkout for the same product", async () => {
+  for (const at of ["price", "form"]) {
+    const p = boot(CHRIST_QT());
+    await p.signIn();
+    await p.pick(BUILT4);
+    await p.click("unlock");
+    if (at === "form") await p.dlg("pay");
+    p.ud.close(); // Chrome can do this on Escape
+    await tick();
+    if (at === "form") assert.ok(p.forms[0].destroyed, "the form is destroyed");
+    await p.click("unlock");
+    assert.ok(p.ud.open, at + ": the dialog is back");
+    assert.match(p.udHtml(), /Unlock for/, at + ": the Unlock button works again");
+    await p.dlg("pay");
+    assert.equal(p.w.checkouts, 1, at + ": no second checkout");
+    assert.equal(p.forms[p.forms.length - 1].secret, "cs_1");
+  }
 });

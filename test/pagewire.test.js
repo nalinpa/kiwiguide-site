@@ -42,7 +42,7 @@ function boot(answers, w0 = {}) {
       return w.saveFails ? res(500, {}) : res(200, { data: { id: "new" } });
     }
     const A = acctOf(opts);
-    if (path === "COMMERCE/entitlements") return res(200, { ok: true, data: { entitlements: A.premium ? [{ productId: "prod_premium", purchaseId: "x", grantedAt: 1 }] : [], paidTrips: A.paidTrips } });
+    if (path === "COMMERCE/entitlements?fresh=1") return res(200, { ok: true, data: { entitlements: A.premium ? [{ productId: "prod_premium", purchaseId: "x", grantedAt: 1 }] : [], paidTrips: A.paidTrips } });
     if (path === "COMMERCE/offers") return res(200, { ok: true, data: { premium: A.premium ? null : offer("prod_premium", 2500), trip: A.paidTrips ? null : offer(A.premium ? "prod_trip_alone" : "prod_bundle", A.premium ? 1500 : 2000), paidTrips: A.paidTrips } });
     if (path === "COMMERCE/checkout") { w.checkouts++; w.checkoutOffers.push(JSON.parse(opts.body).offer); return res(200, { ok: true, data: { clientSecret: "cs_" + w.checkouts, sessionId: "sess_" + w.checkouts } }); }
     if (path === "COMMERCE/trips/spend") { w.spends.push(JSON.parse(opts.body).spendId); return res(200, { ok: true, data: { spent: true, paidTrips: 0 } }); }

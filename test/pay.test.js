@@ -53,7 +53,7 @@ test("the commerce base is the one service, and every call carries the visitor's
   const f = fake((u) => res(200, { ok: true, data: u.endsWith("/offers") ? { premium: offer(2500), trip: offer(1500), paidTrips: 0 } : { entitlements: [], paidTrips: 0 } }));
   await P.getOffers(f, "TOK");
   await P.getEntitlements(f, "TOK");
-  assert.deepEqual(f.calls.map((c) => [c.opts.method, c.url]), [["GET", P.COMMERCE + "/offers"], ["GET", P.COMMERCE + "/entitlements"]]);
+  assert.deepEqual(f.calls.map((c) => [c.opts.method, c.url]), [["GET", P.COMMERCE + "/offers"], ["GET", P.COMMERCE + "/entitlements?fresh=1"]]);
   assert.ok(f.calls.every((c) => c.opts.headers.Authorization === "Bearer TOK"));
 });
 

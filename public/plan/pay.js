@@ -44,9 +44,9 @@ function getOffers(fetchFn, idToken) {
     return d;
   });
 }
-// { premium, paidTrips }: premium is any entry.
+// { premium, paidTrips }: premium is any entry. fresh=1: the service reads the record, not its copy, which can lag a grant.
 function getEntitlements(fetchFn, idToken) {
-  return payCall(fetchFn, idToken, "GET", "/entitlements").then(function (d) {
+  return payCall(fetchFn, idToken, "GET", "/entitlements?fresh=1").then(function (d) {
     if (!Array.isArray(d.entitlements) || !payCount(d.paidTrips)) throw payBad();
     return { premium: d.entitlements.length > 0, paidTrips: d.paidTrips };
   });

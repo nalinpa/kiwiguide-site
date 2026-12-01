@@ -329,7 +329,7 @@ function world(o = {}) {
       w.posts++; return res(200, { data: { id: "new" } });
     }
     if (path.startsWith("TRIPS/")) return w.saveFails ? res(500, {}) : res(200, {});
-    if (path === "COMMERCE/entitlements") return res(200, { ok: true, data: { entitlements: w.premium ? [{ productId: "p", purchaseId: "x", grantedAt: 1 }] : [], paidTrips: w.paidTrips } });
+    if (path === "COMMERCE/entitlements?fresh=1") return res(200, { ok: true, data: { entitlements: w.premium ? [{ productId: "p", purchaseId: "x", grantedAt: 1 }] : [], paidTrips: w.paidTrips } });
     if (path === "COMMERCE/offers") return res(200, { ok: true, data: { premium: w.premium ? null : offerOf(2500), trip: w.paidTrips ? null : offerOf(w.premium ? 1500 : 2000), paidTrips: w.paidTrips } });
     if (path === "COMMERCE/checkout") return w.checkoutStatus ? res(w.checkoutStatus, { ok: false, error: w.checkoutError }) : res(200, { ok: true, data: { clientSecret: "cs", sessionId: "sess_1" } });
     if (path === "COMMERCE/trips/spend") {
@@ -389,7 +389,7 @@ test("after payment: save (POST, or PUT over the replaced trip), then spend with
     paid(f);
     f.world.calls.length = 0;
     assert.deepEqual(await unlockFinish(f, "T", P, u, goodBody, NOWAIT), { saved: true, spent: true });
-    assert.deepEqual(what(f), ["GET COMMERCE/entitlements", replace ? "PUT TRIPS/old" : "POST TRIPS", "POST COMMERCE/trips/spend"]);
+    assert.deepEqual(what(f), ["GET COMMERCE/entitlements?fresh=1", replace ? "PUT TRIPS/old" : "POST TRIPS", "POST COMMERCE/trips/spend"]);
     assert.deepEqual(f.world.spends, ["spend-1"], "the id made when Unlock was clicked");
   }
 });
@@ -402,7 +402,7 @@ test("the order: no save before the grant shows, never on the form's word alone;
   // the form said complete but the paid trip never shows (30 looks): nothing saved, nothing spent
   await assert.rejects(unlockFinish(f, "T", P, u, goodBody, NOWAIT), (e) => e.error === "grant_pending");
   assert.ok(!sees(f, /TRIPS|spend/), what(f).join(", "));
-  assert.equal(what(f).filter((c) => c === "GET COMMERCE/entitlements").length, 30);
+  assert.equal(what(f).filter((c) => c === "GET COMMERCE/entitlements?fresh=1").length, 30);
   // it shows on the retry: re-check, save, spend; never a second checkout
   paid(f);
   assert.deepEqual(await unlockFinish(f, "T", P, u, goodBody, NOWAIT), { saved: true, spent: true });
@@ -464,10 +464,10 @@ test("a hand-checked trip never spends a paid trip: premium owned saves with no 
 test("W1: the payment service down, or an answer it doesn't understand, saves nothing", async () => {
   const cases = {
     down: { down: true },
-    notJson: { answer: { "GET COMMERCE/entitlements": () => ({ ok: true, status: 200, json: async () => { throw new SyntaxError("<html>"); } }) } },
-    noData: { answer: { "GET COMMERCE/entitlements": () => res(200, { ok: true }) } },
-    badCount: { answer: { "GET COMMERCE/entitlements": () => res(200, { ok: true, data: { entitlements: [], paidTrips: "1" } }) } },
-    serverError: { answer: { "GET COMMERCE/entitlements": () => res(500, { ok: false, error: "x" }) } },
+    notJson: { answer: { "GET COMMERCE/entitlements?fresh=1": () => ({ ok: true, status: 200, json: async () => { throw new SyntaxError("<html>"); } }) } },
+    noData: { answer: { "GET COMMERCE/entitlements?fresh=1": () => res(200, { ok: true }) } },
+    badCount: { answer: { "GET COMMERCE/entitlements?fresh=1": () => res(200, { ok: true, data: { entitlements: [], paidTrips: "1" } }) } },
+    serverError: { answer: { "GET COMMERCE/entitlements?fresh=1": () => res(500, { ok: false, error: "x" }) } },
     noOffer: { answer: { "GET COMMERCE/offers": () => res(200, { ok: true, data: { premium: null, trip: null, paidTrips: 0 } }) } },
   };
   for (const trip of [builtTrip, handTrip]) for (const [name, o] of Object.entries(cases)) {

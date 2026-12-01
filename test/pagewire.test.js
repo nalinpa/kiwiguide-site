@@ -23,7 +23,7 @@ const FREE = "two-days-in-christchurch", BUILT = "built-christchurch-2-loop"; //
 const HAND = "christchurch-to-queenstown-via-tekapo-and-mount-cook", BUILT4 = "built-christchurch-4-oneway"; // christchurch to queenstown in 4
 
 function boot(answers, w0 = {}) {
-  const w = { trips: [], premium: false, paidTrips: 0, calls: [], saves: [], spends: [], checkouts: 0, checkoutOffers: [], events: [], accts: {}, login: { idToken: "ID", localId: "u1" }, ...w0 };
+  const w = { trips: [], premium: false, paidTrips: 0, calls: [], saves: [], spends: [], checkouts: 0, checkoutOffers: [], events: [], accts: {}, held: [], login: { idToken: "ID", localId: "u1" }, ...w0 };
   const acctOf = (opts) => { const tok = String((opts.headers || {}).Authorization || "").replace("Bearer ", ""); return tok === "ID" ? w : (w.accts[tok] = w.accts[tok] || { premium: false, paidTrips: 0 }); };
   const fetchFn = async (url, opts = {}) => {
     const m = opts.method || "GET";
@@ -32,8 +32,9 @@ function boot(answers, w0 = {}) {
     if (url.includes("firestore")) return res(200, {});
     const path = url.replace("https://commerce.blacksands.app/v1/apps/southislandguide", "COMMERCE").replace("https://api.blacksands.app/v1/southislandguide/itineraries", "TRIPS");
     w.calls.push(m + " " + path);
-    if (w.hold === path) await new Promise((r) => { w.release = () => { w.hold = null; r(); }; }); // a call the test answers when it likes
     const tok = String((opts.headers || {}).Authorization || "").replace("Bearer ", "");
+    // a call the test answers when it likes: release() answers the last one and holds no more; held has each one, oldest first
+    if (w.hold === path) await new Promise((r) => { w.release = () => { w.hold = null; r(); }; w.held.push({ tok, go: r }); });
     if ((w.expired || []).includes(tok) && /^(COMMERCE|TRIPS)/.test(path)) return res(401, { ok: false, error: "unauthorized" });
     if (path === "TRIPS" && m === "GET") return res(200, { data: { itineraries: w.trips } });
     if (path === "TRIPS" || path.startsWith("TRIPS/")) {
@@ -1190,4 +1191,185 @@ test("B-6: the six flows the review compared make the same calls, events and for
     };
   }
   assert.deepEqual(got, FLOWS);
+});
+
+// ---- What an account owns is only read for that account (readEnt) ----
+const ENT = "COMMERCE/entitlements?fresh=1";
+const OLD_TRIP = () => [{ id: "old", title: "Old", startDate: "2027-01-01", endDate: "2027-01-02", updatedAt: 5 }];
+const topButton = (p) => (p.html().match(/data-act="unlock">([^<]*)</) || [])[1];
+const UNLOCK = "Unlock This Trip", OWNED = "Save and open in the app";
+const paidNothing = (p, what) => assert.deepEqual([p.w.saves, p.w.checkouts, p.w.spends.length], [[], 0, 0], what + ": nothing saved, bought or spent");
+// A is on a hand-checked trip, and the answer to what A owns is on its way
+async function slowRead(w0) {
+  const p = boot(CHRIST_QT(), w0);
+  await p.signIn();
+  p.w.hold = ENT;
+  await p.pick(HAND);
+  assert.deepEqual(p.w.held.map((h) => h.tok), ["ID"]);
+  return p;
+}
+// the two ways a session ends and leaves what was read behind (a finished save clears both)
+const OUT = {
+  "Start again": (p) => p.click("again"),
+  "a sign-in that ran out": async (p) => { p.w.expired = ["ID"]; await p.click("unlock"); p.w.expired = []; assert.match(p.html(), /sign in again/i); },
+};
+// signed in next, on the same hand-checked trip (its own read is held too, while w.hold is on)
+async function nextIn(p, idToken, localId, ent) {
+  p.w.login = { idToken, localId };
+  if (ent) p.w.accts[idToken] = ent;
+  await p.answerQuiz("christchurch", "queenstown");
+  await p.signIn();
+  await p.pick(HAND);
+}
+
+// A has Premium; A's session ends; B, who has nothing, is on the same trip when A's answer lands
+async function lateForB(leave, trips) {
+  const p = await slowRead({ premium: true });
+  await leave(p);
+  if (trips) p.w.trips = OLD_TRIP();
+  await nextIn(p, "ID2", "u2", { premium: false, paidTrips: 0 });
+  p.w.hold = null;
+  p.w.held[0].go();
+  await tick(30);
+  return p;
+}
+test("account read: A's late Premium answer, B's button: still Unlock This Trip, and it opens B's own price", async () => {
+  for (const [out, leave] of Object.entries(OUT)) {
+    const p = await lateForB(leave);
+    assert.equal(topButton(p), UNLOCK, out);
+    await p.click("unlock");
+    assert.match(p.udHtml(), /Unlock for \$25\.00/, out);
+    paidNothing(p, out);
+  }
+});
+
+test("account read: A's late Premium answer, then save sent without its button: nothing is saved to B without paying", async () => {
+  for (const [out, leave] of Object.entries(OUT)) {
+    const p = await lateForB(leave);
+    await p.click("save");
+    paidNothing(p, out);
+    assert.match(p.udHtml(), /Unlock for \$25\.00/, out + ": it goes to the price");
+  }
+});
+
+test("account read: A's late Premium answer, then Replace (after save, on its own, or after Unlock): B's own trip isn't replaced without paying", async () => {
+  for (const [out, leave] of Object.entries(OUT)) for (const acts of [["save", "replace"], ["replace"], ["unlock", "replace"]]) {
+    const p = await lateForB(leave, true);
+    for (const act of acts) await p.click(act);
+    paidNothing(p, out + ", " + acts.join(" then "));
+    assert.equal(step(p), "reveal");
+  }
+});
+
+test("account read: B gets its own read while A's is still running, and only B's answer counts, whichever lands first", async () => {
+  // a: what A's read ends in (null: it fails); b: whether B has Premium
+  for (const out of Object.keys(OUT)) for (const [a, b] of [[true, false], [false, true], [null, true], [null, false]]) for (const order of [[0, 1], [1, 0]]) {
+    const what = out + ", A's read " + (a === null ? "fails" : a ? "says Premium" : "says nothing") + ", B " + (b ? "has" : "hasn't") + " Premium, " + (order[0] ? "B's" : "A's") + " first", p = await slowRead({ premium: !!a });
+    await OUT[out](p);
+    await nextIn(p, "ID2", "u2", { premium: b, paidTrips: 0 });
+    assert.deepEqual(p.w.held.map((h) => h.tok), ["ID", "ID2"], what + ": B's own read went out, with B's token");
+    const want = b ? OWNED : UNLOCK;
+    for (const n of order) {
+      p.w.expired = a === null && n === 0 ? ["ID"] : [];
+      p.w.held[n].go();
+      await tick(30);
+      p.w.expired = [];
+      assert.equal(topButton(p), n === 1 || order[0] === 1 ? want : UNLOCK, what + ": after " + (n ? "B's" : "A's"));
+    }
+    await p.pick(HAND); // drawn again: what was read stays, with no more reads
+    assert.deepEqual([topButton(p), p.w.held.length], [want, 2], what);
+    p.w.hold = null;
+    if (!b) { await p.click("save"); paidNothing(p, what); }
+  }
+});
+
+test("account read: A's read failing late doesn't end B's, and B's own failure still lets the next draw read again", async () => {
+  for (const [out, leave] of Object.entries(OUT)) {
+    const p = await slowRead({});
+    await leave(p);
+    await nextIn(p, "ID2", "u2", { premium: true, paidTrips: 0 });
+    assert.equal(p.w.held.length, 2, out + ": B's own read");
+    p.w.expired = ["ID"];
+    p.w.held[0].go(); // A's fails
+    await tick(30);
+    await p.pick(HAND);
+    assert.equal(p.w.held.length, 2, out + ": B's read is still the one on its way, so drawing again sends no other");
+    p.w.expired = ["ID2"];
+    p.w.held[1].go(); // B's fails
+    await tick(30);
+    assert.equal(topButton(p), UNLOCK, out + ": unread is never taken for Premium");
+    assert.equal(p.w.held.length, 2, out + ": a failure alone sends nothing");
+    p.w.expired = [];
+    await p.pick(HAND);
+    assert.deepEqual(p.w.held.map((h) => h.tok), ["ID", "ID2", "ID2"], out + ": the next draw reads again, as before");
+    p.w.held[2].go();
+    await tick(30);
+    assert.equal(topButton(p), OWNED, out);
+  }
+});
+
+test("account read: the same person signing back in is a new session: its own read, and the old answer (or failure) is ignored", async () => {
+  for (const out of Object.keys(OUT)) for (const old of ["Premium", "a failure"]) {
+    const what = out + ", the old read ends in " + old, p = await slowRead({ premium: true });
+    await OUT[out](p);
+    await nextIn(p, "ID", "u1");
+    assert.deepEqual(p.w.held.map((h) => h.tok), ["ID", "ID"], what + ": its own read");
+    if (old === "a failure") p.w.expired = ["ID"];
+    p.w.held[0].go();
+    await tick(30);
+    p.w.expired = [];
+    assert.equal(topButton(p), UNLOCK, what + ": not the old session's answer");
+    await p.pick(HAND);
+    assert.equal(p.w.held.length, 2, what + ": the new read is still on its way");
+    p.w.premium = false; // Premium has gone since
+    p.w.held[1].go();
+    await tick(30);
+    assert.equal(topButton(p), UNLOCK, what);
+    p.w.hold = null;
+    await p.click("save");
+    paidNothing(p, what);
+  }
+});
+
+test("account read: signed out with nobody signed in next: a late answer or failure changes nothing on screen, and no action saves or asks for anything", async () => {
+  for (const out of Object.keys(OUT)) for (const late of ["Premium", "a failure"]) {
+    const what = out + ", " + late, p = await slowRead({ premium: true });
+    await OUT[out](p);
+    const at = step(p);
+    p.root.innerHTML += "<!--drawn once-->";
+    if (late === "a failure") p.w.expired = ["ID"];
+    p.w.held[0].go();
+    await tick(30);
+    p.w.expired = [];
+    assert.ok(p.html().endsWith("<!--drawn once-->"), what + ": the screen isn't drawn again (a form half filled in would be lost)");
+    assert.equal(step(p), at, what);
+    p.w.hold = null;
+    const calls = p.w.calls.length;
+    for (const act of ["save", "replace", "keep", "unlock"]) { try { await p.click(act); } catch (e) { /* no trip to act on: still no call */ } }
+    assert.equal(p.w.calls.length, calls, what + ": signed out, nothing is asked for");
+    paidNothing(p, what);
+  }
+});
+
+test("account read: what A owned, already read, is kept by neither way of signing out: unusable while signed out, and gone once B signs in", async () => {
+  for (const [out, leave] of Object.entries(OUT)) {
+    const p = await slowRead({ premium: true });
+    p.w.held[0].go();
+    await tick(30);
+    assert.equal(topButton(p), OWNED, "A has Premium, and it was read");
+    p.w.hold = null;
+    await leave(p);
+    const calls = p.w.calls.length;
+    for (const act of ["save", "replace", "keep", "unlock"]) { try { await p.click(act); } catch (e) { /* no trip to act on: still no call */ } }
+    assert.equal(p.w.calls.length, calls, out + ": signed out, nothing is asked for");
+    paidNothing(p, out + ", signed out");
+    p.w.trips = OLD_TRIP();
+    p.w.hold = ENT; // B's own answer never comes
+    await nextIn(p, "ID2", "u2", { premium: false, paidTrips: 0 });
+    assert.equal(topButton(p), UNLOCK, out + ": B starts with nothing read");
+    p.w.hold = null;
+    await p.click("save");
+    await p.click("replace");
+    paidNothing(p, out + ", B signed in");
+  }
 });

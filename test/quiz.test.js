@@ -849,7 +849,8 @@ test("W12: an owned trip shows the whole trip and Save and open in the app; unre
   assert.match(pageSrc, /var acctEnt = null, entLoading = false;/);
   // the account is read once the trip shows; only an answer that says premium lifts the taste (an error or no answer leaves it)
   const read = fn("readEnt");
-  assert.match(read, /getEntitlements\(net\(\), session\.idToken\)\.then\(function \(e\) \{ acctEnt = e; if \(e\.premium\) render\(\); \}, function \(\) \{ \/\* unread: the taste stays \*\/ \}\)/);
+  // (only for the session that asked: pagewire.test.js, "account read")
+  assert.match(read, /getEntitlements\(net\(\), s\.idToken\)\.then\(function \(e\) \{ if \(session !== s\) return; acctEnt = e; if \(e\.premium\) render\(\); \}, function \(\) \{ \/\* unread: the taste stays \*\/ \}\)/);
   assert.match(renderSrc, /if \(name === "reveal"\) readEnt\(\);/);
   const reveal = screen("reveal", "done");
   assert.ok(reveal.includes("data-act=\"unlock\">' + (acct.error ? \"Try again\" : \"Save and open in the app\")"), "owned: no Unlock This Trip, the save words");

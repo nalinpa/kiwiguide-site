@@ -526,11 +526,14 @@ if (typeof document !== "undefined") (function () {
     var k = tripOffer(t, acctEnt).kind;
     return k !== "free" && k !== "owned";
   }
+  // The answer is only for the session that asked: the object itself, as signing in again (even to the same account) starts
+  // another, with a read of its own. An answer or a failure that comes after its session changes nothing: not what is owned,
+  // not entLoading (the session being read), not the page.
   function readEnt() {
-    var t = thisTrip();
-    if (!session || acctEnt || entLoading || !t || t.kind !== "suggested" || t.free) return;
-    entLoading = true;
-    getEntitlements(net(), session.idToken).then(function (e) { acctEnt = e; if (e.premium) render(); }, function () { /* unread: the taste stays */ }).then(function () { entLoading = false; });
+    var t = thisTrip(), s = session;
+    if (!s || acctEnt || entLoading === s || !t || t.kind !== "suggested" || t.free) return;
+    entLoading = s;
+    getEntitlements(net(), s.idToken).then(function (e) { if (session !== s) return; acctEnt = e; if (e.premium) render(); }, function () { /* unread: the taste stays */ }).then(function () { if (session === s) entLoading = false; });
   }
   function tvLocked() { var t = STEPS[stepFromHash(location.hash)] === "reveal" && thisTrip(); return !!t && locked(t); }
   function paintTrip() {

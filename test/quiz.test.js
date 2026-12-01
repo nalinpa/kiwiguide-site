@@ -804,6 +804,32 @@ test("the price dialog: the label from the offer, the plan's own words", () => {
   assert.doesNotMatch(pageSrc, /Itinerary|\bPlans\b|Location/);
 });
 
+// ---- Task P: the long paywall, "What's included" (owner, 2026-12-02) ----
+const INC_NAMES = ["Your custom trip", "Every place in the guide", "Every suggested trip", "Plan your own trips", "Change anything", "Every place on the map"];
+test("what's included: the bundle all six, Premium items 2 to 6, the trip alone item 1 only, in the owner's words", () => {
+  const names = (o) => Q.includedFor(o, 26).map((x) => x.name);
+  assert.deepEqual(names({ offer: "trip", bundle: true }), INC_NAMES, "a built trip without Premium");
+  assert.deepEqual(names({ offer: "premium" }), INC_NAMES.slice(1), "a hand-checked trip: Premium");
+  assert.deepEqual(names({ offer: "trip", bundle: false }), INC_NAMES.slice(0, 1), "a built trip with Premium: the trip alone");
+  assert.deepEqual(Q.includedFor({ offer: "trip", bundle: true }, 26).map((x) => x.line), [
+    "Built from your answers, saved to Trips, yours to change.",
+    "The full write-up, opening hours and reviews for every place, not just Christchurch.",
+    "All 26 hand-checked trips, from a day in one town to three weeks around the island.",
+    "Start from scratch or from a suggested trip, and add any place.",
+    "Reorder a day, move stops between days, change how many days.",
+    "See what's near you, wherever you are.",
+  ]);
+  assert.equal(Q.includedFor({ offer: "premium" }, 7)[1].line, "All 7 hand-checked trips, from a day in one town to three weeks around the island.", "{N} is the number given");
+});
+
+test("what's included: {N} is counted from the site's own trip list, never typed in", () => {
+  const { trips } = JSON.parse(readFileSync(new URL("../public/plan/trips.json", import.meta.url), "utf8"));
+  assert.equal(data.templates.length, trips.length, "the builder's hand-checked trips are the site's trip list");
+  assert.match(fn("includedList"), /includedFor\(o, load\.data\.templates\.length\)/);
+  assert.match(fn("showPrice"), /includedList\(o\)/);
+  assert.doesNotMatch(src, /\d+ hand-checked trips/, "no count in the code");
+});
+
 test("after the form: wait for the grant, save, spend; a failure after paying says so and retries without a checkout; Escape can't abandon a paid unlock", () => {
   assert.match(fn("runFinish"), /unlockFinish\(net\(\), session\.idToken, PAY, u, newBody\(u\.trip\)\)/);
   const fail = fn("uFail");

@@ -563,3 +563,54 @@ test("W18: a payment dialog closed without a cancel event is Not now: the next U
     assert.equal(p.forms[p.forms.length - 1].secret, "cs_1");
   }
 });
+
+// ---- Task P: the long paywall: what each offer includes, with the price and the button in a bar at the bottom ----
+const INC_NAMES = ["Your custom trip", "Every place in the guide", "Every suggested trip", "Plan your own trips", "Change anything", "Every place on the map"];
+const incShown = (h) => INC_NAMES.filter((n) => h.includes("<b>" + n + "</b>"));
+const BAR = '<div class="q-pay-bar">';
+
+test("Task P: the price dialog lists what the offer includes under What's included; the price, the buttons and the caption with Terms sit in the bar after it", async () => {
+  for (const [what, w0, key, want] of [
+    ["a built trip without Premium (the bundle)", {}, BUILT4, INC_NAMES],
+    ["a built trip with Premium (the trip alone)", { premium: true }, BUILT4, INC_NAMES.slice(0, 1)],
+    ["a hand-checked trip (Premium)", {}, HAND, INC_NAMES.slice(1)],
+  ]) {
+    const p = boot(CHRIST_QT(), w0);
+    await p.signIn();
+    await p.pick(key);
+    await p.click("unlock");
+    const h = p.udHtml();
+    assert.match(h, /Unlock for/, what);
+    assert.deepEqual(incShown(h), want, what);
+    assert.match(h, /<h3>What's included<\/h3><ul class="q-inc">/, what);
+    if (want.includes("Every suggested trip")) assert.ok(h.includes("All " + data.templates.length + " hand-checked trips, from a day in one town"), what + ": {N} from the trip list");
+    const at = h.indexOf(BAR), bar = h.slice(at);
+    assert.ok(at > h.indexOf("</ul>"), what + ": the bar comes after the list");
+    for (const bit of ['<p class="q-price">', 'id="u-err"', 'data-u="pay"', 'data-u="later"', "One payment. No subscription.", '<a href="/terms/" target="_blank" rel="noopener">Terms</a>'])
+      assert.ok(bar.includes(bit), what + ": " + bit + " in the bar");
+    assert.ok(bar.indexOf('data-u="pay"') < bar.indexOf("One payment."), what + ": the caption under the button");
+  }
+});
+
+test("Task P: a paid trip not used yet keeps the short dialog: no list, no caption", async () => {
+  const p = boot(ANSWERS("christchurch", "christchurch", 2), { paidTrips: 1 });
+  await p.signIn();
+  await p.pick(BUILT);
+  await p.click("unlock");
+  assert.match(p.udHtml(), /You've paid for a trip that isn't saved yet/);
+  assert.doesNotMatch(p.udHtml(), /What's included|q-inc|One payment|q-pay-bar/);
+});
+
+test("Task P: once the payment form opens, the dialog is the form alone: no list, no bar over it; Not now still closes it", async () => {
+  const p = boot(CHRIST_QT());
+  await p.signIn();
+  await p.pick(BUILT4);
+  await p.click("unlock");
+  assert.ok(p.udHtml().includes(BAR), "the price dialog has its bar");
+  await p.dlg("pay");
+  assert.equal(p.forms.length, 1);
+  assert.match(p.udHtml(), /id="u-checkout"/);
+  assert.doesNotMatch(p.udHtml(), /q-pay-bar|What's included|One payment/);
+  await p.dlg("later");
+  assert.ok(!p.ud.open && p.forms[0].destroyed, "closed, the form with it");
+});

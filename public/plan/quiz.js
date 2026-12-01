@@ -363,13 +363,30 @@ function driveLine(minutes, limit) {
   return "About " + h + " h" + (m ? " " + String(m).padStart(2, "0") : "") + " of driving. Over your " + limit / 60 + " h limit.";
 }
 
+// The price dialog's "What's included" (the app's paywall list, owner 2026-12-02): the custom trip only when a built trip is
+// sold, the rest only when Premium comes with it. offer: the unlock's ({ offer: "premium" }, or "trip" with bundle when
+// Premium is in it); n: the hand-checked trips, counted from the trip list.
+var INCLUDED = [
+  { trip: true, name: "Your custom trip", line: "Built from your answers, saved to Trips, yours to change." },
+  { name: "Every place in the guide", line: "The full write-up, opening hours and reviews for every place, not just Christchurch." },
+  { name: "Every suggested trip", line: "All {N} hand-checked trips, from a day in one town to three weeks around the island." },
+  { name: "Plan your own trips", line: "Start from scratch or from a suggested trip, and add any place." },
+  { name: "Change anything", line: "Reorder a day, move stops between days, change how many days." },
+  { name: "Every place on the map", line: "See what's near you, wherever you are." },
+];
+function includedFor(offer, n) {
+  var premium = offer.offer === "premium" || offer.bundle === true;
+  return INCLUDED.filter(function (x) { return x.trip ? offer.offer === "trip" : premium; })
+    .map(function (x) { return { name: x.name, line: x.line.replace("{N}", n) }; });
+}
+
 function stepFromHash(hash) {
   var n = parseInt(String(hash).replace("#", ""), 10);
   return n >= 0 && n < STEPS.length ? n : 0;
 }
 
 if (typeof module !== "undefined") {
-  module.exports = { STEPS: STEPS, TOWNS: TOWNS, BANDS: BANDS, MIN_DAYS: MIN_DAYS, minDays: minDays, leastFrom: leastFrom, endsFor: endsFor, finishCards: finishCards, PACES: PACES, WHO: WHO, AGES: AGES, HEARD: HEARD, LONG_DRIVES: LONG_DRIVES, longDrive: longDrive, backStep: backStep, deckStart: deckStart, cardsFor: cardsFor, deckAnswers: deckAnswers, deckYes: deckYes, deckAnswer: deckAnswer, deckKey: deckKey, ACTIVITIES: ACTIVITIES, monthsOf: monthsOf, startDateFor: startDateFor, seasonOf: seasonOf, seasonLine: seasonLine, stepFromHash: stepFromHash, tripPhotos: tripPhotos, stopPhoto: stopPhoto, SEP: SEP, dots: dots, firstOpenStep: firstOpenStep, cleanState: cleanState, activitiesFor: activitiesFor, answersFor: answersFor, revealState: revealState, breakLine: breakLine, measureParams: measureParams, driveLine: driveLine, summaryLine: summaryLine, retryLoad: retryLoad, waitScreen: waitScreen };
+  module.exports = { STEPS: STEPS, TOWNS: TOWNS, BANDS: BANDS, MIN_DAYS: MIN_DAYS, minDays: minDays, leastFrom: leastFrom, endsFor: endsFor, finishCards: finishCards, PACES: PACES, WHO: WHO, AGES: AGES, HEARD: HEARD, LONG_DRIVES: LONG_DRIVES, longDrive: longDrive, backStep: backStep, deckStart: deckStart, cardsFor: cardsFor, deckAnswers: deckAnswers, deckYes: deckYes, deckAnswer: deckAnswer, deckKey: deckKey, ACTIVITIES: ACTIVITIES, monthsOf: monthsOf, startDateFor: startDateFor, seasonOf: seasonOf, seasonLine: seasonLine, stepFromHash: stepFromHash, tripPhotos: tripPhotos, stopPhoto: stopPhoto, SEP: SEP, dots: dots, firstOpenStep: firstOpenStep, cleanState: cleanState, activitiesFor: activitiesFor, answersFor: answersFor, revealState: revealState, breakLine: breakLine, measureParams: measureParams, driveLine: driveLine, summaryLine: summaryLine, retryLoad: retryLoad, waitScreen: waitScreen, includedFor: includedFor };
 }
 
 // ---- the page ----
@@ -1095,6 +1112,7 @@ if (typeof document !== "undefined") (function () {
     return '<div class="q-actions q-stack">' + primary + secondary + "</div>";
   }
   var LATER = '<button type="button" class="q-again" data-u="later">Not now</button>';
+  var ONCE = '<p class="q-once">One payment. No subscription. <a href="/terms/" target="_blank" rel="noopener">Terms</a></p>'; // under the price dialog's button
 
   // fn is one network step (one at a time, with every other button off); a failure ends in uFail, never a stuck dialog.
   function runU(fn, onOk) {
@@ -1137,11 +1155,21 @@ if (typeof document !== "undefined") (function () {
     runPrepare();
   }
 
+  // The price dialog scrolls (the dialog is the scroller); the bar after the list holds the price, the error, the button and
+  // its caption, and stays at the bottom (styles.css .q-pay-bar). The form replaces all of it.
   function showPrice() {
     var u = unlock, o = u.offer;
     if (!u.shown) { u.shown = true; track("paywall_shown"); }
-    showU('<h2 id="u-h">Unlock This Trip</h2><p>' + esc(o.offer === "premium" ? WORDS.premium : o.bundle ? WORDS.bundle : WORDS.trip) + '</p><p class="q-price">' + esc(priceLabel(u.offer.priceCents, u.offer.currency)) +
-      '</p><p class="q-error" id="u-err" role="alert"></p>' + buttons('<button type="button" class="q-cta" data-u="pay">Unlock for ' + esc(priceLabel(u.offer.priceCents, u.offer.currency)) + "</button>", LATER));
+    showU('<h2 id="u-h">Unlock This Trip</h2><p>' + esc(o.offer === "premium" ? WORDS.premium : o.bundle ? WORDS.bundle : WORDS.trip) + "</p>" + includedList(o) +
+      '<div class="q-pay-bar"><p class="q-price">' + esc(priceLabel(u.offer.priceCents, u.offer.currency)) + '</p><p class="q-error" id="u-err" role="alert"></p>' +
+      buttons('<button type="button" class="q-cta" data-u="pay">Unlock for ' + esc(priceLabel(u.offer.priceCents, u.offer.currency)) + "</button>" + ONCE, LATER) + "</div>");
+  }
+  // each item reads as its name, then its line; the tick is the done screen's
+  function includedList(o) {
+    return "<h3>What's included</h3><ul class=\"q-inc\">" + includedFor(o, load.data.templates.length).map(function (x) {
+      return '<li><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' +
+        "<span><b>" + esc(x.name) + "</b> " + esc(x.line) + "</span></li>";
+    }).join("") + "</ul>";
   }
   function showCredit() {
     showU('<h2 id="u-h">Unlock This Trip</h2><p>' + esc(WORDS.credit) + '</p><p class="q-error" id="u-err" role="alert"></p>' +

@@ -67,6 +67,15 @@ test("the activity cards fill the screen's height; nothing else in the quiz shri
   assert.match(decl(base(), ".q-card-top"), /touch-action:\s*pan-y/, "a sideways drag moves the card; up and down still scroll");
 });
 
+test("the price dialog: the bar with the price and the button stays at the bottom while what's included scrolls", () => {
+  assert.match(decl(base(), ".q-pay"), /max-height:\s*92dvh;\s*overflow-y:\s*auto;/, "the dialog is the scroller");
+  assert.match(decl(base(), ".q-dialog"), /padding:\s*24px 20px 20px;/, "the padding the bar cancels");
+  const bar = decl(base(), ".q-pay-bar");
+  assert.match(bar, /position:\s*sticky;\s*bottom:\s*-20px;/, "-20px cancels the dialog's bottom padding, as .tv-tabs' top: -8px does the page's");
+  assert.match(bar, /margin:\s*\S+ -20px -20px;/, "edge to edge, down to the dialog's bottom");
+  assert.match(bar, /background:\s*var\(--bar\);/, "the list doesn't show through it");
+});
+
 test("dark mode: the open row on wide screens has the app's edge, not only its fill", () => {
   assert.match(decl(media(1024), '.tv-row[aria-current="true"]'), /box-shadow:\s*inset 0 0 0 1px var\(--tv-selEdgeDark\)/);
 });

@@ -572,20 +572,48 @@ button.q-cta:disabled { opacity: 0.6; cursor: default; }
 .q-dialog .q-small { font-size: 0.875rem; color: var(--muted); }
 .q-dialog .q-actions { margin-top: 12px; }
 .q-pay { width: min(94vw, 460px); max-height: 92dvh; overflow-y: auto; }
-.q-price { font-size: 1.5rem; font-weight: 800; }
 #u-checkout { min-height: 120px; }
-/* The price dialog: what's included scrolls; the bar with the price and the button stays at the bottom
-   (-20px cancels the dialog's bottom padding, as .tv-tabs' top: -8px does the page's) */
-.q-pay h3 { margin: 16px 0 12px; font-size: 1.0625rem; font-weight: 800; }
+/* The paywall page (quiz.js showU): the same dialog, filling the window, its words in one column. The dialog is the one
+   scroller, so the keys scroll it from any button: "Back to your trip" sticks to its top and the bar to its bottom. */
+.q-page { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; border-radius: 0; background: var(--paper); box-shadow: none; overscroll-behavior: contain; }
+.q-page[open] { display: flex; flex-direction: column; }
+.q-page::backdrop { background: var(--paper); }
+.q-top { position: sticky; top: 0; z-index: 1; flex: none; padding-block: 4px; border-bottom: 1px solid var(--line); background: var(--paper); }
+.q-up { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin-left: -5px; padding: 0 8px 0 0; border: 0; background: none; color: var(--ink); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.q-up:focus-visible { outline-offset: -3px; }
+.q-up:disabled { opacity: 0.6; cursor: default; }
+.q-up svg { flex: none; }
+.q-body { flex: 1 0 auto; padding-block: 20px 24px; }
+.q-page h2 { font-size: 1.625rem; }
+.q-page h2:focus { outline: none; } /* focused so it is read out first, as the quiz's titles are */
+.q-pay h3 { margin: 20px 0 12px; font-size: 1.0625rem; font-weight: 800; }
 .q-inc { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
 .q-inc li { display: flex; align-items: flex-start; gap: 12px; font-size: 0.9375rem; line-height: 1.4; color: var(--muted); }
 .q-inc svg { flex-shrink: 0; width: 26px; height: 26px; padding: 5px; border-radius: 50%; background: var(--teal); color: #fff; }
 .q-inc b { display: block; color: var(--ink); font-size: 1rem; }
-.q-pay-bar { position: sticky; bottom: -20px; margin: 16px -20px -20px; padding: 12px 20px 20px; border-top: 1px solid var(--line); background: var(--bar); box-shadow: 0 -10px 16px -12px var(--shade-deep); }
-.q-pay-bar .q-price { margin: 0; line-height: 1.2; }
+.q-pay-bar { position: sticky; bottom: 0; z-index: 1; flex: none; padding-block: 12px; border-top: 1px solid var(--line); background: var(--bar); box-shadow: 0 -10px 16px -12px var(--shade-deep); }
+.q-page > :not(.q-body):has(.q-pay-bar) { position: sticky; bottom: 0; z-index: 1; flex: none; } /* a wrapper round the bar sticks in its place */
+.q-pay-bar, .q-top, .q-body { padding-inline: max(20px, calc((100% - 480px) / 2)); }
+.q-pay-bar .q-error { margin: 0 0 8px; line-height: 1.35; }
 .q-pay-bar .q-error:empty { margin: 0; min-height: 0; }
-.q-pay-bar .q-actions { margin-top: 8px; }
-.q-pay .q-once { margin: 0; text-align: center; font-size: 0.8125rem; color: var(--muted); }
+.q-pay-bar .q-actions { margin: 0; gap: 0; }
+.q-pay-bar .q-again { min-height: 44px; border: 0; }
+.q-pay-bar .q-once { margin: 0; text-align: center; font-size: 0.8125rem; color: var(--muted); }
+.q-pay-bar .q-once a { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 6px; }
+/* A short screen (a phone held sideways, page zoom, larger text: rem follows the text size): a smaller bar, so there is room to
+   read the list. Its words stop growing before they push the list off; the title, the line and the list don't. */
+@media (max-height: 30rem) {
+  .q-top { padding-block: 0; }
+  .q-up { font-size: min(1rem, 20px); }
+  .q-body { padding-block: 12px 16px; }
+  .q-page h2 { font-size: 1.25rem; }
+  .q-pay-bar { padding-block: 6px 0; }
+  .q-pay-bar .q-error { margin-bottom: 4px; font-size: min(0.875rem, 18px); line-height: 1.3; }
+  .q-pay-bar .q-actions { display: grid; grid-template-columns: 1fr auto; column-gap: 8px; }
+  .q-pay-bar .q-cta { min-height: 44px; font-size: min(1.125rem, 20px); line-height: 1.2; }
+  .q-pay-bar .q-again { padding-inline: 12px; font-size: min(1rem, 18px); }
+  .q-pay-bar .q-once { grid-row: 2; grid-column: 1 / -1; font-size: min(0.8125rem, 16px); }
+}
 .q-alt, .q-terms { margin: 0; text-align: center; }
 .q-terms { font-size: 0.8125rem; line-height: 1.45; color: var(--muted); margin-top: auto; }
 .q-link { font: inherit; background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; cursor: pointer; }

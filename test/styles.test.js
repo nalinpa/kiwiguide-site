@@ -67,13 +67,36 @@ test("the activity cards fill the screen's height; nothing else in the quiz shri
   assert.match(decl(base(), ".q-card-top"), /touch-action:\s*pan-y/, "a sideways drag moves the card; up and down still scroll");
 });
 
-test("the price dialog: the bar with the price and the button stays at the bottom while what's included scrolls", () => {
-  assert.match(decl(base(), ".q-pay"), /max-height:\s*92dvh;\s*overflow-y:\s*auto;/, "the dialog is the scroller");
-  assert.match(decl(base(), ".q-dialog"), /padding:\s*24px 20px 20px;/, "the padding the bar cancels");
-  const bar = decl(base(), ".q-pay-bar");
-  assert.match(bar, /position:\s*sticky;\s*bottom:\s*-20px;/, "-20px cancels the dialog's bottom padding, as .tv-tabs' top: -8px does the page's");
-  assert.match(bar, /margin:\s*\S+ -20px -20px;/, "edge to edge, down to the dialog's bottom");
-  assert.match(bar, /background:\s*var\(--bar\);/, "the list doesn't show through it");
+test("the paywall page fills the window in the site's own colours, and only shows while it is open", () => {
+  const page = decl(base(), ".q-page");
+  for (const rule of ["position: fixed", "inset: 0", "width: 100%", "height: 100%", "max-width: none", "max-height: none", "margin: 0", "padding: 0", "border: 0", "border-radius: 0", "background: var(--paper)", "overscroll-behavior: contain"])
+    assert.ok(page.includes(rule + ";"), rule);
+  // a display on the dialog itself would show it while it is closed
+  assert.doesNotMatch(page, /display:/);
+  assert.match(decl(base(), ".q-page[open]"), /display:\s*flex;\s*flex-direction:\s*column;/);
+  assert.ok(css.indexOf(".q-page {") > css.indexOf(".q-pay {"), "after the pop-up's size, which it replaces");
+  assert.match(decl(base(), ".q-pay"), /overflow-y:\s*auto;/, "the dialog is the one scroller, so the keys scroll it from any button");
+  assert.match(decl(base(), ".q-page::backdrop"), /background:\s*var\(--paper\);/, "nothing dimmed behind it");
+});
+
+test("the paywall page: Back to your trip stays at the top and the bar at the bottom, also if the bar is wrapped, and no screen size unfixes them", () => {
+  assert.match(decl(base(), ".q-top"), /position:\s*sticky;\s*top:\s*0;/);
+  assert.match(decl(base(), ".q-pay-bar"), /position:\s*sticky;\s*bottom:\s*0;/);
+  assert.match(decl(base(), ".q-body"), /flex:\s*1 0 auto;/, "short content still leaves the bar at the bottom");
+  assert.match(decl(base(), ".q-page > :not(.q-body):has(.q-pay-bar)"), /position:\s*sticky;\s*bottom:\s*0;/, "a wrapper round the bar sticks in its place");
+  for (const sel of [".q-top", ".q-pay-bar"]) assert.match(decl(base(), sel), /background:\s*var\(--(paper|bar)\);/, sel + ": the list doesn't show through");
+  // every rule that names them, in or out of a media query
+  let seen = 0;
+  for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g))
+    if (/\.q-top\b|\.q-pay-bar/.test(m[1])) { seen++; assert.doesNotMatch(m[2], /position:\s*(?!sticky)\w|display:\s*none/, m[1].trim()); }
+  assert.ok(seen > 3, "rules were looked at");
+});
+
+test("the paywall page: a 44px Not now without a border, a Terms link 44px tall, and a compact bar on short screens that follows the text size", () => {
+  assert.match(decl(base(), ".q-pay-bar .q-again"), /min-height:\s*44px;\s*border:\s*0;/);
+  assert.match(decl(base(), ".q-pay-bar .q-once a"), /display:\s*inline-flex;[^}]*min-height:\s*44px;/);
+  assert.match(css, /@media \(max-height: 30rem\) \{\s*\.q-/, "rem, so larger text counts as a shorter screen");
+  assert.doesNotMatch(css, /\.q-price/, "no separate price line");
 });
 
 test("dark mode: the open row on wide screens has the app's edge, not only its fill", () => {

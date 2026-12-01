@@ -476,7 +476,14 @@ if (typeof document !== "undefined") (function () {
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function town(id) { return TOWNS.filter(function (t) { return t.id === id; })[0]; }
   function areaName(id) { var t = load.data && load.data.towns[id]; return t ? t.name : id; }
-  function go(step) { if (location.hash === "#" + step) render(); else location.hash = "#" + step; }
+  function go(step) {
+    still(function () {
+      if (location.hash === "#" + step) return render();
+      var own = mark && !pageOpen() && onEntry().page; // the page just closed: its entry becomes this screen's
+      if (!pageOpen()) mark = 0; // and there is nothing left to step off
+      if (own) location.replace("#" + step); else location.hash = "#" + step;
+    });
+  }
   function days(n) { return n + (n === 1 ? " day" : " days"); }
   function startMonth() { return +startDateFor(st, new Date()).slice(5, 7) - 1; }
   function offered() { return activitiesFor(load.data, startMonth()); }
@@ -1062,7 +1069,7 @@ if (typeof document !== "undefined") (function () {
   // what /offers says (priceLabel); nothing here names one.
   var STRIPE_JS = "https://js.stripe.com/dahlia/stripe.js"; // from Stripe, as it requires (never self-hosted); loaded when someone pays
   var PAY = { tripOffer: tripOffer, getEntitlements: getEntitlements, getOffers: getOffers, createCheckout: createCheckout, waitForGrant: waitForGrant, spendTrip: spendTrip };
-  var unlock = null, ud = null, form = null, stripeLoad = null;
+  var unlock = null, ud = null, isPage = false, form = null, stripeLoad = null;
   // A payment the page has opened a form for, kept for as long as the page lives, one per account (by uid): { session, offer, before,
   // want, completed }. Opened: the form was mounted and closed before it said it completed; nothing is known to be paid, and it
   // only matters to an unlock that needs the same product (it reuses the session, never a second one). Completed: the form said
@@ -1084,7 +1091,8 @@ if (typeof document !== "undefined") (function () {
   };
   function net() { return fetch.bind(window); }
 
-  // One dialog for every step, on the page itself (not in the quiz root, so a re-render can't drop the payment form).
+  // One dialog for every step, on the page itself (not in the quiz root, so a re-render can't drop the payment form). It is a
+  // pop-up until something is sold in it: then it is a page that fills the window (styles.css .q-page), until it closes.
   function udialog() {
     if (!ud) {
       ud = document.createElement("dialog");
@@ -1097,11 +1105,20 @@ if (typeof document !== "undefined") (function () {
     }
     return ud;
   }
-  function showU(html) {
+  // bar: what stays at the bottom of the page ("" for a page without one); left out, the dialog stays what it was (opening, a pop-up)
+  function showU(html, bar) {
     var d = udialog();
-    d.innerHTML = dots(html);
+    if (bar !== undefined || !d.open) isPage = bar !== undefined;
+    d.className = "q-dialog q-pay" + (isPage ? " q-page" : "");
+    d.innerHTML = dots(isPage ? TOP + '<div class="q-body">' + html + "</div>" + (bar || "") : html);
     if (!d.open) d.showModal();
-    var h = d.querySelector("h2");
+    showTop();
+    if (isPage) settle();
+  }
+  // From the top, with focus on the title: browsers keep the last scroll, also through a close. (After it opens, or it doesn't take.)
+  function showTop() {
+    ud.scrollTop = 0;
+    var h = ud.querySelector("h2");
     if (h) { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); }
   }
   function closeU() { if (ud && ud.open) ud.close(); }
@@ -1112,7 +1129,8 @@ if (typeof document !== "undefined") (function () {
     return '<div class="q-actions q-stack">' + primary + secondary + "</div>";
   }
   var LATER = '<button type="button" class="q-again" data-u="later">Not now</button>';
-  var ONCE = '<p class="q-once">One payment. No subscription. <a href="/terms/" target="_blank" rel="noopener">Terms</a></p>'; // under the price dialog's button
+  var ONCE = '<p class="q-once">One payment. No subscription. <a href="/terms/" target="_blank" rel="noopener">Terms</a></p>'; // under the page's button
+  var TOP = '<div class="q-top"><button type="button" class="q-up" data-u="back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Back to your trip</button></div>';
 
   // fn is one network step (one at a time, with every other button off); a failure ends in uFail, never a stuck dialog.
   function runU(fn, onOk) {
@@ -1155,18 +1173,18 @@ if (typeof document !== "undefined") (function () {
     runPrepare();
   }
 
-  // The price dialog scrolls (the dialog is the scroller); the bar after the list holds the price, the error, the button and
-  // its caption, and stays at the bottom (styles.css .q-pay-bar). The form replaces all of it.
+  // The page: the title, line and list scroll (the dialog is the one scroller); the bar holds the error, the button with the
+  // price, its caption and Not now. The form replaces all but Back to your trip.
   function showPrice() {
     var u = unlock, o = u.offer;
     if (!u.shown) { u.shown = true; track("paywall_shown"); }
-    showU('<h2 id="u-h">Unlock This Trip</h2><p>' + esc(o.offer === "premium" ? WORDS.premium : o.bundle ? WORDS.bundle : WORDS.trip) + "</p>" + includedList(o) +
-      '<div class="q-pay-bar"><p class="q-price">' + esc(priceLabel(u.offer.priceCents, u.offer.currency)) + '</p><p class="q-error" id="u-err" role="alert"></p>' +
+    showU('<h2 id="u-h">Unlock This Trip</h2><p>' + esc(o.offer === "premium" ? WORDS.premium : o.bundle ? WORDS.bundle : WORDS.trip) + "</p>" + includedList(o),
+      '<div class="q-pay-bar"><p class="q-error" id="u-err" role="alert"></p>' +
       buttons('<button type="button" class="q-cta" data-u="pay">Unlock for ' + esc(priceLabel(u.offer.priceCents, u.offer.currency)) + "</button>" + ONCE, LATER) + "</div>");
   }
-  // each item reads as its name, then its line; the tick is the done screen's
+  // each item reads as its name, then its line; the tick is the done screen's (role: Safari drops an unbulleted list's)
   function includedList(o) {
-    return "<h3>What's included</h3><ul class=\"q-inc\">" + includedFor(o, load.data.templates.length).map(function (x) {
+    return "<h3>What's included</h3><ul class=\"q-inc\" role=\"list\">" + includedFor(o, load.data.templates.length).map(function (x) {
       return '<li><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' +
         "<span><b>" + esc(x.name) + "</b> " + esc(x.line) + "</span></li>";
     }).join("") + "</ul>";
@@ -1203,7 +1221,7 @@ if (typeof document !== "undefined") (function () {
   }
   function mountForm(s) {
     var u = unlock, rec;
-    showU('<h2 id="u-h">Unlock This Trip</h2><div id="u-checkout"></div><p class="q-error" id="u-err" role="alert"></p>' + buttons("", LATER));
+    showU('<h2 id="u-h">Unlock This Trip</h2><div id="u-checkout"></div><p class="q-error" id="u-err" role="alert"></p>' + buttons("", LATER), "");
     if (!u.pending || u.pending.session !== s) u.pending = pendings[session.uid] = { session: s, offer: u.offer, before: u.before, want: u.offer.offer === "premium" ? "premium" : "trip", completed: false };
     rec = u.pending;
     if (!u.began && !u.reused) { u.began = true; track("begin_checkout", { value: u.offer.priceCents / 100, currency: u.offer.currency }); }
@@ -1213,7 +1231,7 @@ if (typeof document !== "undefined") (function () {
       if (unlock !== u || !document.getElementById("u-checkout")) return c.destroy(); // closed while it loaded
       form = c;
       c.mount("#u-checkout");
-    }).catch(function () { uErr("The payment form would not open. A payment already made will show on your account shortly. Close this and try again."); });
+    }).catch(function () { if (unlock === u) uErr("The payment form would not open. A payment already made will show on your account shortly. Close this and try again."); });
   }
   // The form says the payment completed: that alone saves nothing. The grant has to show first (unlockFinish waits for it).
   function onPaid(u, rec) {
@@ -1231,6 +1249,7 @@ if (typeof document !== "undefined") (function () {
     if (!u || !session) return;
     if (g.busy()) return setTimeout(runFinish, 300); // a form that completes while another step is answering
     if (!mine(u)) { // another trip is on screen: this unlock's trip is not saved and nothing is spent (a payment stays in `pendings`)
+      u.failed = true; // it can be closed, every way
       showU('<h2 id="u-h">Unlock This Trip</h2><p class="q-error" role="alert">Your paid trip is waiting on your account. Close this and unlock the trip on screen with it.</p>' + buttons('<button type="button" class="q-cta" data-u="close">Close</button>', ""));
       return;
     }
@@ -1252,7 +1271,7 @@ if (typeof document !== "undefined") (function () {
     if (u.cleared) dropPending(u.pending); // its own grant has been seen, whatever failed after it
     if (err && err.status === 401) { closeU(); unlock = null; return fail(err); } // signed out: sign in again, the paid trip waits on the account
     // the account changed under the checkout (a paid trip, or premium): read it again, never pay twice
-    if (err && err.status === 409 && u.stage === "checkout" && !u.paidOnce) { u.session = null; return runPrepare(); }
+    if (err && err.status === 409 && u.stage === "checkout" && !u.paidOnce) { u.session = null; working("Checking…"); return runPrepare(); } // the old price and list go while it looks
     u.failed = true;
     var late = u.paidOnce || (u.offer && u.offer.kind === "credit");
     var text = err && err.error === "grant_pending" ? "Your payment went through and will show on your account shortly. Try again to check again."
@@ -1276,6 +1295,7 @@ if (typeof document !== "undefined") (function () {
     var b = e.target.closest("[data-u]"), u = unlock;
     if (!b || g.busy()) return;
     var a = b.getAttribute("data-u");
+    if (a === "back") return escapeU();
     if (!u) { if (a === "close" || a === "later") closeU(); return; }
     if (a === "pay") payClick();
     else if (a === "go") runFinish();
@@ -1287,18 +1307,65 @@ if (typeof document !== "undefined") (function () {
     if (form) { try { form.destroy(); } catch (e) { /* already gone */ } form = null; }
     closeU(); unlock = null;
   }
-  // Some browsers close the dialog on Escape without a cancel event: the same as Not now, unless a payment has completed or a save is running.
-  function onUClose() {
-    var u = unlock;
-    if (u && !u.paidOnce && u.stage !== "finish") abortUnlock();
-  }
   // Escape: before anything is paid it ends the unlock; once paid, or while saving, it can't dismiss it (an error can be closed).
+  // Nor while a step runs, when every button is off: a checkout on its way would be forgotten, and the next Unlock would make another.
   function onUCancel(e) {
     var u = unlock;
+    if (u && g.busy()) { e.preventDefault(); return; }
     if (u && u.paidOnce && !u.failed) { e.preventDefault(); return; }
     if (u && u.stage === "finish" && !u.failed) { e.preventDefault(); return; }
     if (u && !u.paidOnce && u.stage !== "finish") abortUnlock();
   }
+  // "Back to your trip" and the browser's Back are Escape: its rule, what it does, then the close.
+  function refusedU() { var no = false; onUCancel({ preventDefault: function () { no = true; } }); return no; }
+  function escapeU() { if (!refusedU()) closeU(); }
+  // Browsers can close the dialog without asking (Chrome: a second Escape in a row). The same rule; if it can't be left, it opens again.
+  function onUClose() {
+    if (ud.open) return;
+    if (refusedU()) { ud.showModal(); showTop(); }
+    else if (mark) Promise.resolve().then(settle); // after whatever closed it, so a screen that follows takes the page's entry first (go)
+  }
+
+  // ---- The page and the browser's Back. The page has a history entry of its own, at the trip's address, so the quiz sees no
+  // new step: Back lands on the trip's entry and asks what Escape asks (popstate, below). Refused, we step forward onto the page's
+  // entry again; a new entry each time could make a browser's Back skip the quiz. Closed, we step off it, so there is nothing
+  // to press Back through. Only one move of ours runs at a time, and go() waits for it: a move lands late, so a new address set
+  // meanwhile would be undone by it. Each landing looks again at where we are, so a Back pressed meanwhile is put right too.
+  // mark: this page's number, on the trip's entry (kg) and the page's (kg, page), from opening until we are back on the trip's.
+  var mark = 0, moving = 0, queued = [], muted = false;
+  function pageOpen() { return isPage && !!ud && ud.open; }
+  function onEntry() { return history.state || {}; }
+  function still(fn) { if (moving) queued.push(fn); else fn(); }
+  function move(n) {
+    history.go(n);
+    moving = setTimeout(function () { moving = 0; if (!pageOpen()) rest(); }, 1000); // it never landed (refused, or nowhere to go): carry on
+  }
+  function settle() {
+    if (moving) return;
+    var e = onEntry(), ours = !!mark && e.kg === mark;
+    if (pageOpen()) {
+      if (!mark) {
+        mark = Date.now();
+        try { history.replaceState({ kg: mark }, ""); history.pushState({ kg: mark, page: true }, ""); } catch (err) { /* too many calls: Back still closes the page, from the step before */ }
+      } else if (!ours || !e.page) move(1);
+    } else if (ours && e.page) { mark = 0; move(-1); }
+    else if (mark && !ours) move(1); // Back went past the trip
+    else rest();
+  }
+  // On the trip's entry: what waited runs, and the quiz is drawn if a step went by unseen.
+  function rest() {
+    var q = queued;
+    mark = 0; queued = [];
+    q.forEach(function (f) { f(); });
+    if (muted) { muted = false; if (shown !== STEPS[stepFromHash(location.hash)]) render(); }
+  }
+  window.addEventListener("popstate", function () {
+    var e = onEntry();
+    if (moving) { clearTimeout(moving); moving = 0; }
+    else if (pageOpen()) { if (e.kg !== mark || !e.page) escapeU(); }
+    else if (!mark) { if (e.page) move(-1); return; } // Forward onto a closed page's entry: off it again
+    settle();
+  });
 
   // Escape on the dialog means Keep (cancel does not bubble, so listen while it goes down).
   root.addEventListener("cancel", function (e) { e.preventDefault(); keepIt(); }, true);
@@ -1355,10 +1422,11 @@ if (typeof document !== "undefined") (function () {
   }
 
   backBtn.addEventListener("click", function () {
-    location.hash = "#" + prevStep(stepFromHash(location.hash));
+    still(function () { go(prevStep(stepFromHash(location.hash))); });
   });
 
-  window.addEventListener("hashchange", render);
+  // not while the page is open or being stepped off: the quiz stays on its trip under it
+  window.addEventListener("hashchange", function () { if (mark || moving) muted = true; else render(); });
   // Across the breakpoint (an iPad turned, a window resized) the view repaints, so the strip finds the open day's tab,
   // and a phone's Days starts at the top of the trip, not mid-timeline. (Safari 14+; an older one just doesn't repaint.)
   if (WIDE.addEventListener) WIDE.addEventListener("change", function (e) {
@@ -1371,7 +1439,10 @@ if (typeof document !== "undefined") (function () {
   var googlePending = gfrag && !savedInfo(), answersIn = firstOpenStep(st, S.account) === S.account;
   if (googlePending && !answersIn && !(gret && gret.error === "access_denied")) notice = "Your answers were lost on the way back from " + (gsaved && gsaved.provider === "apple" ? "Apple" : "Google") + ". Answer the questions again.";
   if (st.start) loadData();
-  try { render(); if (googlePending && answersIn) finishGoogle(); } catch (e) {
-    root.innerHTML = '<h1>Something went wrong</h1><p>The quiz hit a problem. Reload the page, or <a href="/#trips">see the suggested trips</a>.</p>';
-  }
+  if (onEntry().page) move(-1); // reloaded with the page open: off its entry first
+  still(function () {
+    try { render(); if (googlePending && answersIn) finishGoogle(); } catch (e) {
+      root.innerHTML = '<h1>Something went wrong</h1><p>The quiz hit a problem. Reload the page, or <a href="/#trips">see the suggested trips</a>.</p>';
+    }
+  });
 })();

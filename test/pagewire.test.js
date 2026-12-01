@@ -9,7 +9,7 @@ const req = createRequire(import.meta.url);
 const pub = (f) => readFileSync(new URL("../public/plan/" + f, import.meta.url), "utf8");
 const data = JSON.parse(pub("builder-data.json"));
 const pack = req("../public/plan/pack.js");
-const { STEPS, monthsOf, startDateFor } = req("../public/plan/quiz.js");
+const { STEPS, monthsOf, startDateFor, includedFor } = req("../public/plan/quiz.js");
 // the placeholder key keeps the pay button off (tested in quiz.test.js); here a test key, so the form can open
 const CODE = ["account.js", "pay.js", "builder.js", "tripview.js", "quiz.js"].map(pub).join("\n").replace('var STRIPE_KEY = "pk_test_REPLACE_BEFORE_PREVIEW";', 'var STRIPE_KEY = "pk_test_HARNESS";');
 assert.ok(CODE.includes("pk_test_HARNESS"));
@@ -32,6 +32,7 @@ function boot(answers, w0 = {}) {
     if (url.includes("firestore")) return res(200, {});
     const path = url.replace("https://commerce.blacksands.app/v1/apps/southislandguide", "COMMERCE").replace("https://api.blacksands.app/v1/southislandguide/itineraries", "TRIPS");
     w.calls.push(m + " " + path);
+    if (w.hold === path) await new Promise((r) => { w.release = () => { w.hold = null; r(); }; }); // a call the test answers when it likes
     const tok = String((opts.headers || {}).Authorization || "").replace("Bearer ", "");
     if ((w.expired || []).includes(tok) && /^(COMMERCE|TRIPS)/.test(path)) return res(401, { ok: false, error: "unauthorized" });
     if (path === "TRIPS" && m === "GET") return res(200, { data: { itineraries: w.trips } });
@@ -43,6 +44,8 @@ function boot(answers, w0 = {}) {
     }
     const A = acctOf(opts);
     if (path === "COMMERCE/entitlements?fresh=1") return res(200, { ok: true, data: { entitlements: A.premium ? [{ productId: "prod_premium", purchaseId: "x", grantedAt: 1 }] : [], paidTrips: A.paidTrips } });
+    if (path === "COMMERCE/offers" && w.offersFail) return res(500, {});
+    if (path === "COMMERCE/checkout" && w.checkoutFails) return res(w.checkoutFails, { ok: false, error: "x" });
     if (path === "COMMERCE/offers") return res(200, { ok: true, data: { premium: A.premium ? null : offer("prod_premium", 2500), trip: A.paidTrips ? null : offer(A.premium ? "prod_trip_alone" : "prod_bundle", A.premium ? 1500 : 2000), paidTrips: A.paidTrips } });
     if (path === "COMMERCE/checkout") { w.checkouts++; w.checkoutOffers.push(JSON.parse(opts.body).offer); return res(200, { ok: true, data: { clientSecret: "cs_" + w.checkouts, sessionId: "sess_" + w.checkouts } }); }
     if (path === "COMMERCE/trips/spend") { w.spends.push(JSON.parse(opts.body).spendId); return res(200, { ok: true, data: { spent: true, paidTrips: 0 } }); }
@@ -55,8 +58,10 @@ function boot(answers, w0 = {}) {
     listeners(o);
     o.addEventListener = (t, f) => { (o.l[t] = o.l[t] || []).push(f); };
     o.fire = (t, e) => (o.l[t] || []).forEach((f) => f(e));
-    o.showModal = () => { o.open = true; };
-    o.close = () => { o.open = false; o.fire("close", { target: o }); };
+    // as in browsers: showing an open dialog throws (the unlock dialog: the quiz draws its own anew each time), closing a
+    // closed one does nothing, and the close event comes later
+    o.showModal = () => { if (o.open && id === "dialog") throw new Error("InvalidStateError"); o.open = true; };
+    o.close = () => { if (!o.open) return; o.open = false; setImmediate(() => o.fire("close", { target: o })); };
     return o; };
   const root = mk("q"), bar = mk("bar"), back = mk("back"), body = mk("body"), dialogs = [];
   root.querySelector = () => ({ focus() {}, textContent: "", parentNode: {}, offsetLeft: 0, offsetWidth: 0, clientWidth: 0 }); // the page focuses and relabels buttons it just drew
@@ -72,20 +77,39 @@ function boot(answers, w0 = {}) {
     querySelector() { return null; }, addEventListener() {}, removeEventListener() {}, body,
     head: { appendChild(s) { w.scripts = (w.scripts || []).concat(s.src); if (/stripe/.test(s.src)) { win.Stripe = fakeStripe; setImmediate(() => s.onload()); } } },
   };
-  const hashers = [];
-  const location = { _h: "#" + STEPS.indexOf("account"), get hash() { return this._h; }, set hash(v) { this._h = v; Promise.resolve().then(() => hashers.forEach((f) => f())); }, replace(v) { this.hash = v; }, assign() {}, pathname: "/plan/", search: "", origin: "https://kiwiguide.app" };
+  // The tab's history, as Chrome runs it: a new address drops what was ahead; go() lands later; popstate, then hashchange if
+  // the address changed. w.left: a move left the page. w.moves: "slow" lands when the test says (land), "dead" never does.
+  const hashers = [], poppers = [], slow = [], timers = new Set();
+  const hist = w.hist || { list: [{ hash: "#" + STEPS.indexOf("heard"), state: null }, { hash: "#" + STEPS.indexOf("account"), state: null }], i: 1 };
+  const told = (was) => { poppers.forEach((f) => f({ state: hist.list[hist.i].state })); if (hist.list[hist.i].hash !== was) hashers.forEach((f) => f()); };
+  const push = (e) => { hist.list.splice(hist.i + 1, Infinity, e); hist.i++; };
+  const travel = (n) => { const to = hist.i + n, was = hist.list[hist.i].hash; if (to < 0) { w.left = true; return; } if (to >= hist.list.length) return; hist.i = to; told(was); };
+  const history = {
+    get state() { return hist.list[hist.i].state; },
+    pushState(s) { push({ hash: hist.list[hist.i].hash, state: s }); },
+    replaceState(s) { hist.list[hist.i] = { hash: hist.list[hist.i].hash, state: s }; },
+    go(n) { w.went = (w.went || 0) + 1; if (w.moves === "slow") slow.push(() => travel(n)); else if (w.moves !== "dead") setImmediate(() => travel(n)); },
+  };
+  const location = {
+    get hash() { return hist.list[hist.i].hash; },
+    set hash(v) { const was = this.hash; if (v === was) return; push({ hash: v, state: null }); Promise.resolve().then(() => told(was)); },
+    replace(v) { const was = this.hash; hist.list[hist.i] = { hash: v, state: null }; Promise.resolve().then(() => told(was)); },
+    assign() {}, pathname: "/plan/", search: "", origin: "https://kiwiguide.app",
+  };
   const store = { "kg-quiz": JSON.stringify(answers) };
   const sessionStorage = { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } };
   const forms = [];
-  const fakeStripe = (key) => ({ createEmbeddedCheckoutPage: async (opts) => { if (w.stripeFails) throw new Error("no form"); const f = { key, secret: await opts.fetchClientSecret(), opts, mounted: false, destroyed: false, mount() { f.mounted = true; }, destroy() { f.destroyed = true; } }; forms.push(f); return f; } });
-  const win = { addEventListener(t, f) { if (t === "hashchange") hashers.push(f); }, scrollTo() {}, track: (n, p) => w.events.push([n, p]), KiwiPack: pack };
+  const fakeStripe = (key) => ({ createEmbeddedCheckoutPage: async (opts) => { if (w.holdForm) await new Promise((r) => { w.releaseForm = r; }); if (w.stripeFails) throw new Error("no form"); const f = { key, secret: await opts.fetchClientSecret(), opts, mounted: false, destroyed: false, mount() { f.mounted = true; }, destroy() { f.destroyed = true; } }; forms.push(f); return f; } });
+  const win = { addEventListener(t, f) { if (t === "hashchange") hashers.push(f); if (t === "popstate") poppers.push(f); }, scrollTo() {}, track: (n, p) => w.events.push([n, p]), KiwiPack: pack };
   const fn = new Function("window", "document", "location", "history", "sessionStorage", "fetch", "crypto", "matchMedia", "setTimeout", "clearTimeout", "with (window) {\n" + CODE + "\n}");
   let uuid = 0;
-  fn(win, document, location, { replaceState() {} }, sessionStorage, fetchFn, { randomUUID: () => "uuid-" + ++uuid, getRandomValues: (a) => a }, () => ({ matches: false, addEventListener() {} }), (f) => setImmediate(f), () => {});
+  // a 1 second timer is the page giving up on a move that never landed: it runs when the test says (timeUp); the rest run at once
+  const setTimer = (f, ms) => { if (ms !== 1000) return setImmediate(f); const x = { f }; timers.add(x); return x; };
+  fn(win, document, location, history, sessionStorage, fetchFn, { randomUUID: () => "uuid-" + ++uuid, getRandomValues: (a) => a }, () => ({ matches: false, addEventListener() {} }), setTimer, (x) => { if (!timers.delete(x)) clearImmediate(x); });
 
   const btn = (attrs) => ({ getAttribute: (n) => (n in attrs ? attrs[n] : null), focus() {}, classList: { toggle() {} } });
   const page = {
-    w, root, forms, dialogs, location,
+    w, root, forms, dialogs, location, hist, back,
     get ud() { return dialogs[0]; },
     html: () => root.innerHTML,
     text: (id) => (document.getElementById(id) || {}).textContent || "",
@@ -103,6 +127,12 @@ function boot(answers, w0 = {}) {
       await tick();
     },
     async escape() { const e = { prevented: false, preventDefault() { e.prevented = true; } }; dialogs[0].fire("cancel", e); if (!e.prevented) dialogs[0].close(); await tick(); return e; },
+    // an Escape the page can't stop (Chrome's second in a row: a cancel event that can't be prevented, then the close)
+    async hardEscape() { dialogs[0].fire("cancel", { preventDefault() {} }); dialogs[0].close(); await tick(); },
+    // the browser's own Back (-1), Forward (1), or a jump down its list
+    async move(n) { travel(n); await tick(); },
+    async land() { while (slow.length) { slow.shift()(); await tick(); } },
+    async timeUp() { for (const x of [...timers]) { timers.delete(x); x.f(); } await tick(); },
     async go(step) { location.hash = "#" + STEPS.indexOf(step); await tick(); },
     async signIn() {
       await tick();
@@ -113,7 +143,7 @@ function boot(answers, w0 = {}) {
     // the quiz answered from the start screen to the account step (after Start again)
     async answerQuiz(start, end) {
       for (let i = 0; i < 60; i++) {
-        const name = STEPS[parseInt(location._h.slice(1), 10)];
+        const name = STEPS[parseInt(location.hash.slice(1), 10)];
         if (name === "start") await page.click("start", start);
         else if (name === "band") await page.click("band", "weekend");
         else if (name === "days") await page.click("days");
@@ -564,53 +594,600 @@ test("W18: a payment dialog closed without a cancel event is Not now: the next U
   }
 });
 
-// ---- Task P: the long paywall: what each offer includes, with the price and the button in a bar at the bottom ----
-const INC_NAMES = ["Your custom trip", "Every place in the guide", "Every suggested trip", "Plan your own trips", "Change anything", "Every place on the map"];
-const incShown = (h) => INC_NAMES.filter((n) => h.includes("<b>" + n + "</b>"));
-const BAR = '<div class="q-pay-bar">';
+// ---- The paywall is a page of its own ----
+// The dialog's top-level elements, each as its own html
+function tops(html) {
+  const out = [];
+  let depth = 0, from = 0;
+  for (const m of html.matchAll(/<(\/?)[a-z0-9]+\b[^>]*?(\/?)>/g)) {
+    if (m[2]) continue;
+    if (!m[1]) { if (!depth++) from = m.index; } else if (!--depth) out.push(html.slice(from, m.index + m[0].length));
+  }
+  return out;
+}
+const pageClass = (p) => p.ud.className.split(" ").includes("q-page");
+const isPage = (p) => !!p.ud && p.ud.open && pageClass(p);
+const isPopup = (p) => !!p.ud && p.ud.open && !pageClass(p);
+const items = (h) => [...h.matchAll(/<b>([^<]*)<\/b> ([^<]*)<\/span><\/li>/g)].map((m) => ({ name: m[1], line: m[2] }));
+const LIST = /What's included|q-inc|One payment|q-pay-bar|data-u="pay"|\$\d/;
+// the tab's history as step names; * is the page's own entry
+const steps = (p) => p.hist.list.map((e) => STEPS[+e.hash.slice(1)] + (e.state && e.state.page ? "*" : ""));
+const step = (p) => STEPS[+p.location.hash.slice(1)];
+const TRIP = ["heard", "account", "choice", "reveal"];
+async function atTrip(w0, key = BUILT4) {
+  const p = boot(CHRIST_QT(), w0);
+  await p.signIn();
+  await p.pick(key);
+  assert.deepEqual([steps(p), p.hist.i], [TRIP, 3]);
+  p.root.innerHTML += "<!--drawn once-->"; // gone if the quiz is drawn again
+  return p;
+}
+const sameTrip = (p, what) => {
+  assert.equal(step(p), "reveal", what + ": still the trip");
+  assert.ok(p.html().endsWith("<!--drawn once-->"), what + ": the quiz wasn't drawn again");
+  assert.ok(!p.w.left, what + ": the quiz wasn't left");
+};
+const onPageEntry = (p) => [p.hist.i, !!(p.hist.list[p.hist.i].state || {}).page];
+const WAYS = {
+  "Back to your trip": (p) => p.dlg("back"),
+  Escape: (p) => p.escape(),
+  "an Escape the page can't stop": (p) => p.hardEscape(),
+  "the browser's Back": (p) => p.move(-1),
+};
+const ALL = { "Not now": (p) => p.dlg("later"), ...WAYS };
 
-test("Task P: the price dialog lists what the offer includes under What's included; the price, the buttons and the caption with Terms sit in the bar after it", async () => {
-  for (const [what, w0, key, want] of [
-    ["a built trip without Premium (the bundle)", {}, BUILT4, INC_NAMES],
-    ["a built trip with Premium (the trip alone)", { premium: true }, BUILT4, INC_NAMES.slice(0, 1)],
-    ["a hand-checked trip (Premium)", {}, HAND, INC_NAMES.slice(1)],
+test("B-1, B-2: selling is a page: Back to your trip on top, then the title, line and whole list, then the bar; each offer has its own items; the price is on the button only", async () => {
+  for (const [what, w0, key, sold, line] of [
+    ["a built trip without Premium", {}, BUILT4, { offer: "trip", bundle: true }, "Your trip, saved to Trips and yours to change. Premium is included: every place in the guide, and every trip feature."],
+    ["a built trip with Premium", { premium: true }, BUILT4, { offer: "trip", bundle: false }, "Your trip, saved to Trips and yours to change."],
+    ["a hand-checked trip", {}, HAND, { offer: "premium" }, "Every place in the guide and every trip feature, this trip included."],
   ]) {
-    const p = boot(CHRIST_QT(), w0);
-    await p.signIn();
-    await p.pick(key);
+    const p = await atTrip(w0, key);
     await p.click("unlock");
-    const h = p.udHtml();
-    assert.match(h, /Unlock for/, what);
-    assert.deepEqual(incShown(h), want, what);
-    assert.match(h, /<h3>What's included<\/h3><ul class="q-inc">/, what);
-    if (want.includes("Every suggested trip")) assert.ok(h.includes("All " + data.templates.length + " hand-checked trips, from a day in one town"), what + ": {N} from the trip list");
-    const at = h.indexOf(BAR), bar = h.slice(at);
-    assert.ok(at > h.indexOf("</ul>"), what + ": the bar comes after the list");
-    for (const bit of ['<p class="q-price">', 'id="u-err"', 'data-u="pay"', 'data-u="later"', "One payment. No subscription.", '<a href="/terms/" target="_blank" rel="noopener">Terms</a>'])
-      assert.ok(bar.includes(bit), what + ": " + bit + " in the bar");
-    assert.ok(bar.indexOf('data-u="pay"') < bar.indexOf("One payment."), what + ": the caption under the button");
+    assert.ok(isPage(p), what + ": a page");
+    const [top, body, bar, ...rest] = tops(p.udHtml());
+    assert.deepEqual(rest, [], what + ": the bar is the last thing on the page, in nothing else");
+    assert.match(top, /^<div class="q-top"><button type="button" class="q-up" data-u="back">.*Back to your trip<\/button><\/div>$/);
+    assert.ok(body.startsWith('<div class="q-body"><h2 id="u-h">Unlock This Trip</h2><p>' + line + "</p><h3>What's included</h3>" + '<ul class="q-inc" role="list"><li>'), what + ": " + body.slice(0, 300));
+    assert.ok(body.endsWith("</li></ul></div>"), what + ": the list ends the part that scrolls");
+    assert.deepEqual(items(body), includedFor(sold, data.templates.length), what + ": every name with its own line");
+    assert.match(bar, /^<div class="q-pay-bar"><p class="q-error" id="u-err" role="alert"><\/p><div class="q-actions q-stack"><button type="button" class="q-cta" data-u="pay">Unlock for \$\d+\.00<\/button><p class="q-once">One payment\. No subscription\. <a href="\/terms\/" target="_blank" rel="noopener">Terms<\/a><\/p><button type="button" class="q-again" data-u="later">Not now<\/button><\/div><\/div>$/, what + ": the error, the button, the caption directly under it, Not now");
+    assert.equal(p.udHtml().match(/\$/g).length, 1, what + ": one price, on the button");
   }
 });
 
-test("Task P: a paid trip not used yet keeps the short dialog: no list, no caption", async () => {
-  const p = boot(ANSWERS("christchurch", "christchurch", 2), { paidTrips: 1 });
-  await p.signIn();
-  await p.pick(BUILT);
+test("B-3: once a page it stays a page, with short content and no list: the form, saving, the wait for the payment to show, a save that failed", async () => {
+  const p = await atTrip({ saveFails: true });
+  const short = (re) => {
+    assert.ok(isPage(p), re + ": still a page");
+    assert.match(p.udHtml(), re);
+    assert.doesNotMatch(p.udHtml(), LIST);
+    const t = tops(p.udHtml());
+    assert.deepEqual([t.length, /Back to your trip/.test(t[0]), t[1].startsWith('<div class="q-body"><h2 id="u-h">Unlock This Trip</h2>')], [2, true, true]);
+  };
   await p.click("unlock");
-  assert.match(p.udHtml(), /You've paid for a trip that isn't saved yet/);
-  assert.doesNotMatch(p.udHtml(), /What's included|q-inc|One payment|q-pay-bar/);
+  await p.dlg("pay");
+  short(/<div id="u-checkout"><\/div>/);
+  p.w.hold = "COMMERCE/entitlements?fresh=1";
+  p.forms[0].opts.onComplete();
+  await tick();
+  short(/<p role="status">Payment received\. Saving your trip…<\/p>/);
+  p.w.release();
+  await tick(60);
+  short(/Your payment went through and will show on your account shortly/);
+  p.w.paidTrips = 1;
+  await p.dlg("retry");
+  short(/Your trip is paid for but isn't saved yet/);
+  p.w.saveFails = false;
+  await p.dlg("retry");
+  assert.ok(!p.ud.open);
+  assert.match(p.html(), /Your trip is saved/);
 });
 
-test("Task P: once the payment form opens, the dialog is the form alone: no list, no bar over it; Not now still closes it", async () => {
-  const p = boot(CHRIST_QT());
-  await p.signIn();
-  await p.pick(BUILT4);
+test("B-3: a pop-up when nothing is being sold and no page is open: a paid trip not used, payments out of reach, a payment still to show; each opening decides afresh", async () => {
+  let p = await atTrip({ paidTrips: 1 });
   await p.click("unlock");
-  assert.ok(p.udHtml().includes(BAR), "the price dialog has its bar");
+  assert.ok(isPopup(p) && /You've paid for a trip that isn't saved yet\. Unlock this one at no charge\./.test(p.udHtml()));
+  assert.doesNotMatch(p.udHtml(), LIST);
+  assert.doesNotMatch(p.udHtml(), /Back to your trip|q-body/);
+  assert.deepEqual([steps(p), p.w.went], [TRIP, undefined], "a pop-up has no entry of its own");
+
+  p = await atTrip({ offersFail: true });
+  await p.click("unlock");
+  assert.ok(isPopup(p) && /We couldn't reach payments/.test(p.udHtml()));
+  assert.doesNotMatch(p.udHtml(), LIST);
+  p.w.offersFail = false;
+  await p.dlg("retry"); // now there is something to sell: the pop-up becomes the page
+  assert.ok(isPage(p) && /What's included/.test(p.udHtml()));
+  assert.deepEqual(onPageEntry(p), [4, true]);
   await p.dlg("pay");
-  assert.equal(p.forms.length, 1);
-  assert.match(p.udHtml(), /id="u-checkout"/);
-  assert.doesNotMatch(p.udHtml(), /q-pay-bar|What's included|One payment/);
+  await p.complete(); // paid, not on the account yet: a page still
+  assert.ok(isPage(p) && /will show on your account shortly/.test(p.udHtml()));
+  await p.dlg("close");
+  await p.pick(HAND); // another trip, opened afresh: nothing is for sale, so a pop-up
+  await p.click("unlock");
+  assert.ok(isPopup(p) && /will show on your account shortly/.test(p.udHtml()), "opened from the trip, not from a page");
+  assert.doesNotMatch(p.udHtml(), LIST);
+});
+
+test("B-3: nothing opens while the account and the price are first read, so a pop-up can't flash before the page", async () => {
+  for (const hold of ["COMMERCE/entitlements?fresh=1", "COMMERCE/offers"]) {
+    const p = await atTrip({ hold });
+    await p.click("unlock");
+    assert.ok(!p.ud, hold + ": no dialog yet");
+    assert.equal(p.text("q-status"), "Checking…", "the trip says so");
+    p.w.release();
+    await tick(20);
+    assert.ok(isPage(p), hold + ": the first thing that opens is the page");
+  }
+});
+
+test("B-4: every way off the selling page goes back to the same trip, again and again, with no entry left to press Back through; Forward never reopens it", async () => {
+  for (const [how, leave] of Object.entries(ALL)) {
+    const p = await atTrip({});
+    for (let n = 1; n <= 5; n++) {
+      await p.click("unlock");
+      assert.ok(isPage(p), how + " " + n);
+      assert.deepEqual(onPageEntry(p), [4, true], "the page has one entry of its own");
+      await leave(p);
+      assert.ok(!p.ud.open, how + " closes it");
+      assert.equal(p.hist.i, 3, how + " " + n + ": back on the trip's own entry");
+      assert.ok(p.hist.list.length <= 5, "nothing piles up ahead either");
+      sameTrip(p, how);
+    }
+    for (let n = 0; n < 2; n++) {
+      await p.move(1); // Forward
+      assert.deepEqual([p.ud.open, p.hist.i], [false, 3], how + ": Forward shows nothing and stays on the trip");
+      sameTrip(p, how + ", Forward");
+    }
+    await p.move(-1);
+    assert.equal(step(p), "choice", how + ": one Back from the trip is the step before it, as ever");
+    assert.match(p.html(), /Which one sounds like you\?/);
+    assert.deepEqual([p.w.checkouts, p.forms.length, p.w.saves.length], [0, 0, 0]);
+  }
+});
+
+test("B-4: the form open, loaded or still loading: every way out ends it as Not now does, and the next Unlock uses the same session", async () => {
+  for (const late of [false, true]) for (const [how, leave] of Object.entries(ALL)) {
+    const what = how + (late ? " (form still loading)" : "");
+    const p = await atTrip({ holdForm: late });
+    await p.click("unlock");
+    await p.dlg("pay");
+    assert.ok(isPage(p) && /u-checkout/.test(p.udHtml()));
+    assert.deepEqual(onPageEntry(p), [4, true], what + ": the same entry as the price");
+    await leave(p);
+    assert.deepEqual([p.ud.open, p.hist.i], [false, 3], what);
+    sameTrip(p, what);
+    if (late) { p.w.holdForm = false; p.w.releaseForm(); await tick(); assert.ok(!p.forms[0].mounted, what + ": never mounted once the page is gone"); }
+    assert.ok(p.forms[0].destroyed, what + ": the form is destroyed");
+    await p.move(1);
+    assert.deepEqual([p.ud.open, p.hist.i, p.forms.length], [false, 3, 1], what + ": Forward doesn't reopen the form");
+    await p.click("unlock");
+    assert.match(p.udHtml(), /Unlock for/);
+    await p.dlg("pay");
+    assert.deepEqual([p.w.checkouts, p.forms.length, p.forms[1].secret, p.forms[1].mounted], [1, 2, "cs_1", true], what + ": no second checkout");
+    p.w.paidTrips = 1;
+    await p.complete();
+    assert.deepEqual([p.w.saves.length, p.w.spends.length, p.w.checkouts, purchases(p)], [1, 1, 1, 1], what + ": and the payment isn't lost");
+  }
+});
+
+test("B-4: a checkout on its way: nothing leaves the page (its buttons are off), so it isn't forgotten and no second one is made", async () => {
+  for (const [how, leave] of Object.entries({ ...ALL, "a jump two entries back": (p) => p.move(-2) })) {
+    const p = await atTrip({ hold: "COMMERCE/checkout" });
+    await p.click("unlock");
+    await p.dlg("pay");
+    for (let n = 0; n < 3; n++) {
+      await leave(p);
+      assert.ok(isPage(p), how + ": still the page");
+      assert.deepEqual(onPageEntry(p), [4, true], how + ": on its own entry");
+      sameTrip(p, how);
+    }
+    p.w.release();
+    await tick(20);
+    assert.ok(isPage(p) && /u-checkout/.test(p.udHtml()), how + ": the form opens");
+    assert.deepEqual([p.w.checkouts, p.forms.length, p.forms[0].mounted, p.text("q-err")], [1, 1, true, ""]);
+    await p.dlg("later");
+    await p.click("unlock");
+    await p.dlg("pay");
+    assert.deepEqual([p.w.checkouts, p.forms[1].secret], [1, "cs_1"], how + ": the same checkout again");
+  }
+});
+
+test("B-4: saving after a payment: nothing leaves the page, not even repeated Escapes or Backs; then the save goes to its own screen, and Back from there is as it was", async () => {
+  for (const [how, leave] of Object.entries({ ...WAYS, "a jump two entries back": (p) => p.move(-2), "a jump three back": (p) => p.move(-3) })) {
+    const p = await atTrip({});
+    await p.click("unlock");
+    await p.dlg("pay");
+    p.w.hold = "COMMERCE/entitlements?fresh=1";
+    p.forms[0].opts.onComplete();
+    await tick();
+    for (let n = 0; n < 3; n++) {
+      await leave(p);
+      assert.ok(isPage(p) && /Payment received\. Saving your trip…/.test(p.udHtml()), how + ": still saving on the page");
+      assert.deepEqual(onPageEntry(p), [4, true], how);
+      sameTrip(p, how);
+    }
+    assert.equal(p.hist.list.length, 5, how + ": a refused Back adds no entries (browsers can skip a page that keeps adding them)");
+    p.w.paidTrips = 1;
+    const moves = p.w.went;
+    p.w.release();
+    await tick(60);
+    assert.ok(!p.ud.open);
+    assert.match(p.html(), /Your trip is saved/);
+    assert.deepEqual([p.w.saves.length, p.w.spends.length, p.w.checkouts, purchases(p)], [1, 1, 1, 1]);
+    assert.deepEqual([steps(p), p.hist.i], [[...TRIP, "done"], 4], how + ": the history a save always left");
+    assert.equal(p.w.went, moves, how + ": the next screen takes the page's entry, with no move to race it");
+    await p.move(-1); // the trip's entry: a saved trip shows its own screen, as before
+    assert.match(p.html(), /Your trip is saved/);
+    assert.deepEqual([steps(p), p.hist.i, p.ud.open], [["heard", "account", "choice", "done", "done"], 3, false]);
+  }
+});
+
+test("B-4: several Backs at once while it can't be left, each landing late: they end on the page, with the quiz where it was", async () => {
+  const p = await atTrip({ hold: "COMMERCE/checkout" });
+  await p.click("unlock");
+  await p.dlg("pay");
+  p.w.moves = "slow";
+  await p.move(-1);
+  await p.move(-1);
+  await p.land();
+  assert.ok(isPage(p));
+  assert.deepEqual([onPageEntry(p), p.hist.list.length], [[4, true], 5]);
+  sameTrip(p, "two quick Backs");
+});
+
+test("B-4: the paid wait and a failed save on the page: every way out closes it and keeps the payment; the next Unlock makes no checkout", async () => {
+  for (const [how, leave] of Object.entries({ Close: (p) => p.dlg("close"), ...WAYS })) {
+    for (const stage of ["wait", "save"]) {
+      const what = how + ", " + stage, p = await atTrip({ saveFails: stage === "save" });
+      await p.click("unlock");
+      await p.dlg("pay");
+      if (stage === "save") p.w.paidTrips = 1;
+      await p.complete();
+      assert.ok(isPage(p) && (stage === "save" ? /paid for but isn't saved yet/ : /will show on your account shortly/).test(p.udHtml()), what);
+      assert.doesNotMatch(p.udHtml(), LIST);
+      await leave(p);
+      assert.deepEqual([p.ud.open, p.hist.i], [false, 3], what);
+      sameTrip(p, what);
+      await p.move(1);
+      assert.deepEqual([p.ud.open, p.hist.i], [false, 3], what + ": Forward doesn't bring it back");
+      p.w.paidTrips = 1;
+      p.w.saveFails = false;
+      await p.click("unlock");
+      await tick(40);
+      assert.match(p.html(), /Your trip is saved/, what);
+      assert.deepEqual([p.w.spends.length, p.w.checkouts, p.forms.length, purchases(p)], [1, 1, 1, 1], what + ": one payment, used once");
+    }
+  }
+});
+
+test("B-4: an error reached from the page: every way out goes back to the trip, and the next Unlock starts again", async () => {
+  for (const [how, leave] of Object.entries(ALL)) {
+    const p = await atTrip({});
+    await p.click("unlock");
+    p.w.checkoutFails = 409; // the account changed, and it can't be read again
+    p.w.offersFail = true;
+    await p.dlg("pay");
+    assert.ok(isPage(p) && /We couldn't reach payments\. Nothing was charged and nothing was saved\./.test(p.udHtml()), how);
+    assert.doesNotMatch(p.udHtml(), LIST);
+    await leave(p);
+    assert.deepEqual([p.ud.open, p.hist.i], [false, 3], how);
+    sameTrip(p, how);
+    p.w.checkoutFails = 0;
+    p.w.offersFail = false;
+    await p.click("unlock");
+    assert.ok(isPage(p) && /Unlock for/.test(p.udHtml()), how);
+    assert.equal(p.w.checkouts, 0);
+  }
+});
+
+test("B-4: a jump further back than the page, while it can be left: it closes on the trip, not on the step jumped to", async () => {
+  for (const n of [-2, -3]) {
+    const p = await atTrip({});
+    await p.click("unlock");
+    await p.move(n);
+    await tick(20);
+    assert.deepEqual([p.ud.open, p.hist.i, step(p)], [false, 3, "reveal"]);
+    assert.match(p.html(), /Unlock This Trip/);
+    await p.click("unlock");
+    assert.ok(isPage(p), "and it opens again");
+    assert.deepEqual(onPageEntry(p), [4, true]);
+  }
+});
+
+test("B-4: another trip is on screen when a payment completes: that page offers Close, and every way out works; nothing is saved or spent", async () => {
+  for (const [how, leave] of Object.entries({ Close: (p) => p.dlg("close"), ...WAYS })) {
+    const p = await atTrip({});
+    await p.click("unlock");
+    await p.dlg("pay");
+    await p.click("pick", HAND); // the trip under the page changes, at the same address
+    await p.complete();
+    assert.ok(isPage(p) && /Your paid trip is waiting on your account/.test(p.udHtml()), how);
+    assert.doesNotMatch(p.udHtml(), LIST);
+    await leave(p);
+    assert.deepEqual([p.ud.open, p.hist.i], [false, 3], how + " closes it");
+    assert.deepEqual([p.w.saves.length, p.w.spends.length, p.w.checkouts], [0, 0, 1]);
+  }
+});
+
+test("B-4: signed out partway, before or after paying: the account screen takes the page's entry, and a payment already made is found again", async () => {
+  const p = await atTrip({});
+  await p.click("unlock");
+  p.w.expired = ["ID"];
+  await p.dlg("pay");
+  assert.ok(!p.ud.open);
+  assert.match(p.html(), /sign in again/i);
+  assert.deepEqual([steps(p), p.hist.i, p.w.went], [[...TRIP, "account"], 4, undefined], "the history a sign-out always left");
+  const q = await atTrip({});
+  await q.click("unlock");
+  await q.dlg("pay");
+  q.w.paidTrips = 1;
+  q.w.hold = "TRIPS"; // the save, after the payment shows
+  await q.complete();
+  assert.match(q.udHtml(), /Saving your trip/);
+  q.w.expired = ["ID"];
+  q.w.release();
+  await tick(20);
+  assert.ok(!q.ud.open);
+  assert.match(q.html(), /sign in again/i);
+  assert.deepEqual([steps(q), q.hist.i], [[...TRIP, "account"], 4]);
+  q.w.expired = [];
+  await q.signIn();
+  await q.pick(BUILT4);
+  await q.click("unlock");
+  assert.ok(isPopup(q) && /You've paid for a trip that isn't saved yet/.test(q.udHtml()));
+  await q.dlg("go");
+  assert.match(q.html(), /Your trip is saved/);
+  assert.deepEqual([q.w.spends.length, q.w.checkouts, purchases(q)], [1, 1, 1], "one payment, used once");
+});
+
+test("B-4: Start again, or the quiz's own Back, before our step off the page has landed, waits for it: the two never race", async () => {
+  for (const [what, act, want] of [["the quiz's Back", (p) => p.back.fire("click"), "choice"], ["Start again", (p) => p.click("again"), "start"]]) {
+    const p = await atTrip({});
+    await p.click("unlock");
+    p.w.moves = "slow";
+    await p.dlg("later");
+    assert.equal(p.hist.i, 4, "closed, the step back still on its way");
+    act(p);
+    await tick();
+    assert.equal(step(p), "reveal", what + " waits");
+    await p.land();
+    await tick();
+    assert.deepEqual([steps(p), p.hist.i], [[...TRIP, want], 4], what + ": as if the page had never been open");
+  }
+});
+
+test("B-4: opened again before the step off it has landed, the page gets its entry back, and Back still closes it", async () => {
+  const p = await atTrip({});
+  await p.click("unlock");
+  p.w.moves = "slow";
   await p.dlg("later");
-  assert.ok(!p.ud.open && p.forms[0].destroyed, "closed, the form with it");
+  await p.click("unlock");
+  assert.ok(isPage(p));
+  await p.land();
+  assert.deepEqual([isPage(p), onPageEntry(p), p.hist.list.length], [true, [4, true], 5]);
+  p.w.moves = undefined;
+  await p.move(-1);
+  assert.deepEqual([p.ud.open, p.hist.i], [false, 3]);
+  sameTrip(p, "reopened");
+});
+
+test("B-4: a move the browser never makes doesn't hold the quiz up: it carries on after a second, and a finished save needs no move", async () => {
+  let p = await atTrip({});
+  await p.click("unlock");
+  p.w.moves = "dead";
+  await p.dlg("later");
+  await p.click("again");
+  assert.equal(step(p), "reveal");
+  await p.timeUp();
+  assert.match(p.html(), /Where do you start\?/);
+  p = await atTrip({ moves: "dead" });
+  await p.click("unlock");
+  await p.dlg("pay");
+  p.w.paidTrips = 1;
+  await p.complete();
+  assert.match(p.html(), /Your trip is saved/);
+});
+
+test("B-4: reloaded with the page open, the quiz steps off the page's entry before it starts", async () => {
+  const at = (name, state) => ({ hash: "#" + STEPS.indexOf(name), state: state || null });
+  const p = boot({ ...CHRIST_QT(), pick: BUILT4 }, { hist: { list: [at("heard"), at("account"), at("choice"), at("reveal", { kg: 7 }), at("reveal", { kg: 7, page: true })], i: 4 } });
+  await tick(20);
+  assert.equal(p.hist.i, 3, "on the trip's entry");
+  assert.equal(step(p), "account", "signed out by the reload, as ever");
+  assert.match(p.html(), /Create your free account/);
+  assert.ok(!p.ud, "no page, no form");
+});
+
+test("B-5: each opening, and each change of what the page shows, starts at the top", async () => {
+  const p = await atTrip({});
+  const scrolled = () => { p.ud.scrollTop = 300; };
+  await p.click("unlock");
+  scrolled();
+  await p.dlg("later");
+  await p.click("unlock");
+  assert.equal(p.ud.scrollTop, 0, "after Not now");
+  scrolled();
+  await p.dlg("pay");
+  assert.equal(p.ud.scrollTop, 0, "the price to the form");
+  scrolled();
+  await p.move(-1);
+  await p.click("unlock");
+  assert.equal(p.ud.scrollTop, 0, "after the form was scrolled");
+  scrolled();
+  await p.escape();
+  await p.pick(HAND);
+  await p.click("unlock");
+  assert.equal(p.ud.scrollTop, 0, "another trip");
+  await p.dlg("pay");
+  scrolled();
+  await p.complete();
+  assert.equal(p.ud.scrollTop, 0, "the form to the wait");
+  // opened again by the page itself, after an Escape it couldn't stop
+  const q = await atTrip({ hold: "COMMERCE/checkout" });
+  await q.click("unlock");
+  await q.dlg("pay");
+  q.ud.scrollTop = 300;
+  await q.hardEscape();
+  assert.deepEqual([isPage(q), q.ud.scrollTop], [true, 0]);
+});
+
+test("B-5: the re-check after a 409 shows no price or list, can't be left, and ends on what the account needs now", async () => {
+  const p = await atTrip({});
+  await p.click("unlock");
+  assert.match(p.udHtml(), /Unlock for \$20\.00/);
+  p.w.checkoutFails = 409; // Premium arrived from somewhere else
+  p.w.premium = true;
+  p.w.hold = "COMMERCE/offers";
+  await p.dlg("pay");
+  for (const leave of [null, ...Object.values(ALL)]) {
+    if (leave) await leave(p);
+    assert.ok(isPage(p));
+    assert.match(p.udHtml(), /<p role="status">Checking…<\/p>/);
+    assert.doesNotMatch(p.udHtml(), LIST, "nothing from the old offer");
+    assert.deepEqual(onPageEntry(p), [4, true]);
+  }
+  p.w.checkoutFails = 0;
+  p.w.release();
+  await tick(20);
+  assert.match(p.udHtml(), /Unlock for \$15\.00/);
+  assert.deepEqual(items(p.udHtml()).map((x) => x.name), ["Your custom trip"]);
+  assert.equal(p.w.checkouts, 0);
+});
+
+test("B-5: a form that fails to load after its page was left says nothing on the next trip's page", async () => {
+  const p = await atTrip({ holdForm: true });
+  await p.click("unlock");
+  await p.dlg("pay");
+  await p.dlg("later");
+  await p.pick(HAND);
+  await p.click("unlock");
+  assert.match(p.udHtml(), /this trip included/);
+  p.w.stripeFails = true;
+  p.w.holdForm = false;
+  p.w.releaseForm();
+  await tick(20);
+  assert.equal(p.text("u-err"), "", "the new page has no error of its own");
+});
+
+// Recorded by running this test on d784cc8, before the page (the same harness).
+const FLOWS = {
+  "bundle: price, Not now, again, pay, complete, saved, Back": {
+    calls: "GET TRIPS, GET entitlements, GET offers, GET TRIPS, GET entitlements, GET offers, POST checkout, GET entitlements, POST TRIPS, POST trips/spend",
+    bought: "trip",
+    saves: "POST TRIPS",
+    spends: 1,
+    events: [
+      "paywall_shown",
+      "paywall_shown",
+      "begin_checkout {\"value\":20,\"currency\":\"nzd\"}",
+      "purchase {\"transaction_id\":\"sess_1\",\"value\":20,\"currency\":\"nzd\"}",
+      "trip_saved {\"trip\":\"built-christchurch-4-oneway\",\"replaced\":false,\"kind\":\"built\",\"days\":4,\"start\":\"christchurch\",\"end\":\"queenstown\",\"pace\":\"some\",\"drive\":240}"
+    ],
+    forms: "cs_1 mounted destroyed",
+    stripe: 1,
+    end: "done",
+    left: false
+  },
+  "hand-checked: form, Escape, again, pay": {
+    calls: "GET TRIPS, GET entitlements, GET offers, POST checkout, GET TRIPS, GET entitlements, GET offers",
+    bought: "premium",
+    saves: "",
+    spends: 0,
+    events: [
+      "paywall_shown",
+      "begin_checkout {\"value\":25,\"currency\":\"nzd\"}",
+      "paywall_shown"
+    ],
+    forms: "cs_1 mounted destroyed,cs_1 mounted",
+    stripe: 1,
+    end: "reveal, dialog open",
+    left: false
+  },
+  "checkout fails, then works": {
+    calls: "GET TRIPS, GET entitlements, GET offers, POST checkout, POST checkout",
+    bought: "trip",
+    saves: "",
+    spends: 0,
+    events: [
+      "paywall_shown",
+      "begin_checkout {\"value\":20,\"currency\":\"nzd\"}"
+    ],
+    forms: "cs_1 mounted",
+    stripe: 1,
+    end: "reveal, dialog open",
+    left: false
+  },
+  "a trip already: Replace, pay": {
+    calls: "GET TRIPS, GET entitlements, GET offers, POST checkout, GET entitlements, PUT TRIPS/old, POST trips/spend",
+    bought: "trip",
+    saves: "PUT TRIPS/old",
+    spends: 1,
+    events: [
+      "paywall_shown",
+      "begin_checkout {\"value\":20,\"currency\":\"nzd\"}",
+      "purchase {\"transaction_id\":\"sess_1\",\"value\":20,\"currency\":\"nzd\"}",
+      "trip_saved {\"trip\":\"built-christchurch-4-oneway\",\"replaced\":true,\"kind\":\"built\",\"days\":4,\"start\":\"christchurch\",\"end\":\"queenstown\",\"pace\":\"some\",\"drive\":240}"
+    ],
+    forms: "cs_1 mounted destroyed",
+    stripe: 1,
+    end: "done",
+    left: false
+  },
+  "a paid trip waiting": {
+    calls: "GET TRIPS, GET entitlements, POST TRIPS, POST trips/spend",
+    bought: "",
+    saves: "POST TRIPS",
+    spends: 1,
+    events: [
+      "trip_saved {\"trip\":\"built-christchurch-4-oneway\",\"replaced\":false,\"kind\":\"built\",\"days\":4,\"start\":\"christchurch\",\"end\":\"queenstown\",\"pace\":\"some\",\"drive\":240}"
+    ],
+    forms: "",
+    stripe: 0,
+    end: "done",
+    left: false
+  },
+  "offers fail, Try again works": {
+    calls: "GET TRIPS, GET entitlements, GET offers, GET entitlements, GET offers",
+    bought: "",
+    saves: "",
+    spends: 0,
+    events: [
+      "paywall_shown"
+    ],
+    forms: "",
+    stripe: 0,
+    end: "reveal, dialog open",
+    left: false
+  }
+};
+test("B-6: the six flows the review compared make the same calls, events and forms as before the page", async () => {
+  const OLD = { id: "old", title: "Old", startDate: "2027-01-01", endDate: "2027-01-02", updatedAt: 5 };
+  const flows = {
+    "bundle: price, Not now, again, pay, complete, saved, Back": [BUILT4, {}, async (p) => { await p.click("unlock"); await p.dlg("later"); await p.click("unlock"); await p.dlg("pay"); p.w.paidTrips = 1; await p.complete(); await p.move(-1); }],
+    "hand-checked: form, Escape, again, pay": [HAND, {}, async (p) => { await p.click("unlock"); await p.dlg("pay"); await p.escape(); await p.click("unlock"); await p.dlg("pay"); }],
+    "checkout fails, then works": [BUILT4, { checkoutFails: 500 }, async (p) => { await p.click("unlock"); await p.dlg("pay"); p.w.checkoutFails = 0; await p.dlg("pay"); }],
+    "a trip already: Replace, pay": [BUILT4, { trips: [OLD] }, async (p) => { await p.click("unlock"); await p.click("replace"); await p.dlg("pay"); p.w.paidTrips = 1; await p.complete(); }],
+    "a paid trip waiting": [BUILT4, { paidTrips: 1 }, async (p) => { await p.click("unlock"); await p.dlg("go"); await p.move(-1); }],
+    "offers fail, Try again works": [BUILT4, { offersFail: true }, async (p) => { await p.click("unlock"); p.w.offersFail = false; await p.dlg("retry"); }],
+  };
+  const got = {};
+  for (const [name, [key, w0, run]] of Object.entries(flows)) {
+    const p = await atTrip(w0, key);
+    const from = p.w.calls.length;
+    await run(p);
+    got[name] = {
+      calls: p.w.calls.slice(from).map((c) => c.replace("COMMERCE/", "").replace("?fresh=1", "")).join(", "),
+      bought: p.w.checkoutOffers.join(),
+      saves: p.w.saves.map((s) => s.m + " " + s.path).join(),
+      spends: p.w.spends.length,
+      events: p.w.events.filter((e) => /^(paywall_shown|begin_checkout|purchase|trip_saved)$/.test(e[0])).map((e) => e[0] + (e[1] ? " " + JSON.stringify(e[1]) : "")),
+      forms: p.forms.map((f) => f.secret + (f.mounted ? " mounted" : "") + (f.destroyed ? " destroyed" : "")).join(),
+      stripe: (p.w.scripts || []).filter((x) => /stripe/.test(x)).length,
+      end: step(p) + (p.ud.open ? ", dialog open" : ""),
+      left: !!p.w.left,
+    };
+  }
+  assert.deepEqual(got, FLOWS);
 });

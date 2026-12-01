@@ -663,3 +663,43 @@ test("email box: markup, state, round trip through Google/Apple", () => {
   assert.equal((src.match(/optIn: acct\.mode === "create" && acct\.optIn \}/g) || []).length, 2, "goGoogle and goApple store the tick");
   assert.match(src, /optIn = sv && sv\.optIn === true/);
 });
+
+// Run the page's code with PAUSED on, against a stand-in browser that records every request and every new address
+function runPaused(hash, stored) {
+  const page = src.replace("var PAUSED = false;", "var PAUSED = true;");
+  const seen = { html: "", fetches: 0, scripts: 0, assigns: 0, hash: hash };
+  const el = { addEventListener() {}, set innerHTML(v) { seen.html = v; }, parentNode: {} };
+  const box = { ...stored };
+  const win = { addEventListener() {}, track() { seen.tracked = true; } };
+  const ctx = {
+    window: win, fetch() { seen.fetches++; return new Promise(() => {}); },
+    document: { getElementById: () => el, createElement() { seen.scripts++; return {}; }, querySelector: () => null, head: { appendChild() { seen.scripts++; } } },
+    sessionStorage: { getItem: (k) => (k in box ? box[k] : null), setItem() {}, removeItem() {} },
+    location: { get hash() { return seen.hash; }, set hash(v) { seen.hash = v; }, pathname: "/plan/", search: "", origin: "https://kiwiguide.app", replace() { seen.assigns++; }, assign() { seen.assigns++; } },
+    history: { replaceState() {} }, Date, JSON, Promise,
+  };
+  new Function(...Object.keys(ctx), page).apply(null, Object.values(ctx));
+  return seen;
+}
+
+test("PAUSED true renders only the paused page", () => {
+  assert.match(src, /var PAUSED = false;/, "off in the repo until the owner flips it");
+  const state = JSON.stringify(full);
+  const ways = [
+    ["", {}], ["#start", {}], ["#days", { "kg-quiz": state }], ["#account", { "kg-quiz": state }], ["#reveal", { "kg-quiz": state }], ["#done", { "kg-quiz": state, "kg-saved": '{"email":"a@b.nz","title":"T","pick":"built-dunedin-12-loop"}' }],
+    ["#id_token=abc&state=xyz", { "kg-quiz": state, "kg-google": '{"state":"xyz","nonce":"n"}' }], ["#error=access_denied&state=xyz", { "kg-quiz": state }],
+  ];
+  for (const [hash, stored] of ways) {
+    const seen = runPaused(hash, stored);
+    assert.ok(seen.html.includes("Building trips is paused"), hash + " shows the heading");
+    assert.ok(seen.html.includes("We'll be back shortly. In the meantime, get the Kiwi Guide app."), hash + " shows the words");
+    assert.ok(seen.html.includes('class="badge"') && seen.html.includes("/img/app-store-badge-black.svg"), hash + " has the App Store badge");
+    assert.ok(!seen.html.includes("q-form") && !seen.html.includes('data-act='), hash + " has no quiz screen or account form");
+    assert.deepEqual([seen.fetches, seen.scripts, seen.assigns, seen.tracked], [0, 0, 0, undefined], hash + " makes no request, loads no script, leaves for no sign-in");
+  }
+});
+
+test("the paused page names no price", () => {
+  const html = runPaused("#start", {}).html;
+  assert.doesNotMatch(html, /\$|price|pay|cost|free|premium|stripe|subscri/i);
+});

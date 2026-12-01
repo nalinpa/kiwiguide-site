@@ -786,7 +786,7 @@ test("analytics: paywall_shown, begin_checkout and purchase carry the offer's ow
   assert.match(fn("showPrice"), /track\("paywall_shown"\)/);
   assert.match(fn("mountForm"), /track\("begin_checkout", \{ value: u\.offer\.priceCents \/ 100, currency: u\.offer\.currency \}\)/);
   assert.match(fn("onPaid"), /track\("purchase", \{ transaction_id: u\.session\.sessionId, value: u\.offer\.priceCents \/ 100, currency: u\.offer\.currency \}\)/);
-  assert.equal((pageSrc.match(/track\("purchase"/g) || []).length, 1);
+  assert.equal((pageSrc.match(/track\("purchase"/g) || []).length, 2, "the form, and the same session paid in a form mounted again (pagewire.test.js)");
   assert.equal((pageSrc.match(/track\("trip_saved"/g) || []).length, 3, "Save, Replace, and the one unlock save");
   assert.match(fn("afterUnlock"), /track\("trip_saved", Object\.assign\(\{ trip: st\.pick, replaced: !!u\.replace \}, measureParams\(thisTrip\(\), st\)\)\);/);
 });
@@ -804,7 +804,7 @@ test("the price dialog: the label from the offer, the plan's own words", () => {
 });
 
 test("after the form: wait for the grant, save, spend; a failure after paying says so and retries without a checkout; Escape can't abandon a paid unlock", () => {
-  assert.match(fn("runFinish"), /unlockFinish\(net\(\), session\.idToken, PAY, u, newBody\(\)\)/);
+  assert.match(fn("runFinish"), /unlockFinish\(net\(\), session\.idToken, PAY, u, newBody\(u\.trip\)\)/);
   const fail = fn("uFail");
   assert.match(fail, /grant_pending/);
   assert.match(fail, /u\.again = /);

@@ -242,7 +242,7 @@ function unlockPrepare(fetchFn, idToken, pay, u) {
       if (u.existing && !u.replace) return { result: "has-trip", existing: u.existing };
       return pay.getEntitlements(fetchFn, idToken).then(function (ent) {
         var o = pay.tripOffer(u.trip, ent);
-        if (o.kind === "free" || o.kind === "owned" || o.kind === "credit") { u.offer = o; u.cleared = true; return { result: "ready", offer: o }; }
+        if (o.kind === "free" || o.kind === "owned" || o.kind === "credit") { u.offer = o; u.cleared = true; return { result: "ready", offer: o, ent: ent }; }
         if (o.kind !== "buy") throw { status: 0, error: "bad_answer" };
         return pay.getOffers(fetchFn, idToken).then(function (offers) {
           var of = offers[o.offer];
@@ -250,7 +250,7 @@ function unlockPrepare(fetchFn, idToken, pay, u) {
           u.cleared = false;
           u.before = { paidTrips: ent.paidTrips, premium: ent.premium };
           u.offer = { offer: o.offer, bundle: o.bundle, productId: of.productId, priceCents: of.priceCents, currency: of.currency };
-          return { result: "pay", offer: u.offer, before: u.before };
+          return { result: "pay", offer: u.offer, before: u.before, ent: ent };
         });
       });
     });

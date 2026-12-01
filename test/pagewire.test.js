@@ -9,33 +9,40 @@ const req = createRequire(import.meta.url);
 const pub = (f) => readFileSync(new URL("../public/plan/" + f, import.meta.url), "utf8");
 const data = JSON.parse(pub("builder-data.json"));
 const pack = req("../public/plan/pack.js");
-const { STEPS } = req("../public/plan/quiz.js");
+const { STEPS, monthsOf, startDateFor } = req("../public/plan/quiz.js");
 // the placeholder key keeps the pay button off (tested in quiz.test.js); here a test key, so the form can open
 const CODE = ["account.js", "pay.js", "builder.js", "tripview.js", "quiz.js"].map(pub).join("\n").replace('var STRIPE_KEY = "pk_test_REPLACE_BEFORE_PREVIEW";', 'var STRIPE_KEY = "pk_test_HARNESS";');
 assert.ok(CODE.includes("pk_test_HARNESS"));
 
 const res = (status, body) => ({ ok: status < 400, status, json: async () => body });
 const tick = async (n = 12) => { for (let i = 0; i < n; i++) await new Promise((r) => setImmediate(r)); };
-const offer = (priceCents) => ({ productId: "p", priceCents, currency: "nzd" });
+const offer = (productId, priceCents) => ({ productId, priceCents, currency: "nzd" });
 
 const ANSWERS = (start, end, days) => ({ start, end, band: "weekend", days, season: "unsure", month: null, pace: "some", drive: 240, who: "couple", age: "30-44", vibes: ["relax"], into: [], food: true, activities: [], heard: "google", pick: null });
 const FREE = "two-days-in-christchurch", BUILT = "built-christchurch-2-loop"; // christchurch and back in 2 days
 const HAND = "christchurch-to-queenstown-via-tekapo-and-mount-cook", BUILT4 = "built-christchurch-4-oneway"; // christchurch to queenstown in 4
 
 function boot(answers, w0 = {}) {
-  const w = { trips: [], premium: false, paidTrips: 0, calls: [], saves: [], spends: [], checkouts: 0, events: [], grantOn: null, ...w0 };
+  const w = { trips: [], premium: false, paidTrips: 0, calls: [], saves: [], spends: [], checkouts: 0, checkoutOffers: [], events: [], accts: {}, login: { idToken: "ID", localId: "u1" }, ...w0 };
+  const acctOf = (opts) => { const tok = String((opts.headers || {}).Authorization || "").replace("Bearer ", ""); return tok === "ID" ? w : (w.accts[tok] = w.accts[tok] || { premium: false, paidTrips: 0 }); };
   const fetchFn = async (url, opts = {}) => {
     const m = opts.method || "GET";
     if (url === "/plan/builder-data.json") return res(200, data);
-    if (url.includes("identitytoolkit")) return res(200, { idToken: "ID", email: "a@b.nz", localId: "u1" });
+    if (url.includes("identitytoolkit")) return res(200, { idToken: w.login.idToken, email: "a@b.nz", localId: w.login.localId });
     if (url.includes("firestore")) return res(200, {});
     const path = url.replace("https://commerce.blacksands.app/v1/apps/southislandguide", "COMMERCE").replace("https://api.blacksands.app/v1/southislandguide/itineraries", "TRIPS");
     w.calls.push(m + " " + path);
     if (path === "TRIPS" && m === "GET") return res(200, { data: { itineraries: w.trips } });
-    if (path === "TRIPS" || path.startsWith("TRIPS/")) { const b = JSON.parse(opts.body); w.saves.push({ m, path, title: b.title }); return res(200, { data: { id: "new" } }); }
-    if (path === "COMMERCE/entitlements") return res(200, { ok: true, data: { entitlements: w.premium ? [{ productId: "p", purchaseId: "x", grantedAt: 1 }] : [], paidTrips: w.paidTrips } });
-    if (path === "COMMERCE/offers") return res(200, { ok: true, data: { premium: w.premium ? null : offer(2500), trip: w.paidTrips ? null : offer(2000), paidTrips: w.paidTrips } });
-    if (path === "COMMERCE/checkout") { w.checkouts++; return res(200, { ok: true, data: { clientSecret: "cs_" + w.checkouts, sessionId: "sess_" + w.checkouts } }); }
+    if (path === "TRIPS" || path.startsWith("TRIPS/")) {
+      const b = JSON.parse(opts.body);
+      w.saves.push({ m, path, title: b.title, start: b.startDate, n: b.days.reduce((t, d) => t + d.items.length, 0), ok: !w.saveFails && !(w.overlapMonth && b.startDate.startsWith(w.overlapMonth)) });
+      if (w.overlapMonth && b.startDate.startsWith(w.overlapMonth)) return res(409, { error: "date_overlap" });
+      return w.saveFails ? res(500, {}) : res(200, { data: { id: "new" } });
+    }
+    const A = acctOf(opts);
+    if (path === "COMMERCE/entitlements") return res(200, { ok: true, data: { entitlements: A.premium ? [{ productId: "prod_premium", purchaseId: "x", grantedAt: 1 }] : [], paidTrips: A.paidTrips } });
+    if (path === "COMMERCE/offers") return res(200, { ok: true, data: { premium: A.premium ? null : offer("prod_premium", 2500), trip: A.paidTrips ? null : offer(A.premium ? "prod_trip_alone" : "prod_bundle", A.premium ? 1500 : 2000), paidTrips: A.paidTrips } });
+    if (path === "COMMERCE/checkout") { w.checkouts++; w.checkoutOffers.push(JSON.parse(opts.body).offer); return res(200, { ok: true, data: { clientSecret: "cs_" + w.checkouts, sessionId: "sess_" + w.checkouts } }); }
     if (path === "COMMERCE/trips/spend") { w.spends.push(JSON.parse(opts.body).spendId); return res(200, { ok: true, data: { spent: true, paidTrips: 0 } }); }
     throw new Error("unexpected " + m + " " + url);
   };
@@ -68,7 +75,7 @@ function boot(answers, w0 = {}) {
   const store = { "kg-quiz": JSON.stringify(answers) };
   const sessionStorage = { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } };
   const forms = [];
-  const fakeStripe = (key) => ({ createEmbeddedCheckoutPage: async (opts) => { const f = { key, secret: await opts.fetchClientSecret(), opts, mounted: false, destroyed: false, mount() { f.mounted = true; }, destroy() { f.destroyed = true; } }; forms.push(f); return f; } });
+  const fakeStripe = (key) => ({ createEmbeddedCheckoutPage: async (opts) => { if (w.stripeFails) throw new Error("no form"); const f = { key, secret: await opts.fetchClientSecret(), opts, mounted: false, destroyed: false, mount() { f.mounted = true; }, destroy() { f.destroyed = true; } }; forms.push(f); return f; } });
   const win = { addEventListener(t, f) { if (t === "hashchange") hashers.push(f); }, scrollTo() {}, track: (n, p) => w.events.push([n, p]), KiwiPack: pack };
   const fn = new Function("window", "document", "location", "history", "sessionStorage", "fetch", "crypto", "matchMedia", "setTimeout", "clearTimeout", "with (window) {\n" + CODE + "\n}");
   let uuid = 0;
@@ -79,6 +86,7 @@ function boot(answers, w0 = {}) {
     w, root, forms, dialogs, location,
     get ud() { return dialogs[0]; },
     html: () => root.innerHTML,
+    text: (id) => (document.getElementById(id) || {}).textContent || "",
     udHtml: () => (dialogs[0] ? dialogs[0].innerHTML.replace(/&#39;/g, "'") : ""),
     // a click on a [data-act] button of the quiz (inTv: inside the trip view)
     async click(act, val, inTv) {
@@ -169,9 +177,14 @@ test("W13: the unlock saves its own trip, not whichever is on screen", async () 
   assert.equal(p.w.spends.length, 1);
 });
 
-// ---- W14: a payment that may have gone through is never forgotten ----
-test("W14: paid, the grant not seen, Close, another trip, Unlock: no second checkout; the page waits; then the grant unlocks it with no price", async () => {
-  const p = boot(ANSWERS("christchurch", "queenstown", 4));
+const purchases = (p) => p.w.events.filter((e) => e[0] === "purchase").length;
+const CHRIST_QT = () => ANSWERS("christchurch", "queenstown", 4);
+// the visitor answers "food" differently: the same kind of trip with another route shows (a new trip, the same key)
+async function changeFood(p) { await p.go("food"); await p.click("food", "no"); await p.click("heard", "skip"); }
+
+// ---- W14 (as W15 reshapes it): a payment that may have gone through is never forgotten ----
+test("W14: a completed payment whose grant hasn't shown: a different product's unlock makes no checkout and mounts nothing; when the grant lands the account is read again and it goes on from there", async () => {
+  const p = boot(CHRIST_QT());
   await p.signIn();
   await p.pick(BUILT4);
   await p.click("unlock");
@@ -181,29 +194,27 @@ test("W14: paid, the grant not seen, Close, another trip, Unlock: no second chec
   await p.complete(); // the form says paid; the webhook hasn't landed
   assert.match(p.udHtml(), /will show on your account shortly/);
   await p.dlg("close");
-  await p.pick(HAND); // another trip
+  await p.pick(HAND); // a hand-checked trip needs premium: a different product
   await p.click("unlock");
-  if (/data-u="pay"/.test(p.udHtml())) await p.dlg("pay"); // a price offered would be a second charge
-  assert.equal(p.w.checkouts, 1, "no second checkout");
   assert.match(p.udHtml(), /will show on your account shortly/, "the page says the payment went through");
-  assert.ok(!/Unlock for/.test(p.udHtml()), "no price");
+  assert.ok(!/data-u="pay"/.test(p.udHtml()), "no price, no pay button");
+  assert.deepEqual([p.w.checkouts, p.forms.length], [1, 1], "no second checkout, nothing mounted");
   p.w.paidTrips = 1; // the webhook lands
-  await p.dlg("recheck");
-  assert.equal(p.w.checkouts, 1);
-  // the grant is seen, so the payment is no longer pending: the hand-checked trip is a different product (premium), priced as such
-  assert.match(p.udHtml(), /Every place in the guide and every trip feature, this trip included\./);
+  await p.dlg("retry");
+  assert.match(p.udHtml(), /Every place in the guide and every trip feature, this trip included\./, "read again: this trip needs premium, priced as such");
+  assert.deepEqual([p.w.checkouts, p.forms.length], [1, 1]);
   await p.dlg("later");
-  // and the built trip the payment was for unlocks with no price
-  await p.pick(BUILT4);
+  await p.pick(BUILT4); // and the built trip the payment was for unlocks with no price
   await p.click("unlock");
-  assert.equal(p.w.checkouts, 1);
-  assert.match(p.udHtml(), /You've paid for a trip that isn't saved yet/, "no price: the paid trip is used");
+  assert.match(p.udHtml(), /You've paid for a trip that isn't saved yet/);
   assert.ok(!/Unlock for/.test(p.udHtml()));
+  await p.dlg("go");
+  assert.deepEqual([p.w.saves.length, p.w.spends.length, p.w.checkouts, purchases(p)], [1, 1, 1, 1]);
 });
 
-test("W14: form mounted, Not now (or Escape), Unlock again: the same session is mounted, never a new one", async () => {
+test("W14: form mounted, Not now (or Escape), Unlock again for the same product: the same session is mounted, never a new one", async () => {
   for (const how of ["later", "escape"]) {
-    const p = boot(ANSWERS("christchurch", "queenstown", 4));
+    const p = boot(CHRIST_QT());
     await p.signIn();
     await p.pick(BUILT4);
     await p.click("unlock");
@@ -212,36 +223,33 @@ test("W14: form mounted, Not now (or Escape), Unlock again: the same session is 
     if (how === "later") await p.dlg("later"); else await p.escape();
     assert.ok(p.forms[0].destroyed, "the form is closed");
     await p.click("unlock");
+    assert.match(p.udHtml(), /Unlock for/, "the price again, for this trip");
+    await p.dlg("pay");
     assert.equal(p.w.checkouts, 1, how + ": no second checkout");
-    assert.match(p.udHtml(), /Unlock for/, "the pending offer's price, to pay in the same session");
-    await p.dlg("repay");
-    assert.equal(p.w.checkouts, 1);
     assert.equal(p.forms.length, 2);
     assert.equal(p.forms[1].secret, "cs_1", "the same client secret");
     assert.deepEqual(p.w.saves, [], "nothing saved by closing a form");
   }
 });
 
-test("W14: a payment finished in a remounted form is waited for, then the trip unlocks with no second checkout", async () => {
-  const p = boot(ANSWERS("christchurch", "queenstown", 4));
+test("W14: a payment finished in a remounted form unlocks the trip with no second checkout, and purchase is counted once", async () => {
+  const p = boot(CHRIST_QT());
   await p.signIn();
   await p.pick(BUILT4);
   await p.click("unlock");
   await p.dlg("pay");
   await p.dlg("later");
   await p.click("unlock");
-  await p.dlg("repay");
+  await p.dlg("pay");
   assert.equal(p.forms.length, 2, "the same session mounted again");
   p.w.paidTrips = 1;
   await p.complete();
-  assert.equal(p.w.checkouts, 1);
-  assert.match(p.udHtml(), /You've paid for a trip that isn't saved yet/);
-  await p.dlg("go");
-  assert.deepEqual([p.w.saves.length, p.w.spends.length, p.w.checkouts], [1, 1, 1]);
+  assert.deepEqual([p.w.saves.length, p.w.spends.length, p.w.checkouts, purchases(p)], [1, 1, 1, 1]);
+  assert.equal(p.w.events.find((e) => e[0] === "purchase")[1].transaction_id, "sess_1");
 });
 
-test("W14: Start again after paying, in the same tab: no second checkout", async () => {
-  const p = boot(ANSWERS("christchurch", "queenstown", 4));
+test("W14: Start again after paying, in the same tab: no second checkout; the page waits, then the grant unlocks it with no price", async () => {
+  const p = boot(CHRIST_QT());
   await p.signIn();
   await p.pick(BUILT4);
   await p.click("unlock");
@@ -249,14 +257,175 @@ test("W14: Start again after paying, in the same tab: no second checkout", async
   await p.complete(); // paid, grant not seen
   await p.dlg("close");
   await p.click("again");
-  assert.equal(p.w.checkouts, 1);
-  // the visitor answers the quiz again and signs in; the page still remembers the payment, so Unlock opens no checkout
   await p.answerQuiz("christchurch", "queenstown");
   await p.signIn();
   await p.pick(BUILT4);
   await p.click("unlock");
-  if (/data-u="pay"/.test(p.udHtml())) await p.dlg("pay");
-  assert.equal(p.w.checkouts, 1, "no second checkout");
-  const q = p;
-  assert.match(q.udHtml(), /will show on your account shortly/);
+  assert.ok(!/data-u="pay"/.test(p.udHtml()));
+  assert.match(p.udHtml(), /will show on your account shortly/);
+  assert.deepEqual([p.w.checkouts, p.forms.length], [1, 1], "no second checkout");
+  p.w.paidTrips = 1;
+  await p.dlg("retry");
+  assert.match(p.udHtml(), /You've paid for a trip that isn't saved yet/);
+  assert.ok(!/Unlock for/.test(p.udHtml()));
+});
+
+// ---- W15: a remembered payment only acts on an unlock that needs the same product ----
+test("W15: premium account, a built trip's form opened and closed: an owned hand-checked trip shows whole and saves with no checkout, no mount, no spend", async () => {
+  const p = boot(CHRIST_QT(), { premium: true });
+  await p.signIn();
+  await p.pick(BUILT4);
+  await p.click("unlock");
+  await p.dlg("pay"); // the trip alone, opened
+  await p.dlg("later");
+  assert.deepEqual([p.w.checkouts, p.forms.length], [1, 1]);
+  await p.pick(HAND);
+  await tick(20);
+  assert.ok(p.html().includes('data-act="unlock">Save and open in the app'), "the whole trip and the save words");
+  assert.ok(!p.html().includes("Unlock This Trip</button>"));
+  await p.click("unlock");
+  assert.equal(p.w.saves.length, 1, "saved");
+  assert.deepEqual([p.w.checkouts, p.forms.length, p.w.spends.length], [1, 1, 0], "no checkout, no mount, no spend");
+});
+
+test("W15: a paid trip left, a hand-checked trip's premium form opened and closed: a built trip unlocks with the credit, no price, no mount", async () => {
+  const p = boot(CHRIST_QT(), { paidTrips: 1 });
+  await p.signIn();
+  await p.pick(HAND);
+  await p.click("unlock");
+  await p.dlg("pay"); // premium, opened
+  await p.dlg("later");
+  await p.pick(BUILT4);
+  await p.click("unlock");
+  assert.match(p.udHtml(), /You've paid for a trip that isn't saved yet/);
+  assert.ok(!/Unlock for/.test(p.udHtml()), "no price");
+  await p.dlg("go");
+  assert.deepEqual([p.w.saves.length, p.w.spends.length, p.w.checkouts, p.forms.length], [1, 1, 1, 1]);
+});
+
+test("W15: a hand-checked trip's premium form opened and closed, then a built trip: its own checkout (offer trip), its own words and price; the premium session is never mounted again", async () => {
+  const p = boot(CHRIST_QT());
+  await p.signIn();
+  await p.pick(HAND);
+  await p.click("unlock");
+  await p.dlg("pay");
+  await p.dlg("later");
+  await p.pick(BUILT4);
+  await p.click("unlock");
+  assert.match(p.udHtml(), /Premium is included: every place in the guide, and every trip feature\./, "the bundle's words, not premium's");
+  assert.match(p.udHtml(), /\$20\.00/);
+  await p.dlg("pay");
+  assert.deepEqual(p.w.checkoutOffers, ["premium", "trip"]);
+  assert.deepEqual(p.forms.map((f) => f.secret), ["cs_1", "cs_2"], "the premium session was mounted once, the new one is the trip's");
+});
+
+test("W15: the same product on another built trip, the account has a trip: Replace or Keep comes before the remembered session is mounted; Keep mounts nothing", async () => {
+  const old = [{ id: "old", title: "Old", startDate: "2027-01-01", endDate: "2027-01-02", updatedAt: 5 }];
+  for (const choice of ["keep", "replace"]) {
+    const p = boot(CHRIST_QT(), { trips: old });
+    await p.signIn();
+    await p.pick(BUILT4);
+    await p.click("unlock");
+    await p.click("replace"); // settled for the first unlock
+    await p.dlg("pay");
+    await p.dlg("later");
+    assert.equal(p.forms.length, 1);
+    await changeFood(p); // another built trip of the same product
+    await p.pick(BUILT4);
+    await p.click("unlock");
+    assert.match(p.html(), /Your account already has a trip/, "asked first");
+    assert.deepEqual([p.forms.length, p.w.checkouts], [1, 1], "nothing mounted yet");
+    await p.click(choice);
+    if (choice === "keep") {
+      assert.deepEqual([p.forms.length, p.w.checkouts, p.w.saves.length], [1, 1, 0], "Keep mounts nothing, saves nothing");
+    } else {
+      await p.dlg("pay");
+      assert.deepEqual([p.forms.length, p.w.checkouts], [2, 1]);
+      assert.equal(p.forms[1].secret, "cs_1");
+    }
+  }
+});
+
+test("W15: two accounts in one tab: the second's payment and grant leave the first's completed record, and the first signed in again gets no second checkout", async () => {
+  const p = boot(CHRIST_QT());
+  await p.signIn();
+  await p.pick(BUILT4);
+  await p.click("unlock");
+  await p.dlg("pay");
+  await p.complete(); // account A: paid, grant not seen
+  await p.dlg("close");
+  await p.click("again");
+  p.w.login = { idToken: "ID2", localId: "u2" }; // account B
+  await p.answerQuiz("christchurch", "queenstown");
+  await p.signIn();
+  await p.pick(BUILT4);
+  await p.click("unlock");
+  assert.match(p.udHtml(), /Unlock for/, "B has nothing remembered");
+  await p.dlg("pay");
+  assert.equal(p.w.checkouts, 2);
+  p.w.accts.ID2 = { premium: false, paidTrips: 1 };
+  await p.complete();
+  assert.deepEqual([p.w.saves.length, p.w.spends.length], [1, 1], "B saved");
+  await p.click("again");
+  p.w.login = { idToken: "ID", localId: "u1" }; // A again
+  await p.answerQuiz("christchurch", "queenstown");
+  await p.signIn();
+  await p.pick(BUILT4);
+  await p.click("unlock");
+  assert.match(p.udHtml(), /will show on your account shortly/, "A's payment is still remembered");
+  assert.ok(!/data-u="pay"/.test(p.udHtml()));
+  assert.deepEqual([p.w.checkouts, p.forms.length, purchases(p)], [2, 2, 2], "no third checkout; two payments, two purchases");
+});
+
+test("W15: a remembered session that won't open never says nothing was charged", async () => {
+  const p = boot(CHRIST_QT());
+  await p.signIn();
+  await p.pick(BUILT4);
+  await p.click("unlock");
+  await p.dlg("pay");
+  await p.dlg("later");
+  await p.click("unlock");
+  p.w.stripeFails = true; // the form can't open
+  await p.dlg("pay");
+  assert.ok(!/Nothing was charged/.test(p.udHtml() + p.text("u-err")));
+  assert.match(p.text("u-err"), /payment already made will show on your account shortly/);
+});
+
+// ---- W16: the same trip means the trip as shown ----
+test("W16: an unlock left open, the visitor changes an answer, the same key shows a different trip: Unlock saves the trip on screen", async () => {
+  const p = boot(CHRIST_QT(), { paidTrips: 1, saveFails: true });
+  await p.signIn();
+  await p.pick(BUILT4);
+  await p.click("unlock");
+  await p.dlg("go"); // the save fails after the paid trip was found
+  assert.equal(p.w.saves.length, 1);
+  await p.dlg("close");
+  p.w.saveFails = false;
+  await changeFood(p);
+  await p.pick(BUILT4);
+  await p.click("unlock");
+  await p.dlg("go");
+  assert.equal(p.w.saves.length, 2);
+  assert.ok(p.w.saves[1].ok && p.w.saves[1].n < p.w.saves[0].n, "the new trip's stops (" + p.w.saves[1].n + "), not the old one's (" + p.w.saves[0].n + ")");
+  assert.equal(p.w.spends.length, 1);
+  assert.equal(p.w.checkouts, 0);
+});
+
+test("W16: paid, the save fails with the overlap answer, the visitor picks another month, Unlock: saved against the paid trip, no checkout, one spend", async () => {
+  const months = monthsOf("summer", new Date());
+  const first = startDateFor({ season: "summer", month: months[0] }, new Date());
+  const p = boot({ ...CHRIST_QT(), season: "summer", month: months[0] }, { paidTrips: 1, overlapMonth: first.slice(0, 7) });
+  await p.signIn();
+  await p.pick(BUILT4);
+  await p.click("unlock");
+  await p.dlg("go");
+  assert.match(p.udHtml(), /overlap/);
+  await p.dlg("close");
+  await p.go("month");
+  await p.click("month", months[1].month + "-" + months[1].year);
+  await p.pick(BUILT4);
+  await p.click("unlock");
+  assert.equal(p.w.saves.length, 2);
+  assert.ok(p.w.saves[1].ok && !p.w.saves[1].start.startsWith(first.slice(0, 7)), "the new month: " + p.w.saves[1].start);
+  assert.deepEqual([p.w.spends.length, p.w.checkouts], [1, 0]);
 });

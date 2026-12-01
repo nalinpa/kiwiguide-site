@@ -728,20 +728,30 @@ test("a free trip keeps Save and open in the app; a bought one shows Unlock This
   assert.match(pageSrc, /free: o\.kind === "suggested" && !!/);
 });
 
-test("the taste: the Trip view only, no Days switch, day 1 beside it from 1024px; a click on the trip opens the price dialog", () => {
+test("the whole trip shows before it's unlocked: the view and its taps never ask if it is locked; the button, the line above it and the saves do", () => {
+  // one view for every trip (what it shows, trip by trip: pagewire.test.js)
   const paint = fn("paintTrip");
-  assert.match(paint, /var lock = locked\(t\)/);
-  assert.match(paint, /if \(lock\) \{ tv\.view = "trip"; tv\.day = 0; \}/);
-  assert.match(paint, /el\.className = "q-days tv tv-on-" \+ tv\.view \+ \(lock \? " tv-locked" : ""\)/);
-  assert.match(paint, /\(lock \? "" : '<div class="tv-switch">'/, "no Days switch on a locked trip");
-  // the click is caught before any day opens (a tap on a day row would switch to Days); scrolling is no click
-  const click = pageSrc.slice(pageSrc.indexOf('root.addEventListener("click"'));
-  assert.match(click, /if \(tvLocked\(\) && e\.target\.closest\("#tv"\)\) return startUnlock\(\);/);
-  assert.ok(click.indexOf('closest("#tv")') < click.indexOf('act === "tv-view"'));
-  // where each activity is, day by day, would give the whole trip away
-  assert.match(screen("reveal", "done"), /var notes = lock \? "" : /);
-  // from 1024px the day panel shows beside the list and the switch and tabs are hidden: day 1 only, as the day is pinned
-  assert.match(readFileSync(new URL("../public/styles.css", import.meta.url), "utf8"), /\.tv-switch, \.tv-tabs, \.tv-body > \.tv-i \{ display: none; \}/);
+  assert.doesNotMatch(paint, /lock/i);
+  assert.match(paint, /el\.className = "q-days tv tv-on-" \+ tv\.view;/);
+  assert.match(paint, /el\.innerHTML = dots\('<div class="tv-switch">'/, "the Trip | Days switch, always");
+  assert.match(screen("reveal", "done"), /var notes = acts\.map\(/, "where each activity is, always");
+  // only a button acts, and only the unlock button opens the price
+  const at = pageSrc.indexOf('root.addEventListener("click"'), click = pageSrc.slice(at, pageSrc.indexOf("\n  });\n", at));
+  assert.match(click, /var b = e\.target\.closest\("\[data-act\]"\);\s*if \(!b \|\| g\.busy\(\)\) return;/);
+  assert.doesNotMatch(click, /lock(ed)?\(t|#tv"\)\)/i);
+  assert.deepEqual(click.match(/[^;{]*startUnlock\(\)/g).map((x) => x.trim()), ['else if (act === "unlock") startUnlock()']);
+  // what still asks: the button and its line (reveal), a late answer about the account (showOwned), and the saves
+  assert.match(screen("reveal", "done"), /var lock = locked\(t\)/);
+  assert.match(fn("showOwned"), /locked\(t\)/);
+  assert.match(fn("doSave"), /if \(locked\(thisTrip\(\)\)\) return startUnlock\(\);/);
+  assert.match(fn("doReplace"), /if \(locked\(thisTrip\(\)\)\) return;/);
+  assert.equal((pageSrc.match(/\blocked\(/g) || []).length, 5, "locked itself, and those four");
+  // the owner's line; nothing left of the old view
+  assert.ok(screen("reveal", "done").includes("<p class=\"q-lead\">Here\\'s your whole trip. Unlock it to save it to Trips and change it in the app.</p>"));
+  const css = readFileSync(new URL("../public/styles.css", import.meta.url), "utf8");
+  assert.doesNotMatch(src + css, /\btaste|tv-?locked|see every day/i);
+  // from 1024px the day shows beside the list, so the switch and the tabs are hidden: its rows open the days
+  assert.match(css, /\.tv-switch, \.tv-tabs, \.tv-body > \.tv-i \{ display: none; \}/);
 });
 
 test("unlock: the has-trip question first (Keep ends the unlock), then the offer, then the form; one unlock at a time", () => {
@@ -845,12 +855,13 @@ test("after the form: wait for the grant, save, spend; a failure after paying sa
 });
 
 // W12: a hand-checked trip for an account with premium is shown and saved like a free one
-test("W12: an owned trip shows the whole trip and Save and open in the app; unread or unreadable entitlements keep the taste", () => {
+test("W12: an owned trip shows Save and open in the app; unread or unreadable entitlements keep it locked", () => {
   assert.match(pageSrc, /var acctEnt = null, entLoading = false;/);
-  // the account is read once the trip shows; only an answer that says premium lifts the taste (an error or no answer leaves it)
+  // the account is read once the trip shows; only an answer that says premium makes it owned (an error or no answer leaves it locked)
   const read = fn("readEnt");
-  // (only for the session that asked: pagewire.test.js, "account read")
-  assert.match(read, /getEntitlements\(net\(\), s\.idToken\)\.then\(function \(e\) \{ if \(session !== s\) return; acctEnt = e; if \(e\.premium\) render\(\); \}, function \(\) \{ \/\* unread: the taste stays \*\/ \}\)/);
+  // (only for the session that asked, and only what it changes: pagewire.test.js, "account read" and "a late Premium answer")
+  assert.match(read, /getEntitlements\(net\(\), s\.idToken\)\.then\(function \(e\) \{ if \(session !== s\) return; acctEnt = e; if \(e\.premium\) showOwned\(\); \}, function \(\) \{ \/\* unread: still locked \*\/ \}\)/);
+  assert.doesNotMatch(fn("showOwned"), /render\(|paintTrip\(|innerHTML|focus\(/, "it draws nothing again and moves no focus");
   assert.match(renderSrc, /if \(name === "reveal"\) readEnt\(\);/);
   const reveal = screen("reveal", "done");
   assert.ok(reveal.includes("data-act=\"unlock\">' + (acct.error ? \"Try again\" : \"Save and open in the app\")"), "owned: no Unlock This Trip, the save words");

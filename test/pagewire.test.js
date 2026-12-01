@@ -27,7 +27,7 @@ function boot(answers, w0 = {}) {
   const acctOf = (opts) => { const tok = String((opts.headers || {}).Authorization || "").replace("Bearer ", ""); return tok === "ID" ? w : (w.accts[tok] = w.accts[tok] || { premium: false, paidTrips: 0 }); };
   const fetchFn = async (url, opts = {}) => {
     const m = opts.method || "GET";
-    if (url === "/plan/builder-data.json") return res(200, data);
+    if (url === "/plan/builder-data.json") return res(200, w.data || data);
     if (url.includes("identitytoolkit")) return res(200, { idToken: w.login.idToken, email: "a@b.nz", localId: w.login.localId });
     if (url.includes("firestore")) return res(200, {});
     const path = url.replace("https://commerce.blacksands.app/v1/apps/southislandguide", "COMMERCE").replace("https://api.blacksands.app/v1/southislandguide/itineraries", "TRIPS");
@@ -44,6 +44,7 @@ function boot(answers, w0 = {}) {
       return w.saveFails ? res(500, {}) : res(200, { data: { id: "new" } });
     }
     const A = acctOf(opts);
+    if (path === "COMMERCE/entitlements?fresh=1" && w.entFails) return res(500, {});
     if (path === "COMMERCE/entitlements?fresh=1") return res(200, { ok: true, data: { entitlements: A.premium ? [{ productId: "prod_premium", purchaseId: "x", grantedAt: 1 }] : [], paidTrips: A.paidTrips } });
     if (path === "COMMERCE/offers" && w.offersFail) return res(500, {});
     if (path === "COMMERCE/checkout" && w.checkoutFails) return res(w.checkoutFails, { ok: false, error: "x" });
@@ -55,7 +56,7 @@ function boot(answers, w0 = {}) {
 
   const els = {};
   const listeners = (o) => (o.l = {});
-  const mk = (id) => { const o = { id, innerHTML: "", textContent: "", value: "", className: "", style: {}, hidden: false, disabled: false, open: false, parentNode: { hidden: false, setAttribute() {} }, classList: { toggle() {} }, setAttribute() {}, removeAttribute() {}, getAttribute() { return null; }, focus() {}, remove() {}, appendChild() {}, insertAdjacentHTML() {}, querySelector() { return null; }, querySelectorAll() { return []; }, closest() { return null; }, scrollTop: 0, scrollLeft: 0 };
+  const mk = (id) => { const o = { id, innerHTML: "", textContent: "", value: "", className: "", style: {}, hidden: false, disabled: false, open: false, parentNode: { hidden: false, setAttribute() {} }, classList: { toggle() {} }, setAttribute() {}, removeAttribute() {}, getAttribute() { return null; }, focus() {}, remove() {}, appendChild() {}, insertAdjacentHTML() {}, querySelector() { return null; }, querySelectorAll() { return []; }, closest() { return null; }, getBoundingClientRect: () => ({ top: 0 }), scrollIntoView() {}, scrollTop: 0, scrollLeft: 0 };
     listeners(o);
     o.addEventListener = (t, f) => { (o.l[t] = o.l[t] || []).push(f); };
     o.fire = (t, e) => (o.l[t] || []).forEach((f) => f(e));
@@ -65,13 +66,28 @@ function boot(answers, w0 = {}) {
     o.close = () => { if (!o.open) return; o.open = false; setImmediate(() => o.fire("close", { target: o })); };
     return o; };
   const root = mk("q"), bar = mk("bar"), back = mk("back"), body = mk("body"), dialogs = [];
-  root.querySelector = () => ({ focus() {}, textContent: "", parentNode: {}, offsetLeft: 0, offsetWidth: 0, clientWidth: 0 }); // the page focuses and relabels buttons it just drew
+  // the page focuses and relabels buttons it just drew; the unlock button and the line above it can also be changed in place
+  const line = /<p class="q-lead">[^<]*<\/p>/, label = /(data-act="unlock">)[^<]*/;
+  root.querySelector = (s) => {
+    const el = { focus() {}, textContent: "", parentNode: {}, offsetLeft: 0, offsetWidth: 0, clientWidth: 0, getBoundingClientRect: () => ({ top: 0 }), scrollIntoView() {} };
+    if (s === ".q-lead") return line.test(root.innerHTML) ? { ...el, remove() { root.innerHTML = root.innerHTML.replace(line, ""); } } : null;
+    if (s === '[data-act="unlock"]') return label.test(root.innerHTML) ? Object.defineProperty(el, "textContent", { set(v) { root.innerHTML = root.innerHTML.replace(label, (m, a) => a + v); } }) : null;
+    return el;
+  };
   body.appendChild = (d) => { dialogs.push(d); };
+  // the trip view: how often it is drawn, and 60px further down the page while the line about unlocking is above it
+  const tvEl = mk("tv");
+  let tvHtml = "";
+  w.tvDrawn = 0;
+  Object.defineProperty(tvEl, "innerHTML", { get: () => tvHtml, set(v) { tvHtml = v; w.tvDrawn++; } });
+  tvEl.querySelector = () => ({ offsetLeft: 0, offsetWidth: 0, parentNode: { scrollLeft: 0, clientWidth: 0 } });
+  tvEl.getBoundingClientRect = () => ({ top: (line.test(root.innerHTML) ? 160 : 100) - root.scrollTop });
   const screenHtml = () => root.innerHTML + dialogs.map((d) => d.innerHTML).join("");
   const document = {
     getElementById(id) {
       if (id === "q") return root; if (id === "bar") return bar; if (id === "back") return back;
       if (!screenHtml().includes('id="' + id + '"')) return null;
+      if (id === "tv") return tvEl;
       return els[id] || (els[id] = Object.defineProperty(mk(id), "value", { get: () => (id === "q-email" ? "a@b.nz" : "pw"), set() {} }));
     },
     createElement(tag) { return tag === "dialog" ? mk("dialog") : mk(tag); },
@@ -88,7 +104,7 @@ function boot(answers, w0 = {}) {
   const history = {
     get state() { return hist.list[hist.i].state; },
     pushState(s) { push({ hash: hist.list[hist.i].hash, state: s }); },
-    replaceState(s) { hist.list[hist.i] = { hash: hist.list[hist.i].hash, state: s }; },
+    replaceState(s, t, url) { hist.list[hist.i] = { hash: url === undefined ? hist.list[hist.i].hash : url.includes("#") ? url.slice(url.indexOf("#")) : "", state: s }; },
     go(n) { w.went = (w.went || 0) + 1; if (w.moves === "slow") slow.push(() => travel(n)); else if (w.moves !== "dead") setImmediate(() => travel(n)); },
   };
   const location = {
@@ -97,7 +113,7 @@ function boot(answers, w0 = {}) {
     replace(v) { const was = this.hash; hist.list[hist.i] = { hash: v, state: null }; Promise.resolve().then(() => told(was)); },
     assign() {}, pathname: "/plan/", search: "", origin: "https://kiwiguide.app",
   };
-  const store = { "kg-quiz": JSON.stringify(answers) };
+  const store = { "kg-quiz": JSON.stringify(answers), ...w.store };
   const sessionStorage = { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } };
   const forms = [];
   const fakeStripe = (key) => ({ createEmbeddedCheckoutPage: async (opts) => { if (w.holdForm) await new Promise((r) => { w.releaseForm = r; }); if (w.stripeFails) throw new Error("no form"); const f = { key, secret: await opts.fetchClientSecret(), opts, mounted: false, destroyed: false, mount() { f.mounted = true; }, destroy() { f.destroyed = true; } }; forms.push(f); return f; } });
@@ -106,11 +122,11 @@ function boot(answers, w0 = {}) {
   let uuid = 0;
   // a 1 second timer is the page giving up on a move that never landed: it runs when the test says (timeUp); the rest run at once
   const setTimer = (f, ms) => { if (ms !== 1000) return setImmediate(f); const x = { f }; timers.add(x); return x; };
-  fn(win, document, location, history, sessionStorage, fetchFn, { randomUUID: () => "uuid-" + ++uuid, getRandomValues: (a) => a }, () => ({ matches: false, addEventListener() {} }), setTimer, (x) => { if (!timers.delete(x)) clearImmediate(x); });
+  fn(win, document, location, history, sessionStorage, fetchFn, { randomUUID: () => "uuid-" + ++uuid, getRandomValues: (a) => a, subtle: crypto.subtle }, (q) => ({ matches: !!w.wide && q === "(min-width: 1024px)", addEventListener() {} }), setTimer, (x) => { if (!timers.delete(x)) clearImmediate(x); });
 
   const btn = (attrs) => ({ getAttribute: (n) => (n in attrs ? attrs[n] : null), focus() {}, classList: { toggle() {} } });
   const page = {
-    w, root, forms, dialogs, location, hist, back,
+    w, root, forms, dialogs, location, hist, back, tv: tvEl,
     get ud() { return dialogs[0]; },
     html: () => root.innerHTML,
     text: (id) => (document.getElementById(id) || {}).textContent || "",
@@ -121,6 +137,8 @@ function boot(answers, w0 = {}) {
       root.fire("click", { target: { closest: (s) => (s === "[data-act]" ? b : s === "#tv" ? (inTv ? {} : null) : null) } });
       await tick();
     },
+    // a tap inside the trip view that isn't on a button (a photo, a place, a gap)
+    async tapTrip() { root.fire("click", { target: { closest: (s) => (s === "#tv" ? tvEl : null) } }); await tick(); },
     // a click on a button of the unlock dialog
     async dlg(action) {
       const b = btn({ "data-u": action });
@@ -1372,4 +1390,390 @@ test("account read: what A owned, already read, is kept by neither way of signin
     await p.click("replace");
     paidNothing(p, out + ", B signed in");
   }
+});
+
+// ---- The whole trip shows before it's unlocked ----
+const LINE = "Here's your whole trip. Unlock it to save it to Trips and change it in the app.";
+const HAND21 = "south-island-in-21-days-from-christchurch", BUILT21 = "built-christchurch-21-loop";
+const CHCH = (days, more) => ({ ...ANSWERS("christchurch", "christchurch", days), ...more });
+const withFree = (...keys) => ({ ...data, templates: data.templates.map((t) => (keys.includes(t.key) ? { ...t, free: true } : t)) });
+const line = (p) => (p.html().match(/<p class="q-lead">([^<]*)<\/p>/) || [])[1];
+const acts = (p) => p.html().match(/<p class="q-act">.*?<\/p>/g) || [];
+// what the trip view shows: which view is on, the day that's open, and all of it
+const view = (p) => ({ cls: p.tv.className, html: p.tv.innerHTML });
+const openDay = (p) => [/tv-on-days/.test(p.tv.className) ? "days" : "trip", (p.tv.innerHTML.match(/data-act="tv-tab" data-val="(\d+)" aria-pressed="true"/) || [])[1]];
+async function shown(answers, key, w0) {
+  const p = boot(answers, w0);
+  await p.signIn();
+  await p.pick(key);
+  await tick(20);
+  return p;
+}
+// the trip as the builder makes it, for what each day should show (read apart from the page)
+const built = (answers, key) => req("../public/plan/builder.js").buildTrips(data, pack, answers).find((t) => t.key === key);
+const text = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+// the trip's own actions, as a tap (or Enter or Space) on each of its buttons sends them, and a tap on no button at all
+async function browse(p, days, each) {
+  const go = async (act, val) => { await p.click(act, val, true); if (each) each(act + " " + val); };
+  await go("tv-view", "days");
+  for (let i = 0; i < days; i++) await go("tv-tab", String(i));
+  await go("tv-view", "trip");
+  for (let i = days - 1; i >= 0; i--) { await go("tv-day", String(i)); await go("tv-view", "trip"); }
+  await p.tapTrip();
+  if (each) each("a tap on no button");
+}
+
+test("E-1: a trip still to unlock shows exactly what the same trip shows free: the switch, every tab, every day and the activity lines, on a phone and a wide screen", async () => {
+  for (const [key, answers, days] of [[HAND, CHRIST_QT(), 4], [HAND21, CHCH(21, { activities: ["hot-pools", "stargazing"] }), 21], ["two-days-in-christchurch", CHCH(2), 2]]) {
+    for (const wide of [false, true]) {
+      const what = key + (wide ? ", wide" : ", phone");
+      const all = { ...data, templates: data.templates.map((t) => ({ ...t, free: false })) };
+      const lockedTrip = await shown(answers, key, { wide, data: all }), free = await shown(answers, key, { wide, data: withFree(key) });
+      assert.deepEqual([line(lockedTrip), line(free)], [LINE, undefined], what + ": one is still to unlock, the other is free");
+      const seen = { a: [], b: [] };
+      seen.a.push(view(lockedTrip));
+      seen.b.push(view(free));
+      await browse(lockedTrip, days, () => seen.a.push(view(lockedTrip)));
+      await browse(free, days, () => seen.b.push(view(free)));
+      assert.equal(seen.a.length, 1 + 1 + days + 1 + 2 * days + 1, what + ": every step looked at");
+      assert.deepEqual(seen.a, seen.b, what + ": the same at every step");
+      assert.ok(new Set(seen.a.map((v) => v.html)).size > days, what + ": and the steps differ from each other");
+      assert.deepEqual(acts(lockedTrip), acts(free), what);
+      if (answers.activities.length) assert.ok(acts(lockedTrip).length > 0, what + ": with activity lines to compare");
+    }
+  }
+});
+
+test("E-1: built trips of 2, 4 and 21 days, still to unlock: it starts on Trip, with the switch, a tab for every day, every day's places, its long drives and its activity lines", async () => {
+  for (const [answers, key, days] of [[CHCH(2), BUILT, 2], [CHRIST_QT(), BUILT4, 4], [CHCH(21, { activities: ["hot-pools", "stargazing"] }), BUILT21, 21]]) {
+    for (const wide of [false, true]) {
+      const what = key + (wide ? ", wide" : ", phone"), p = await shown(answers, key, { wide }), t = built(answers, key);
+      assert.equal(line(p), LINE, what + ": still to unlock");
+      assert.deepEqual([t.days.length, openDay(p)], [days, ["trip", "0"]], what + ": starts on Trip, day 1 open beside it");
+      assert.equal((p.tv.innerHTML.match(/data-act="tv-view"/g) || []).length, 2, what + ": Trip | Days");
+      assert.equal((p.tv.innerHTML.match(/data-act="tv-tab"/g) || []).length, days, what + ": a tab for every day");
+      assert.equal((p.tv.innerHTML.match(/data-act="tv-day"/g) || []).length, days, what + ": a row for every day");
+      assert.doesNotMatch(p.tv.className, /locked/);
+      let drives = 0;
+      for (let i = 0; i < days; i++) {
+        await p.click("tv-tab", String(i), true);
+        const day = p.tv.innerHTML.slice(p.tv.innerHTML.indexOf('class="tv-head"'));
+        for (const it of t.days[i].items) assert.ok(day.includes(text(it.siteName)), what + ", day " + (i + 1) + ": " + it.siteName);
+        assert.equal(/Long drive\./.test(day), !!t.days[i].overLimit, what + ", day " + (i + 1) + ": its long drive");
+        if (t.days[i].overLimit) drives++;
+      }
+      if (days === 21) {
+        assert.ok(drives > 0, what + ": has a long drive to show");
+        assert.ok(acts(p).length > 0 && acts(p).every((a) => /\(Day \d+\)/.test(a)), what + ": where each activity is, with its day");
+      }
+    }
+  }
+});
+
+test("E-2: browsing a trip still to unlock, by every action it has, opens nothing, asks for nothing and sends no event; only Unlock opens the page, once", async () => {
+  for (const [answers, key, days, w0] of [[CHCH(2), BUILT, 2, {}], [CHRIST_QT(), BUILT4, 4, { premium: true }], [CHRIST_QT(), HAND, 4, {}], [CHRIST_QT(), BUILT4, 4, { paidTrips: 1 }], [CHCH(21), BUILT21, 21, {}]]) {
+    for (const wide of [false, true]) {
+      const p = await shown(answers, key, { wide, ...w0 }), calls = p.w.calls.length, events = p.w.events.length;
+      let n = 0;
+      await browse(p, days, (what) => {
+        n++;
+        assert.deepEqual([!!p.ud, p.w.calls.length, p.w.events.length], [false, calls, events], key + (wide ? ", wide: " : ", phone: ") + what);
+      });
+      assert.equal(n, 3 * days + 3);
+      assert.deepEqual([step(p), p.w.saves.length, p.hist.list.length], ["reveal", 0, 4]);
+      p.click("unlock"); // twice in a row
+      await p.click("unlock");
+      assert.ok(p.ud.open, key + ": Unlock opens it");
+      assert.equal(p.w.events.filter((e) => e[0] === "paywall_shown").length, w0.paidTrips ? 0 : 1, key + ": once (a paid trip to use has no price to show)");
+      assert.equal(p.w.calls.filter((c) => c === "GET TRIPS").length, 1, key);
+    }
+  }
+});
+
+test("E-1: the open day stays open when the trip is drawn again, and when the page opens and closes, however it is left", async () => {
+  const day3 = async (w0, wide) => {
+    const p = await shown(CHRIST_QT(), BUILT4, { wide, ...w0 });
+    await p.click("tv-view", "days", true);
+    await p.click("tv-tab", "2", true);
+    assert.deepEqual(openDay(p), ["days", "2"]);
+    return p;
+  };
+  for (const wide of [false, true]) {
+    for (const [how, leave] of Object.entries({ ...ALL, "a jump two entries back": async (p) => { await p.move(-2); await tick(20); } })) {
+      const p = await day3({}, wide), was = view(p);
+      for (let n = 0; n < 2; n++) {
+        await p.click("unlock");
+        assert.ok(isPage(p), how);
+        await leave(p);
+        assert.ok(!p.ud.open, how);
+        assert.deepEqual([step(p), view(p)], ["reveal", was], how + ": day 3, as it was");
+      }
+    }
+    // the form, opened and left; the question about the account's own trip, which draws the trip again
+    const f = await day3({}, wide), wasF = view(f);
+    await f.click("unlock");
+    await f.dlg("pay");
+    await f.move(-1);
+    assert.deepEqual(view(f), wasF, "after the form");
+    const q = await day3({ trips: OLD_TRIP() }, wide), wasQ = view(q);
+    await q.click("unlock");
+    assert.match(q.html(), /Your account already has a trip/);
+    assert.deepEqual(view(q), wasQ, "drawn again with the question");
+    await q.click("replace");
+    assert.ok(isPage(q));
+    await q.move(-1);
+    assert.deepEqual(view(q), wasQ, "and after it");
+  }
+});
+
+test("E-3: each kind of trip keeps its rule, whole trip showing: free saves, owned saves, the rest have to be unlocked first", async () => {
+  const price = (cents) => new RegExp("Unlock for \\$" + cents + "\\.00");
+  for (const [what, answers, key, w0, want] of [
+    ["free", CHCH(2), FREE, {}, { act: "save", label: OWNED, line: undefined, saved: 1 }],
+    ["hand-checked, no Premium", CHRIST_QT(), HAND, {}, { act: "unlock", label: UNLOCK, line: LINE, page: price(25) }],
+    ["hand-checked, owned", CHRIST_QT(), HAND, { premium: true }, { act: "unlock", label: OWNED, line: undefined, saved: 1 }],
+    ["built, no Premium", CHRIST_QT(), BUILT4, {}, { act: "unlock", label: UNLOCK, line: LINE, page: price(20) }],
+    ["built, with Premium", CHRIST_QT(), BUILT4, { premium: true }, { act: "unlock", label: UNLOCK, line: LINE, page: price(15) }],
+    ["built, a paid trip to use", CHRIST_QT(), BUILT4, { paidTrips: 1 }, { act: "unlock", label: UNLOCK, line: LINE, popup: /You've paid for a trip that isn't saved yet/ }],
+  ]) {
+    const p = await shown(answers, key, w0);
+    const top = p.html().match(/data-act="(save|unlock)">([^<]*)</);
+    assert.deepEqual([top[1], top[2], line(p)], [want.act, want.label, want.line], what);
+    assert.equal((p.tv.innerHTML.match(/data-act="tv-tab"/g) || []).length, answers.days, what + ": every day");
+    assert.equal((p.tv.innerHTML.match(/data-act="tv-view"/g) || []).length, 2, what + ": the switch");
+    await browse(p, answers.days);
+    assert.equal(p.w.saves.length, 0, what + ": browsing saves nothing");
+    await p.click(top[1]);
+    if (want.page) assert.ok(isPage(p) && want.page.test(p.udHtml()), what + ": its price");
+    if (want.popup) {
+      assert.ok(isPopup(p) && want.popup.test(p.udHtml()), what);
+      assert.deepEqual([p.w.saves.length, p.w.spends.length], [0, 0], what + ": not until they say so");
+      await p.dlg("go");
+      assert.deepEqual([p.w.saves.length, p.w.spends.length, p.w.checkouts], [1, 1, 0], what + ": then saved with the paid trip");
+    } else assert.deepEqual([p.w.saves.length, p.w.spends.length, p.w.checkouts], [want.saved || 0, 0, 0], what);
+  }
+});
+
+// every trip that has to be unlocked, and what is known about the account
+const LOCKED = {
+  "built, no Premium": [BUILT4, {}],
+  "built, with Premium": [BUILT4, { premium: true }],
+  "built, a paid trip to use": [BUILT4, { paidTrips: 1 }],
+  "hand-checked, no Premium": [HAND, {}],
+  "hand-checked, a paid trip to use": [HAND, { paidTrips: 1 }],
+  "hand-checked, the account not read yet": [HAND, { hold: ENT }],
+  // the account is only read on a hand-checked trip: here it was, before the built one was picked
+  "built, the account already read: nothing owned": [BUILT4, {}, HAND],
+  "built, the account already read: Premium": [BUILT4, { premium: true }, HAND],
+  "built, the account already read: a paid trip to use": [BUILT4, { paidTrips: 1 }, HAND],
+};
+async function shownLocked([key, w0, first], more) {
+  const p = await shown(CHRIST_QT(), first || key, { ...w0, ...more });
+  if (first) {
+    assert.ok(p.w.calls.includes("GET " + ENT), "the account was read");
+    await p.pick(key);
+  }
+  assert.deepEqual([line(p), topButton(p)], [LINE, UNLOCK]);
+  return p;
+}
+const day2 = async (p) => { await p.click("tv-view", "days", true); await p.click("tv-tab", "1", true); };
+
+test("E-3: save and Replace, sent without their buttons after reading the whole trip, save nothing and spend nothing", async () => {
+  for (const [what, trip] of Object.entries(LOCKED)) {
+    for (const trips of [[], OLD_TRIP()]) for (const list of [["save"], ["replace"], ["save", "replace"], ["save", "save"], ["unlock", "replace"], ["unlock", "save"], ["replace", "save"]]) {
+      const p = await shownLocked(trip, { trips });
+      await day2(p);
+      p.w.hold = null;
+      for (const act of list) await p.click(act);
+      paidNothing(p, what + (trips.length ? ", with a trip already: " : ": ") + list.join(", "));
+      assert.equal(step(p), "reveal");
+    }
+  }
+});
+
+test("E-3: what a free trip's save leaves behind (a question, an error and its Try again) can't save a trip that has to be unlocked", async () => {
+  for (const list of [["replace"], ["save"], ["save", "replace"], ["keep"]]) {
+    const p = await shown(CHCH(2), FREE, { trips: OLD_TRIP() });
+    await p.click("save");
+    assert.match(p.html(), /Your account already has a trip/);
+    await p.click("pick", BUILT); // the locked trip, at the same address
+    assert.equal(line(p), LINE);
+    for (const act of list) await p.click(act);
+    paidNothing(p, "the question, then " + list.join(", "));
+  }
+  const p = await shown(CHCH(2), FREE, { saveFails: true });
+  await p.click("save");
+  assert.match(p.html(), /data-act="save">Try again</);
+  p.w.saveFails = false;
+  const tries = p.w.saves.length;
+  await p.click("pick", BUILT);
+  assert.match(p.html(), /data-act="unlock">Try again</, "its Try again is the unlock's");
+  await p.click("save");
+  await p.click("unlock");
+  assert.deepEqual([p.w.saves.length, p.w.saves.filter((s) => s.ok).length, p.w.spends.length], [tries, 0, 0], "only the free trip's own failed try");
+});
+
+test("E-3: a retry saves nothing until it is paid for: the account, the offers or the checkout failing, then Try again, with save and Replace sent too", async () => {
+  // (with a paid trip to use there is no price: that is tested with the rules above)
+  for (const [what, trip] of Object.entries(LOCKED).filter(([, [, w]]) => !w.paidTrips && !w.hold)) {
+    for (const fails of ["offersFail", "account", "checkoutFails"]) {
+      const p = await shownLocked(trip), name = what + ", " + fails;
+      await day2(p);
+      if (fails === "offersFail") p.w.offersFail = true;
+      if (fails === "account") p.w.entFails = true;
+      if (fails === "checkoutFails") p.w.checkoutFails = 500;
+      await p.click("unlock");
+      if (fails === "checkoutFails") await p.dlg("pay");
+      assert.match(fails === "checkoutFails" ? p.text("u-err") : p.udHtml(), /We couldn't reach payments/, name);
+      for (const act of ["save", "replace"]) await p.click(act);
+      p.w.offersFail = p.w.entFails = false;
+      p.w.checkoutFails = 0;
+      if (fails === "checkoutFails") await p.dlg("pay"); else await p.dlg("retry");
+      assert.ok(isPage(p), name + ": on to the price, or the form");
+      for (const act of ["save", "replace"]) await p.click(act);
+      assert.deepEqual([p.w.saves, p.w.spends.length], [[], 0], name);
+    }
+  }
+});
+
+test("E-3: a reload or a typed address saves nothing: the trip needs a sign-in, and its own screen needs a save", async () => {
+  const at = (name) => ({ list: [{ hash: "#" + STEPS.indexOf("heard"), state: null }, { hash: "#" + STEPS.indexOf(name), state: null }], i: 1 });
+  for (const key of [BUILT4, HAND]) {
+    for (const name of ["reveal", "done", "choice", "account"]) {
+      const stored = { "kg-saved": JSON.stringify({ email: "a@b.nz", title: "Another", kept: false, pick: "two-days-in-christchurch" }) }; // another trip's save
+      const p = boot({ ...CHRIST_QT(), pick: key }, { premium: true, hist: at(name), store: stored });
+      await tick(20);
+      assert.equal(step(p), "account", key + ", reloaded on " + name + ": signed out");
+      for (const act of ["save", "replace", "keep", "unlock"]) { try { await p.click(act); } catch (e) { /* nothing to act on */ } }
+      assert.deepEqual(p.w.calls, [], key + ", " + name + ": nothing is asked for");
+    }
+    for (const name of ["done", "reveal", "account", "choice"]) {
+      const p = await shown(CHRIST_QT(), key, {});
+      await day2(p);
+      await p.go(name);
+      assert.notEqual(step(p), "done", key + ", typed " + name);
+      for (const act of ["save", "replace"]) await p.click(act);
+      paidNothing(p, key + ", typed " + name);
+    }
+  }
+});
+
+test("E-3: coming back from Google or Apple signs in and saves nothing, with a trip already picked; then the trip is shown whole and still has to be unlocked", async () => {
+  const jwt = (nonce) => "h." + Buffer.from(JSON.stringify({ nonce })).toString("base64url") + ".s";
+  const hash = Buffer.from(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("N"))).toString("hex");
+  for (const key of [BUILT4, HAND]) for (const [by, token, saved] of [["google", jwt("N"), {}], ["apple", jwt(hash), { provider: "apple" }]]) {
+    const what = key + ", " + by;
+    const p = boot({ ...CHRIST_QT(), pick: key }, {
+      trips: OLD_TRIP(),
+      hist: { list: [{ hash: "#id_token=" + token + "&state=S", state: null }], i: 0 },
+      store: { "kg-google": JSON.stringify({ state: "S", nonce: "N", ...saved }) },
+    });
+    await tick(60);
+    assert.equal(step(p), "choice", what + ": signed in, on to the trips");
+    paidNothing(p, what + ": on the way back");
+    assert.deepEqual(p.w.calls.filter((c) => !/^GET/.test(c)), [], what + ": and nothing sent");
+    await p.pick(key);
+    await tick(20);
+    assert.deepEqual([line(p), topButton(p)], [LINE, UNLOCK], what);
+    await browse(p, 4);
+    for (const act of ["save", "replace"]) await p.click(act);
+    paidNothing(p, what);
+  }
+});
+
+test("E-3: a late Premium answer changes only the button and the line above it: the day, the place on the page and the rest of the trip stay", async () => {
+  for (const wide of [false, true]) {
+    const p = await shown(CHRIST_QT(), HAND, { wide, premium: true, hold: ENT });
+    assert.deepEqual([line(p), topButton(p)], [LINE, UNLOCK], "not read yet");
+    await p.click("tv-view", "days", true);
+    await p.click("tv-tab", "2", true);
+    p.root.innerHTML += "<!--drawn once-->";
+    const was = view(p), drawn = p.w.tvDrawn;
+    p.root.scrollTop = 500;
+    p.w.release();
+    await tick(30);
+    assert.deepEqual([line(p), topButton(p)], [undefined, OWNED], "the line goes, and the button saves");
+    assert.ok(p.html().endsWith("<!--drawn once-->"), "nothing else is drawn again");
+    assert.deepEqual([view(p), openDay(p), p.w.tvDrawn], [was, ["days", "2"], drawn], "day 3, untouched");
+    assert.equal(p.root.scrollTop, 440, "the trip was 60px further down the page: what they were reading stays where it was");
+    await p.click("unlock");
+    assert.deepEqual([p.w.saves.length, p.w.checkouts, p.w.spends.length], [1, 0, 0], "and the button saves it, as an owned trip");
+  }
+  // an answer that isn't Premium, or none, changes nothing
+  for (const fails of [false, true]) {
+    const p = await shown(CHRIST_QT(), HAND, { hold: ENT });
+    p.root.innerHTML += "<!--drawn once-->";
+    p.root.scrollTop = 500;
+    if (fails) p.w.expired = ["ID"];
+    p.w.release();
+    await tick(30);
+    assert.deepEqual([line(p), topButton(p), p.root.scrollTop, p.html().endsWith("<!--drawn once-->")], [LINE, UNLOCK, 500, true]);
+  }
+});
+
+test("E-3: a late Premium answer keeps Try again, and leaves the question or the page over the trip as they are", async () => {
+  const q = await shown(CHRIST_QT(), HAND, { premium: true, hold: ENT, trips: OLD_TRIP() });
+  const first = q.w.held[0];
+  q.w.hold = null;
+  await q.click("unlock"); // the question about their own trip comes up while the first read is still on its way
+  assert.match(q.html(), /Your account already has a trip/);
+  const asked = q.html().slice(q.html().indexOf('<dialog class="q-dialog"'));
+  q.root.innerHTML += "<!--drawn once-->";
+  first.go();
+  await tick(30);
+  assert.deepEqual([line(q), topButton(q)], [undefined, OWNED]);
+  assert.equal(q.html().slice(q.html().indexOf('<dialog class="q-dialog"')), asked + "<!--drawn once-->", "the question isn't drawn again");
+
+  const p = await shown(CHRIST_QT(), HAND, { hold: ENT });
+  const read = p.w.held[0];
+  p.w.hold = null;
+  await p.click("unlock");
+  assert.ok(isPage(p) && /Unlock for \$25\.00/.test(p.udHtml()));
+  const page = p.udHtml();
+  p.root.innerHTML += "<!--drawn once-->";
+  p.w.premium = true;
+  read.go();
+  await tick(30);
+  assert.deepEqual([isPage(p), p.udHtml(), topButton(p), p.html().endsWith("<!--drawn once-->")], [true, page, OWNED, true], "the page stays up; the trip under it is right");
+  await p.move(-1);
+  assert.deepEqual([p.ud.open, step(p)], [false, "reveal"]);
+
+  // a free trip's save failed, and the other hand-checked trip is picked at the same address: its button says Try again
+  const [one, two] = ["queenstown-in-three-days", "queenstown-and-fiordland-in-three-days"];
+  const e = await shown(ANSWERS("queenstown", "queenstown", 3), one, { premium: true, saveFails: true, data: withFree(one) });
+  await e.click("save");
+  e.w.hold = ENT;
+  await e.click("pick", two);
+  assert.deepEqual([line(e), topButton(e), e.w.held.length], [LINE, "Try again", 1]);
+  const failed = e.w.saves.length;
+  e.w.release();
+  await tick(30);
+  assert.deepEqual([line(e), topButton(e)], [undefined, "Try again"], "owned now, so the line goes, and it still says Try again");
+  e.w.saveFails = false;
+  await e.click("unlock");
+  assert.deepEqual([e.w.saves.length - failed, e.w.saves[failed].ok, e.w.spends.length, e.w.checkouts], [1, true, 0, 0], "and trying again saves it");
+});
+
+test("E-3: a late Premium answer after they've moved on doesn't draw that screen again, or touch another trip; the trip it was for is right when they come back", async () => {
+  for (const to of ["choice", "days", "food", "into"]) {
+    const p = await shown(CHRIST_QT(), HAND, { premium: true, hold: ENT });
+    await p.go(to);
+    p.root.innerHTML += "<!--drawn once-->";
+    p.root.scrollTop = 500;
+    p.w.release();
+    await tick(30);
+    assert.deepEqual([step(p), p.html().endsWith("<!--drawn once-->"), p.root.scrollTop], [to, true, 500], to + ": left alone");
+    if (to !== "choice") continue;
+    await p.pick(HAND);
+    assert.deepEqual([line(p), topButton(p)], [undefined, OWNED], "back on the trip");
+  }
+  const p = await shown(CHRIST_QT(), HAND, { premium: true, hold: ENT });
+  await p.pick(BUILT4); // a built trip still has to be unlocked, with or without Premium
+  p.root.innerHTML += "<!--drawn once-->";
+  p.root.scrollTop = 500;
+  p.w.release();
+  await tick(30);
+  assert.deepEqual([line(p), topButton(p), p.root.scrollTop, p.html().endsWith("<!--drawn once-->")], [LINE, UNLOCK, 500, true], "another trip");
+  await p.click("save");
+  paidNothing(p, "another trip");
 });

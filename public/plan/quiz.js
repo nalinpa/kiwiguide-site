@@ -517,10 +517,10 @@ if (typeof document !== "undefined") (function () {
   // Repainted on its own, so a tap on a day keeps the page where it is.
   var tv = { pick: null, view: "trip", day: 0 };
   var WIDE = matchMedia("(min-width: 1024px)"); // side by side: the same query as styles.css
-  // A trip that isn't free shows a taste: the Trip view only (no Days switch), day 1 beside it from 1024px. A click on it
-  // opens the price dialog (startUnlock); the day tabs and the activity lines would give the rest away.
-  // An account the page hasn't read (or couldn't) is never taken for premium: only an answer saying premium lifts the taste
-  // for a hand-checked trip (owned: shown and saved like a free one, W12). The click still re-reads the account before saving.
+  // Every trip shows whole (owner, 2026-12-02): a locked one, still to be unlocked, looks and works like any other, and only its
+  // button and the line above it differ. Seeing it isn't owning it: the checks before each save ask locked, not what is shown.
+  // An account the page hasn't read (or couldn't) is never taken for premium: only an answer saying premium makes a
+  // hand-checked trip owned (saved like a free one, W12). Its button still re-reads the account before saving.
   var acctEnt = null, entLoading = false;
   function locked(t) {
     var k = tripOffer(t, acctEnt).kind;
@@ -533,21 +533,29 @@ if (typeof document !== "undefined") (function () {
     var t = thisTrip(), s = session;
     if (!s || acctEnt || entLoading === s || !t || t.kind !== "suggested" || t.free) return;
     entLoading = s;
-    getEntitlements(net(), s.idToken).then(function (e) { if (session !== s) return; acctEnt = e; if (e.premium) render(); }, function () { /* unread: the taste stays */ }).then(function () { if (session === s) entLoading = false; });
+    getEntitlements(net(), s.idToken).then(function (e) { if (session !== s) return; acctEnt = e; if (e.premium) showOwned(); }, function () { /* unread: still locked */ }).then(function () { if (session === s) entLoading = false; });
   }
-  function tvLocked() { var t = STEPS[stepFromHash(location.hash)] === "reveal" && thisTrip(); return !!t && locked(t); }
+  // That answer can come while the trip is being read, so only what it changes is changed, if the trip on screen is now owned:
+  // its button (the same one, so it keeps the focus), and the line above it, which goes. The trip moves up by that line's
+  // height, so the scroll does too: what is being read stays where it is. Any other screen is drawn right when it is next shown.
+  function showOwned() {
+    var t = thisTrip(), b = root.querySelector('[data-act="unlock"]'), line = root.querySelector(".q-lead"), el = document.getElementById("tv");
+    if (!b || !line || !t || locked(t)) return; // only a locked trip's screen has both
+    var y = el.getBoundingClientRect().top;
+    line.remove();
+    if (!acct.error) b.textContent = "Save and open in the app"; // else it says Try again, as reveal() has it
+    root.scrollTop += el.getBoundingClientRect().top - y;
+  }
   function paintTrip() {
     var el = document.getElementById("tv"), t = thisTrip(), P = load.pack, start = startDateFor(st, new Date());
-    var lock = locked(t);
-    if (lock) { tv.view = "trip"; tv.day = 0; }
     var look = function (id) { return load.data.places[id]; };
     t = Object.assign({}, t, { days: t.days.map(function (d, i) { return Object.assign({}, d, { date: addDays(start, i) }); }) }); // dated as tripBody dates the saved trip
     var n = tv.day = TripView.clampDay(tv.day, t), rows = TripView.tripRows(t, P, look), row = rows[n];
     rows.forEach(function (r) { r.warn = r.overLimit ? driveLine(r.overLimit, st.drive) : ""; });
-    el.className = "q-days tv tv-on-" + tv.view + (lock ? " tv-locked" : "");
-    el.innerHTML = dots((lock ? "" : '<div class="tv-switch">' + ["trip", "days"].map(function (v) {
+    el.className = "q-days tv tv-on-" + tv.view;
+    el.innerHTML = dots('<div class="tv-switch">' + ["trip", "days"].map(function (v) {
       return '<button type="button" data-act="tv-view" data-val="' + v + '" aria-pressed="' + (tv.view === v) + '">' + (v === "trip" ? "Trip" : "Days") + "</button>";
-    }).join("") + "</div>") +
+    }).join("") + "</div>" +
       '<div class="tv-trip">' + TripView.renderTrip(rows, n) + "</div>" +
       // a tab stop of its own, so a keyboard can scroll the side by side day (WebKit gives a scroller none)
       '<div class="tv-days" tabindex="0" role="region" aria-label="' + esc(row.dateLabel) + '"><div class="tv-tabs">' + t.days.map(function (d, i) {
@@ -706,8 +714,8 @@ if (typeof document !== "undefined") (function () {
             '<span class="q-trip-text"><b class="q-badge ' + (built ? "q-built" : "q-sugg") + '">' + (built ? "Built for you" : "Hand-checked trip") + "</b><strong>" + esc(t.label) + "</strong><span>" + esc(routeLine(t)) + "</span><em>" + days(t.days.length) + " · " + esc(endLabel(t)) + "</em></span></button>";
         }).join("");
     },
-    // The trip, with one button: Save and open in the app (owner, 2026-11-26), or Unlock This Trip for one that isn't free (a taste of it
-    // shows, paintTrip). Never saved here: render sends a saved one to done.
+    // The trip, with one button: Save and open in the app (owner, 2026-11-26), or Unlock This Trip for a locked one
+    // (which shows whole too). Never saved here: render sends a saved one to done.
     reveal: function () {
       var t = thisTrip(), w = whenLabel(), sline = seasonLine(st.season), acts = st.activities, dialog = "";
       // the account has a trip of its own: Replace or Keep
@@ -720,7 +728,7 @@ if (typeof document !== "undefined") (function () {
       var lock = locked(t), owned = !lock && t.kind === "suggested" && !t.free;
       var missing = t.missing.map(function (a) { return labelOf(ACTIVITIES, a).toLowerCase(); });
       // Where each picked activity is: one line per activity, naming its places and days, after the trip (so Day 1 is on a phone's first screen).
-      var notes = lock ? "" : acts.map(function (a) {
+      var notes = acts.map(function (a) {
         var at = [];
         t.days.forEach(function (d, k) { d.items.forEach(function (i) { if (i.activities.indexOf(a) >= 0) at.push(i.siteName + " (Day " + (k + 1) + ")"); }); });
         return at.length ? '<p class="q-act">' + esc(labelOf(ACTIVITIES, a) + ": " + at.join(", ")) + "</p>" : "";
@@ -730,7 +738,7 @@ if (typeof document !== "undefined") (function () {
         '<p class="q-when"><b>From ' + esc(areaName(t.start)) + (t.end === t.start ? " and back" : " to " + esc(areaName(t.end))) + '</b><br><span class="q-nb">' + days(t.days.length) + (w ? " · " + w : "") + ".</span> Change the dates in the app.</p>" +
         // the button at the top, before the trip (the owner, 2026-11-23 and 2026-11-26); its status and error lines take no
         // space while empty (styles.css); the dialog's own error line stands in while it is up
-        (lock ? '<p class="q-lead">A taste of your trip. Unlock it to see every day and save it to Trips.</p><div class="q-actions q-stack"><button type="button" class="q-cta" data-act="unlock">' + (acct.error ? "Try again" : "Unlock This Trip") + "</button></div>"
+        (lock ? '<p class="q-lead">Here\'s your whole trip. Unlock it to save it to Trips and change it in the app.</p><div class="q-actions q-stack"><button type="button" class="q-cta" data-act="unlock">' + (acct.error ? "Try again" : "Unlock This Trip") + "</button></div>"
           : owned ? '<div class="q-actions q-stack"><button type="button" class="q-cta" data-act="unlock">' + (acct.error ? "Try again" : "Save and open in the app") + "</button></div>"
           : '<div class="q-actions q-stack"><button type="button" class="q-cta" data-act="save">' + (acct.error ? "Try again" : "Save and open in the app") + "</button></div>") +
         '<p class="q-status" id="q-status" role="status"></p>' + (dialog ? "" : '<p class="q-error" id="q-err" role="alert">' + esc(acct.error) + "</p>") +
@@ -931,9 +939,7 @@ if (typeof document !== "undefined") (function () {
     if (e.target.closest("a.badge")) track("app_store_click", { trip: st.pick });
     stopHint();
     var b = e.target.closest("[data-act]");
-    if (g.busy()) return;
-    if (tvLocked() && e.target.closest("#tv")) return startUnlock();
-    if (!b) return;
+    if (!b || g.busy()) return;
     var act = b.getAttribute("data-act"), v = b.getAttribute("data-val"), step = stepFromHash(location.hash);
     if (act === "start") { if (!started) { started = true; track("quiz_start"); } answered("start", v); if (st.start !== v) { st.end = null; allEnds = false; } st.start = v; st.pick = null; save(); loadData(); go(S.band); }
     else if (act === "finish") { answered("finish", v); st.end = v; st.pick = null; save(); go(S.break1); }

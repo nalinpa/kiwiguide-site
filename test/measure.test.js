@@ -60,7 +60,7 @@ test("config has no debug flag on kiwiguide.app, debug_mode elsewhere", () => {
   assert.equal(calls(live).filter((x) => x[1] === "page_view").length, 0);
   assert.equal(calls(live).find((x) => x[0] === "config")[2].send_page_view, undefined);
   ["www.kiwiguide.app"].forEach((h) => { const w = fakeWin(h); measureInit(GA_ID, w); assert.equal(calls(w).find((x) => x[0] === "config")[2].debug_mode, undefined); });
-  // the first home only redirects now (src/worker.js), so a page there is a test copy
+  // the first home only redirects now (a Cloudflare Redirect Rule the owner made), so a page there is a test copy
   ["localhost", "kiwiguide.blacksands.app"].forEach((h) => { const w = fakeWin(h); measureInit(GA_ID, w); assert.equal(calls(w).find((x) => x[0] === "config")[2].debug_mode, true, h); });
 });
 test("page_location never has a hash, so a Google return token never reaches analytics", () => {

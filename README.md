@@ -10,7 +10,7 @@ Kiwi Guide is live: app id **6818057796**. The badges (hero and closing band), t
 - Every App Store link carries the provider token `pt=128674950` (App Store Connect, Analytics, Acquisition, Campaigns), which App Store Connect needs to report the campaigns. Keep it on any new App Store link.
 - The badge is Apple's official black badge, unchanged; keep it at least 40px high with clear space a quarter of its height.
 
-**The site lives at https://kiwiguide.app/** (registered at Porkbun, DNS on Cloudflare). Canonical, Open Graph, `robots.txt` and `sitemap.xml` point there. www.kiwiguide.app and the first home, kiwiguide.blacksands.app, redirect there (301, same path and query) so earlier links keep working; the first home's redirect is in `src/worker.js`.
+**The site lives at https://kiwiguide.app/** (registered at Porkbun, DNS on Cloudflare). Canonical, Open Graph, `robots.txt` and `sitemap.xml` point there. www.kiwiguide.app and the first home, kiwiguide.blacksands.app, redirect there so earlier links keep working, both outside the Worker code: kiwiguide.blacksands.app with a Cloudflare Redirect Rule on the blacksands.app zone, made by the owner.
 
 ## QR code address: kiwiguide.app/app
 
@@ -22,7 +22,7 @@ Each campaign (post, ad, flyer, email) gets a short link such as https://kiwigui
 
 - **Add a campaign:** one line in `src/campaigns.js` (lowercase name, destination, a comment saying what it's for), then `npx wrangler deploy`. A destination starting with `/` is a page on this site. App Store links get `ct=<name>` set automatically so Apple's report lines up with ours.
 - Links forgive capitals and a trailing slash. Unknown names go to the home page and are logged as unknown, so typos in printed links show up.
-- `src/worker.js` runs first for every request (`run_worker_first` in `wrangler.jsonc`): it handles `/go/*` and `/plan/apple`, sends kiwiguide.blacksands.app to kiwiguide.app, and serves everything else from `public/` through the `ASSETS` binding, `_redirects` and `_headers` included. A `/go/` link on kiwiguide.blacksands.app is logged once, on kiwiguide.app after the redirect. Test locally with `npx wrangler dev` after `npx wrangler d1 migrations apply kiwiguide-clicks --local`. Checks: `node --test`.
+- `src/worker.js` runs only for `/go/*` (`run_worker_first` in `wrangler.jsonc`); everything else, `_redirects` included, is served from `public/` as before. Test locally with `npx wrangler dev` after `npx wrangler d1 migrations apply kiwiguide-clicks --local`. Checks: `node --test`.
 - Clicks go to the D1 database `kiwiguide-clicks`, table `clicks`: time, campaign, known, country, referring host, device type and a bot flag (link-preview fetchers like facebookexternalhit, Slackbot and WhatsApp open every link pasted into a chat, so they're marked, not dropped). No IP address, user agent or cookies are stored.
 
 Clicks per campaign over the last 30 days, bots left out:
@@ -66,4 +66,4 @@ Only use photos recorded in `docs/photo-sources.md`.
 
     npx wrangler deploy
 
-The Worker is attached to kiwiguide.app, www.kiwiguide.app and kiwiguide.blacksands.app (custom domains in `wrangler.jsonc`). It serves the site on kiwiguide.app; www.kiwiguide.app and kiwiguide.blacksands.app redirect there (kiwiguide.blacksands.app in `src/worker.js`). Since the Worker runs first for every request, every request counts toward the Workers request quota (on the free plan, 100,000 a day, after which requests get 429). A custom domain only attaches once its zone is **active** on this Cloudflare account; Cloudflare then creates the DNS records and HTTPS certificates itself.
+The Worker serves kiwiguide.app, www.kiwiguide.app and kiwiguide.blacksands.app (custom domains in `wrangler.jsonc`); kiwiguide.blacksands.app is redirected to kiwiguide.app by a Cloudflare Redirect Rule on the blacksands.app zone (owner-made), so it serves no pages. A custom domain only attaches once its zone is **active** on this Cloudflare account; Cloudflare then creates the DNS records and HTTPS certificates itself.

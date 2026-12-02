@@ -1,6 +1,5 @@
-// Static site in ./public. The Worker (src/worker.js) runs first for every request: it sends the first home
-// (kiwiguide.blacksands.app) to kiwiguide.app, runs /go/* campaign links (clicks logged to the D1 database
-// kiwiguide-clicks, see README, "Campaign links") and /plan/apple, and serves the rest from ./public through ASSETS.
+// Static site in ./public, served as is. The Worker (src/worker.js) runs only for /go/* campaign links
+// and logs clicks to the D1 database kiwiguide-clicks (see README, "Campaign links").
 // Custom domains need their zone on this Cloudflare account; on deploy, Cloudflare
 // creates the DNS records and HTTPS certificates itself.
 {
@@ -11,14 +10,14 @@
   "workers_dev": false,
   "preview_urls": true,
   "main": "src/worker.js",
-  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": true },
+  "assets": { "directory": "./public", "run_worker_first": ["/go/*", "/plan/apple"] },
   "d1_databases": [
     { "binding": "DB", "database_name": "kiwiguide-clicks", "database_id": "8e919eff-fa80-4560-b848-0d70665a7eaf" }
   ],
   "routes": [
     { "pattern": "kiwiguide.app", "custom_domain": true },
     { "pattern": "www.kiwiguide.app", "custom_domain": true },
-    // The first home: keep it so links already shared still work. The Worker redirects it to kiwiguide.app.
+    // The first home: keep it so links already shared still work.
     { "pattern": "kiwiguide.blacksands.app", "custom_domain": true }
   ]
 }

@@ -109,6 +109,7 @@ function boot(answers, w0 = {}) {
     o.close = () => { if (!o.open) return; o.open = false; setImmediate(() => o.fire("close", { target: o })); };
     return o; };
   const root = mk("q"), bar = mk("bar"), back = mk("back"), body = mk("body"), dialogs = [];
+  root.contains = (x) => !!x && x !== body; // (Part C, fix round 1: focus on the page's body is outside the quiz)
   // the page focuses and relabels buttons it just drew; the unlock button and the line above it can also be changed in place
   const line = /<p class="q-lead" id="q-unlock-line">([^<]*)<\/p>/, label = /(data-act="unlock">)[^<]*/, firstLead = /<p class="q-lead"[^>]*>[^<]*<\/p>/;
   // BF-9: the page's classes (q-calm: taps on the quiz are paused); a tap is dropped while they are
@@ -153,6 +154,8 @@ function boot(answers, w0 = {}) {
       if (id === "q") return root; if (id === "bar") return bar; if (id === "back") return back;
       if (!screenHtml().includes('id="' + id + '"')) return null;
       if (id === "tv") return tvEl;
+      // Part C, fix round 1: drawing the months anew takes the days that were there, so a day that had focus loses it, as in a browser
+      if (id === "q-cal-months" && !els[id]) { let h = ""; els[id] = Object.defineProperty(mk(id), "innerHTML", { get: () => h, set(v) { h = v; if (/^day /.test((document.activeElement || {}).name || "")) document.activeElement = body; } }); }
       // (F-6: the line starts 40px down the quiz, so its top is above the quiz's own, at 0, once it has scrolled past 40)
       if (id === "q-unlock-line") return { id, get textContent() { return (root.innerHTML.match(line) || [])[1]; }, set textContent(v) { root.innerHTML = root.innerHTML.replace(line, (m, x) => m.replace(x, v)); }, remove() { root.innerHTML = root.innerHTML.replace(line, ""); }, getBoundingClientRect: () => ({ top: 40 - root.scrollTop }) };
       return els[id] || (els[id] = Object.defineProperty(mk(id), "value", { get: () => (id === "q-email" ? "a@b.nz" : "pw"), set() {} }));
@@ -249,6 +252,14 @@ function boot(answers, w0 = {}) {
     async tap(act, val) { if (page.calm) { w.dropped = (w.dropped || 0) + 1; return; } await page.click(act, val); },
     async tapBack() { if (page.calm) { w.dropped = (w.dropped || 0) + 1; return; } back.fire("click", { detail: 1 }); await tick(); },
     async keyBack() { back.fire("click", { detail: 0 }); await tick(); },
+    // Part C, fix round 1: a tap on a quiz button that stays on screen (a month button), named, as a browser makes it: Chrome focuses
+    // the button first (focused), Safari and Firefox on macOS don't; the page can give it focus
+    async tapButton(act, val, name, focused) {
+      const b = { ...btn({ "data-act": act, "data-val": val }), name, focus() { document.activeElement = b; } };
+      if (focused) document.activeElement = b;
+      root.fire("click", { target: { closest: (s) => (s === "[data-act]" ? b : null) } });
+      await tick();
+    },
     later(ms) { skew += ms; },
     get focus() { return document.activeElement === body ? "nothing" : document.activeElement.name; },
     async land() { while (slow.length) { slow.shift()(); await tick(); } },
@@ -4040,6 +4051,8 @@ test("C-2: a saved quiz from before the calendar, with a bad date, or one that h
   const before = CAL({ pick: BUILT4 });
   delete before.date;
   const cases = { "from before the calendar": before, "a bad date": CAL({ date: ym + "-32", pick: BUILT4 }), "a date that has passed": CAL({ date: "2020-02-02", pick: BUILT4 }) };
+  // fix round 1 (the review's I1): each of them in a month that has gone by too (January 2020: never a month summer offers again)
+  for (const [what, answers] of Object.entries(cases)) cases[what + ", in a month gone by"] = { ...answers, month: { month: 0, year: 2020 } };
   for (const [what, answers] of Object.entries(cases)) {
     for (const s of STEPS.slice(STEPS.indexOf("dates") + 1)) {
       const p = boot(answers, { hist: { list: [{ hash: "#" + STEPS.indexOf(s), state: null }], i: 0 }, store: { "kg-saved": JSON.stringify({ email: "a@b.nz", title: "T", pick: BUILT4 }) } });
@@ -4051,8 +4064,53 @@ test("C-2: a saved quiz from before the calendar, with a bad date, or one that h
       assert.equal(step(p), "pace", what);
       const q = quiz(p);
       assert.deepEqual([q.date, q.pick, q.pace, q.drive, q.who, q.age, q.vibes, q.into, q.activities, q.food, q.heard], ["unsure", null, "some", 240, "couple", "30-44", ["relax"], [], [], true, "google"], what + ", at " + s + ": nothing else lost");
+      assert.deepEqual(q.month, /gone by/.test(what) ? null : summer()[1], what + ": a month gone by is cleared, one still offered is kept");
     }
   }
+});
+
+test("C-2 (fix round 1, the review's M1): a date that passes while the page stays open is asked again at the next step, and the trip picked goes with it; until it's over it stays, and so do a later date and I don't know my dates yet", async () => {
+  const DAY = 86400000, tomorrow = Z.firstPick(new Date()), far = Z.plusDays(tomorrow, 400);
+  const p = boot(CAL({ date: tomorrow, pick: BUILT4 }));
+  await tick();
+  assert.equal(step(p), "account");
+  p.later(DAY); // tomorrow is today now: still good until it's over
+  await p.go("heard");
+  assert.deepEqual([step(p), quiz(p).date, quiz(p).pick], ["heard", tomorrow, BUILT4]);
+  p.later(2 * DAY); // now it has passed
+  await p.go("account");
+  assert.deepEqual([step(p), quiz(p).date, quiz(p).pick], ["dates", null, null], "the calendar again; the trip picked is gone");
+  assert.deepEqual([contOff(p), grid(p).includes("q-first"), quiz(p).heard], [true, false, "google"], "nothing picked, the rest kept");
+  for (const date of [far, "unsure"]) {
+    const q = boot(CAL({ date, pick: BUILT4 }));
+    await tick();
+    q.later(3 * DAY);
+    await q.go("heard");
+    assert.deepEqual([step(q), quiz(q).date, quiz(q).pick], ["heard", date, BUILT4], date);
+  }
+  // signed in, on the trip: the next step it's drawn again (Back to the cards) asks the calendar first, so no save goes with a date nobody picked
+  const r = boot(CHCH(2, { season: "summer", month: summer()[1], date: tomorrow }));
+  await r.signIn();
+  await r.pick("two-days-in-christchurch");
+  assert.equal(tripWhen(r), "2 days ∙ " + tripDates(tomorrow, Z.plusDays(tomorrow, 1)));
+  r.later(3 * DAY);
+  await r.go("choice");
+  assert.deepEqual([step(r), r.w.saves.length], ["dates", 0]);
+});
+
+test("C-4 (fix round 1, the review's M3): Next and Previous month keep focus on the button pressed, also where a tap doesn't focus it (Safari, Firefox on macOS) and the day that had focus is drawn anew; where it does (Chrome), or by key, it stays there", async () => {
+  const ym = ymOf(summer()[1]), d = ym + "-14";
+  const p = boot(CAL());
+  await tick();
+  for (const [val, name] of [["1", "Next month"], ["-1", "Previous month"]]) {
+    if (!dayB(p, d)) await p.click("cal-month", "-1"); // (back to its month)
+    await p.click("day", d);
+    assert.equal(p.focus, "day " + d);
+    await p.tapButton("cal-month", val, name, false);
+    assert.equal(p.focus, name, name + ": a tap that doesn't focus it");
+  }
+  await p.tapButton("cal-month", "1", "Next month", true);
+  assert.equal(p.focus, "Next month", "a tap that does, or Enter on it");
 });
 
 test("C-2, C-3: a date more than a year away survives a reload, and the trip is saved with it", async () => {

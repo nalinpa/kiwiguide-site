@@ -96,6 +96,22 @@ test("C-2: a month that has gone by while the date picked is still to come doesn
   assert.equal(Q.cleanState({ ...dec, month: { month: 5, year: 2027 }, date: "unsure" }, NOV20).pace, null, "a month not in the season: dropped, as before");
 });
 
+// Fix round 1 (the review's I1): picked 20 December 2026 in December 2026, reloaded on 5 January 2027
+test("C-2 (fix round 1): a month gone by with a date that has passed, no date (from before the calendar) or a bad one keeps every later answer too: the month and the date are cleared and the calendar asked; only I don't know my dates yet keeps the old rule", () => {
+  const dec = { ...full, month: { month: 11, year: 2026 } }, jan5 = new Date(2027, 0, 5);
+  const before = { ...dec };
+  delete before.date;
+  const rest = (s) => { const o = { ...s }; delete o.month; delete o.date; delete o.pick; return o; };
+  for (const [what, saved, pick] of [["a date that has passed", { ...dec, date: "2026-12-20" }, null], ["from before the calendar", before, full.pick], ["a bad date", { ...dec, date: "2026-12-32" }, full.pick], ["a bad value", { ...dec, date: 7 }, full.pick]]) {
+    const c = Q.cleanState(saved, jan5);
+    assert.deepEqual([c.month, c.date, c.pick], [null, null, pick], what);
+    assert.deepEqual(rest(c), rest(full), what + ": every other answer kept");
+    for (const s of LATER) assert.equal(Q.firstOpenStep(c, at(s)), at("dates"), what + ", at " + s);
+    assert.equal(Q.calOpens(c, jan5), "2027-01", what + ": the calendar opens on the season's first coming month");
+  }
+  assert.equal(Q.cleanState({ ...dec, date: "unsure" }, jan5).pace, null, "I don't know my dates yet: nothing would ask again, so the old rule");
+});
+
 test("C-3: one helper says which month, year and season apply: the date picked, else the month chosen, else the season; none when not sure", () => {
   assert.deepEqual(Q.whenOf(full, NOV20), { month: 0, year: 2027, season: "summer", date: "2027-01-14" });
   // the date wins over the answers, which stay as chosen

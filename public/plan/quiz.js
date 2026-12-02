@@ -277,12 +277,13 @@ function cleanState(saved, today) {
   out.end = s.end;
   if (s.season !== "unsure" && !oneOf(SEASONS, s.season)) return out;
   out.season = s.season;
-  // the first day (C-2): kept while it's still to come (it decides when, so a month gone by meanwhile is cleared, not everything
-  // after it), or "unsure". Without one (a quiz from before the calendar, a bad value, one that has passed) the calendar is asked
-  // again, keeping the answers after it; the trip picked goes only with a date that has passed.
+  // the first day (C-2): kept while it's still to come, or "unsure". Without one (a quiz from before the calendar, a bad value, one
+  // that has passed) the calendar is asked again, keeping the answers after it; the trip picked goes only with a date that has passed.
+  // A month gone by is cleared and the rest kept (the date decides, or the calendar is asked), except with "unsure", where nothing
+  // would ask again: then it and everything after it go, as before (fix round 1).
   var m = s.month, picked = pickedDate(s, today), passed = !picked && s.season !== "unsure" && dateOk(s.date);
   if (m && s.season !== "unsure" && monthsOf(s.season, today).some(function (x) { return x.month === m.month && x.year === m.year; })) out.month = { month: m.month, year: m.year };
-  else if (m && !picked) return out;
+  else if (m && s.date === "unsure") return out;
   if (picked || (s.date === "unsure" && s.season !== "unsure")) out.date = s.date;
   if (!oneOf(PACES, s.pace)) return out;
   out.pace = s.pace;
@@ -907,6 +908,8 @@ if (typeof document !== "undefined") (function () {
   var PICK_KEY = { vibe: "vibes" };
 
   function render() {
+    // a date that has passed while the page stayed open is asked again, and the trip picked goes with it: cleanState's rule (fix round 1)
+    if (dateOk(st.date) && !pickedDate(st, new Date())) { st.date = st.pick = null; save(); }
     removeKeys();
     stopHint();
     var step = stepFromHash(location.hash), name = STEPS[step];
@@ -1096,7 +1099,7 @@ if (typeof document !== "undefined") (function () {
     else if (act === "season") { answered("season", v); if (st.season !== v) st.month = st.date = null; st.season = v; st.pick = null; save(); go(v === "unsure" ? S.pace : S.month); }
     else if (act === "month") { answered("month", v || "none"); var p = v ? v.split("-") : null; if (v !== (st.month ? st.month.month + "-" + st.month.year : "")) st.date = null; st.month = p ? { month: +p[0], year: +p[1] } : null; st.pick = null; save(); go(S.dates); }
     else if (act === "day") calPick(v);
-    else if (act === "cal-month") calView(+v);
+    else if (act === "cal-month") calView(+v, b);
     // Continue (the day picked; off until there is one), or I don't know my dates yet. A new date clears the trip picked, as a month does.
     else if (act === "dates") { var dd = v === "unsure" ? v : draft && draft.date; if (dd) { answered("dates", v === "unsure" ? "none" : "picked"); if (st.date !== dd) st.pick = null; st.date = dd; save(); go(S.pace); } }
     else if (act === "pace") { answered("pace", v); st.pace = v; st.pick = null; var far = longDrive(st.start, st.end, st.days); if (far) st.drive = 360; save(); go(far ? S.who : S.drive); }
@@ -1187,10 +1190,13 @@ if (typeof document !== "undefined") (function () {
     draft.view = viewFor(draft.view, d, st.days);
     paintCal(d, true);
   }
-  function calView(n) { // Previous and Next month: never before tomorrow's; no end
+  // Previous and Next month (b): never before tomorrow's; no end. Focus stays on b, also where a tap doesn't focus it (Safari, Firefox
+  // on macOS) and the day that had focus is drawn anew (fix round 1)
+  function calView(n, b) {
     var min = firstPick(new Date()).slice(0, 7), ym = monthAdd(draft.view, n);
     draft.view = ym < min ? min : ym;
     paintCal();
+    if (!root.contains(document.activeElement)) b.focus({ preventScroll: true });
   }
   function calMove(d) { // an arrow key: to that day, or tomorrow at the earliest, bringing its month into view
     var first = firstPick(new Date());

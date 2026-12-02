@@ -591,6 +591,7 @@ button.q-cta:disabled { opacity: 0.6; cursor: default; }
 .q-loading + #u-checkout { min-height: 0; }
 .q-loading::before, .q-cta.q-wait::before { content: ""; flex: none; width: 1.75rem; height: 1.75rem; box-sizing: border-box; border: 3px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: q-spin 0.9s linear infinite; }
 .q-cta.q-wait { gap: 10px; text-align: center; }
+.q-cta.q-wait:disabled { opacity: 1; } /* its words are the page's status while it waits: as readable as when it's on (the review's M2) */
 .q-cta.q-wait::before { width: 1em; height: 1em; border-width: 2.5px; }
 @keyframes q-spin { to { transform: rotate(360deg); } }
 /* The paywall page (quiz.js showU): the same dialog, filling the window, its words in one column. The dialog is the one

@@ -3833,7 +3833,8 @@ test("L-1: when the form can't open, the box goes and the error it always had sh
 });
 
 test("L-1: leaving while the form loads ends its wait with the page (no timer left); opening it again starts afresh", async () => {
-  for (const [how, leave] of Object.entries(ALL)) {
+  // (the review's M1: a close the browser makes with no cancel event at all ends it too)
+  for (const [how, leave] of Object.entries({ ...ALL, "a close with no cancel at all": async (p) => { p.ud.close(); await tick(); } })) {
     const p = await clocked({ holdFrame: true });
     await p.click("unlock");
     await p.wait(20);
@@ -3844,6 +3845,7 @@ test("L-1: leaving while the form loads ends its wait with the page (no timer le
     await p.wait(700);
     assert.equal(p.ud.open, false, how);
     noTimers(p, how + ", while the form loads");
+    assert.ok(p.el("u-loading").removed, how + ": its box has gone");
     await p.click("unlock");
     await p.wait(20);
     assert.deepEqual(payButton(p), PRICE, how + ": the price page as always");

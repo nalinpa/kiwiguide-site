@@ -153,7 +153,7 @@ test("BF-9: while the page closes, taps on the quiz's header and screen wait (qu
   assert.deepEqual(rule.map((r) => r.trim()), ["body.q-calm > .q-head, body.q-calm > .q-main { pointer-events: none; }"], "only the header and the quiz, and only while calm");
   const page = readFileSync(new URL("../public/plan/index.html", import.meta.url), "utf8");
   assert.match(page, /<body class="quiz">\s*<header class="q-head">[^]*<\/header>\s*<main id="q" class="q-main">/, "both are the body's own children (the dialog is added to the body, beside them)");
-  assert.match(page, /\/styles\.css\?v=42"/, "a new version of the stylesheet"); // (Part C bumped it)
+  assert.match(page, /\/styles\.css\?v=43"/, "a new version of the stylesheet"); // (Part C, then its fix of Part L's M2)
 });
 
 test("F-4: an answer card still grows to fill the screen, to 96px at most, from 56px; one let out (quiz.js fitCards) is as tall as its words; in the iPad grid every card is", () => {
@@ -181,7 +181,7 @@ test("F-1, fix round 1: on very short screens (480px or less, in px so larger te
   assert.equal(short.trim().split("}").filter((r) => r.trim()).length, 1, "only that rule");
   assert.doesNotMatch(base(), /\.q-devices\s*\{/, "on other screens it shows");
   const page = readFileSync(new URL("../public/plan/index.html", import.meta.url), "utf8");
-  assert.match(page, /\/styles\.css\?v=42"/, "a new version of the stylesheet"); // (Part C bumped it)
+  assert.match(page, /\/styles\.css\?v=43"/, "a new version of the stylesheet"); // (Part C, then its fix of Part L's M2)
 });
 
 test("G-2 to G-4: Why this trip's boxes, the paywall's trip and How it works: framed, not only coloured; their words wrap and grow with the text", () => {
@@ -229,7 +229,7 @@ test("L-1: the box in the form's place while it loads is in the page's flow, bes
   assert.match(decl(short, ".q-loading"), /flex-direction:\s*row;\s*align-items:\s*flex-start;[^}]*font-size:\s*min\(1\.0625rem, max\(18px, 18px \+ \(100vh - 460px\) \* 0\.05\)\);/);
   assert.match(decl(short, ".q-loading::before"), /width:\s*1\.25em;\s*height:\s*1\.25em;/, "a spinner the size of the words");
   const page = readFileSync(new URL("../public/plan/index.html", import.meta.url), "utf8");
-  assert.match(page, /\/styles\.css\?v=42"/, "a new version of the stylesheet"); // (Part C bumped it)
+  assert.match(page, /\/styles\.css\?v=43"/, "a new version of the stylesheet"); // (Part C, then its fix of Part L's M2)
 });
 
 test("C-4: the calendar: seven columns sharing the width (a 320px screen fits them, at 200% text too), days and month buttons 44px tall at least, the trip's days a band with edges and its ends framed and filled (not only a colour), a focus ring; nothing inline", () => {
@@ -250,5 +250,11 @@ test("C-4: the calendar: seven columns sharing the width (a 320px screen fits th
   assert.match(decl(base(), ".q-cal h2"), /max-width:\s*none;/, "not the site's 22ch heading");
   // the content security policy allows no inline styles: none in the quiz's markup
   assert.doesNotMatch(readFileSync(new URL("../public/plan/quiz.js", import.meta.url), "utf8"), /style="/);
-  assert.match(readFileSync(new URL("../public/plan/index.html", import.meta.url), "utf8"), /\/styles\.css\?v=42"/, "a new version of the stylesheet");
+  assert.match(readFileSync(new URL("../public/plan/index.html", import.meta.url), "utf8"), /\/styles\.css\?v=43"/, "a new version of the stylesheet");
+});
+
+test("L-1 (the review's M2): the pay button's words while it waits read as well as when it's on (white on green at full strength, about 5:1; dimmed to 60% it was about 2.5:1); every other button that's off is still dimmed", () => {
+  assert.match(decl(base(), ".q-cta.q-wait:disabled"), /^[^{]*\{ opacity: 1; $/, "only its opacity");
+  assert.match(decl(base(), "button.q-cta:disabled"), /opacity:\s*0\.6;/);
+  assert.match(readFileSync(new URL("../public/plan/index.html", import.meta.url), "utf8"), /\/styles\.css\?v=43"/, "a new version of the stylesheet");
 });

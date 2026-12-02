@@ -1353,7 +1353,7 @@ if (typeof document !== "undefined") (function () {
     var h = ud.querySelector("h2");
     if (h) { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); }
   }
-  function closeU() { if (ud && ud.open) { waitOff(); ud.close(); calm(); leaving(); } } // (now: its close event is a task, and a tap can come first)
+  function closeU() { waitOff(); if (ud && ud.open) { ud.close(); calm(); leaving(); } } // (now: its close event is a task, and a tap can come first; the wait ends even when the browser closed it already)
   // L-1: from the pay tap until Stripe's form is drawn, something says it's working: the pay button while the checkout is made
   // (payClick), then a box in the form's place while the form loads (mountForm). After 8 seconds its words say it can take a while;
   // nothing else changes (the time limits and errors are the steps' own). One wait at a time: it ends with its step, or when the

@@ -346,14 +346,13 @@ const look = (id) => data.places[id];
 const tripOf = (kind, start, end, ...days) => ({ kind, start, end, missing: [], days: days.map(([town, driveMinutes, overLimit, ...ids]) => ({ town, driveMinutes, overLimit, items: ids.map((siteId) => ({ siteId })) })) });
 const ST = (more) => ({ ...full, start: "christchurch", end: "queenstown", days: 3, pace: "some", drive: 240, into: [], activities: [], food: true, ...more });
 const box = (boxes, label) => (boxes.find((b) => b.label === label) || {}).line;
-const hm = (min) => (min < 60 ? min + " min" : Math.floor(min / 60) + " h" + (min % 60 ? " " + String(min % 60).padStart(2, "0") : ""));
 
 test("G-2: why this trip: pace, driving, interests and food, in that order, each only when it's true of the trip; nothing from who's travelling, their age or how they heard", () => {
   const t = tripOf("built", "christchurch", "queenstown", ["tekapo", 150, false, "bridle-path", "akaroa-harbour-lookout", "a-la-baguette"], ["wanaka", 240, false, "glacier-hot-pools"], ["queenstown", 60, false, "allans-beach"]);
   const st = ST({ into: ["Scenic", "Walks", "Culture"], activities: ["hot-pools"] });
   assert.deepEqual(Q.whyBoxes(t, st, look), [
     { label: "Pace", line: "Some walking" },
-    { label: "Driving", line: "Up to 4 hours a day" },
+    { label: "Driving", line: "Kept moderate where possible" }, // (fix round 1: what the trip aims for)
     { label: "Interests", line: "Scenic, Walks and Hot pools" }, // Culture: nothing in this trip is
     { label: "Food", line: "Food tips included" },
   ]);
@@ -362,24 +361,25 @@ test("G-2: why this trip: pace, driving, interests and food, in that order, each
   for (const p of Q.PACES) assert.equal(box(Q.whyBoxes(t, { ...st, pace: p.id }, look), "Pace"), p.label);
 });
 
-test("G-2: driving: their limit when they were asked and no day goes over it, else the longest day as the drive warnings count it; none with no driving", () => {
-  const st = ST({ drive: 240 });
+// G-2, fix round 1 (owner, 2026-12-02): "the trips attempt to keep driving lower or mid tier depending on their choices": the box
+// says what the trip aims for, by their answer, with no hours and no figure to set against a day's own
+const AIM = { 120: "Kept short where possible", 240: "Kept moderate where possible", 360: "Longer drives are fine" };
+test("G-2: driving: what the trip aims for, by their answer, when they were asked and a day has driving; no hours, no figures", () => {
   const over = tripOf("built", "christchurch", "queenstown", ["tekapo", 330, true, "bridle-path"], ["wanaka", 90, false, "bridle-path"], ["queenstown", 0, false, "bridle-path"]);
-  assert.equal(box(Q.whyBoxes(over, st, look), "Driving"), "Longest day: about 5 h 30");
-  const under = tripOf("built", "christchurch", "queenstown", ["tekapo", 240, false, "bridle-path"], ["queenstown", 120, false]);
-  assert.equal(box(Q.whyBoxes(under, st, look), "Driving"), "Up to 4 hours a day");
-  assert.equal(box(Q.whyBoxes(tripOf("built", "christchurch", "queenstown", ["tekapo", 120, false, "bridle-path"]), { ...st, drive: 120 }, look), "Driving"), "Up to 2 hours a day", "their own limit");
-  // not asked: a long way in few days (quiz.js longDrive); the quiz set Happy to drive
+  const under = tripOf("built", "christchurch", "queenstown", ["tekapo", 60, false, "bridle-path"], ["queenstown", 30, false]);
+  const line = (t, st) => box(Q.whyBoxes(t, st, look), "Driving");
+  for (const t of [over, under, { ...over, kind: "suggested" }]) assert.deepEqual([120, 240, 360].map((drive) => line(t, ST({ drive }))), [AIM[120], AIM[240], AIM[360]], "the same words, a day over their limit or not, built or hand-checked");
+  // not asked (a long way in few days: quiz.js longDrive, the quiz set Happy to drive): no box, however much driving
   const far = ST({ start: "christchurch", end: "picton", days: 2, drive: 360 });
   assert.ok(Q.longDrive(far.start, far.end, far.days));
-  assert.equal(box(Q.whyBoxes(tripOf("built", "christchurch", "picton", ["kaikoura", 150, false, "bridle-path"], ["picton", 150, false]), far, look), "Driving"), "Longest day: about 2 h 30");
-  assert.equal(box(Q.whyBoxes(tripOf("built", "christchurch", "picton", ["kaikoura", 60, false, "bridle-path"], ["picton", 45, false]), far, look), "Driving"), "Longest day: about 1 h");
-  assert.equal(box(Q.whyBoxes(tripOf("built", "christchurch", "picton", ["kaikoura", 30, false, "bridle-path"], ["picton", 0, false]), far, look), "Driving"), "Longest day: about 30 min");
-  assert.equal(box(Q.whyBoxes(tripOf("built", "christchurch", "christchurch", ["christchurch", 30, false, "bridle-path"], ["christchurch", 0, false]), ST({ end: "christchurch", days: 2, drive: 120 }), look), "Driving"), "Up to 2 hours a day");
-  // no driving on any day (a free day has none): no box
+  assert.equal(line(tripOf("built", "christchurch", "picton", ["kaikoura", 150, false, "bridle-path"], ["picton", 150, false]), far), undefined);
+  assert.equal(line(tripOf("built", "christchurch", "picton", ["kaikoura", 330, true, "bridle-path"], ["picton", 60, false]), far), undefined);
+  // asked, and no driving on any day (a free day has none): no box
   const still = tripOf("built", "christchurch", "christchurch", ["christchurch", 0, false, "bridle-path"], ["christchurch", undefined, undefined]);
-  assert.equal(box(Q.whyBoxes(still, ST({ end: "christchurch", days: 2 }), look), "Driving"), undefined);
-  // the drive warnings say the same hours and minutes
+  assert.equal(line(still, ST({ end: "christchurch", days: 2 })), undefined);
+  // no hours or minutes: nothing to compare with a day's own figure
+  for (const x of Object.values(AIM)) assert.doesNotMatch(x, /\d|hour|\bh\b|min/);
+  // the day's warning is as it was
   assert.equal(Q.driveLine(330, 240), "About 5 h 30 of driving. Over your 4 h limit.");
 });
 
@@ -420,13 +420,15 @@ test("G-2: every box is true of the real trips, built and hand-checked, for a mi
     ST({ start: "queenstown", end: "queenstown", days: 3, drive: 120, pace: "easy", food: false, into: ["Adventure"], activities: ["hot-pools"] }),
   ];
   const kinds = new Set(), seen = new Set();
+  let skipped = 0;
   for (const st of answers) for (const t of B.buildTrips(data, packG, Q.answersFor(st))) {
     const why = st.start + ">" + st.end + " " + st.days + " " + t.key, boxes = Q.whyBoxes(t, st, look), places = t.days.flatMap((d) => d.items.map((it) => look(it.siteId)));
     kinds.add(t.kind); boxes.forEach((b) => seen.add(b.label + ": " + b.line.replace(/\d+/g, "N")));
     assert.equal(box(boxes, "Pace"), Q.PACES.find((p) => p.id === st.pace).label, why);
-    const most = Math.max(0, ...t.days.map((d) => d.driveMinutes || 0)), asked = !Q.longDrive(st.start, st.end, st.days), over = t.days.some((d) => d.overLimit);
+    const most = Math.max(0, ...t.days.map((d) => d.driveMinutes || 0)), asked = !Q.longDrive(st.start, st.end, st.days);
     assert.ok(t.days.every((d) => !d.driveMinutes || d.driveMinutes <= st.drive || d.overLimit), why + ": the limit as the builder marks it");
-    assert.equal(box(boxes, "Driving"), !most ? undefined : asked && !over ? "Up to " + st.drive / 60 + " hours a day" : "Longest day: about " + hm(most), why);
+    assert.equal(box(boxes, "Driving"), most && asked ? AIM[st.drive] : undefined, why);
+    if (most && !asked) skipped++;
     const has = [...st.into.filter((c) => places.some((p) => p.category.includes(c))).map((c) => Q.cardsFor(data, 6).find((x) => x.into === c).label), ...st.activities.filter((a) => places.some((p) => p.activities.includes(a))).map((a) => Q.ACTIVITIES.find((x) => x.id === a).label)];
     const interests = box(boxes, "Interests");
     if (!has.length) assert.equal(interests, undefined, why);
@@ -439,7 +441,8 @@ test("G-2: every box is true of the real trips, built and hand-checked, for a mi
     assert.equal(box(boxes, "Food"), st.food && eats ? "Food tips included" : !st.food && !eats ? "No food tips, as you asked" : undefined, why);
   }
   assert.deepEqual([...kinds].sort(), ["built", "suggested"]);
-  for (const x of ["Driving: Up to N hours a day", "Driving: Longest day", "Food: Food tips included", "Food: No food tips, as you asked", "Interests: "]) assert.ok([...seen].some((s) => s.startsWith(x)), x + " in " + [...seen].join(" | "));
+  assert.ok(skipped > 0, "a trip with driving whose question was skipped: no box");
+  for (const x of ["Driving: " + AIM[120], "Driving: " + AIM[240], "Driving: " + AIM[360], "Food: Food tips included", "Food: No food tips, as you asked", "Interests: "]) assert.ok([...seen].some((s) => s.startsWith(x)), x + " in " + [...seen].join(" | "));
   // planned with the pace, both kinds: the same hand-checked trip and the same built trip differ by pace (builder.js personalise)
   for (const key of ["south-island-in-14-days-from-christchurch", "built-christchurch-14-loop"]) {
     const of = (pace) => B.buildTrips(data, packG, Q.answersFor(ST({ start: "christchurch", end: "christchurch", days: 14, drive: 360, pace }))).find((t) => t.key === key).days;

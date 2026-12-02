@@ -3596,6 +3596,33 @@ test("G-2: Why this trip? stands where the long sentence was, for built and hand
   assert.match(p.html(), /<p class="q-error" id="q-err" role="alert"><\/p><p class="q-miss">/);
 });
 
+// G-2, fix round 1 (the review's I1): Queenstown and back in 12 days, Some driving, had "Up to 4 hours a day" beside a day row
+// reading "5 hours driving". The box now says what the trip aims for; the rows and their warnings are as they were.
+test("G-2 (fix round 1): the Driving box says what the trip aims for, beside the day rows as they were; no box when the question was skipped", async () => {
+  const why = (p) => (p.html().match(/<div class="q-why">.*?<\/div>/) || [""])[0];
+  const drive = (p) => (why(p).match(/<li><b>Driving<\/b> <span>([^<]*)<\/span><\/li>/) || [])[1];
+  const qt12 = { ...ANSWERS("queenstown", "queenstown", 12), band: "fortnight" };
+  for (const [answers, key, line] of [
+    [qt12, "built-queenstown-12-loop", "Kept moderate where possible"],
+    [{ ...qt12, drive: 120 }, "built-queenstown-12-loop", "Kept short where possible"],
+    [{ ...qt12, drive: 360 }, "built-queenstown-12-loop", "Longer drives are fine"],
+    [CHRIST_QT(), HAND, "Kept moderate where possible"],
+  ]) {
+    const p = await shown(answers, key);
+    assert.equal(drive(p), line, key + " " + answers.drive);
+    assert.doesNotMatch(why(p).replace(/<[^>]*>/g, " "), /hours? a day|Longest day|\d/, key + ": no hours or figures in the box: " + why(p));
+    assert.match(p.tv.innerHTML, /\d+(\.5)? hours? driving/, key + ": the day rows say their own driving, as before");
+  }
+  // the review's own trip: day 5's row still says 5 hours, now beside the aim rather than a 4-hour promise
+  const p = await shown(qt12, "built-queenstown-12-loop");
+  assert.match(p.tv.innerHTML, /5 hours driving/);
+  // the question skipped (a long way in two days: Happy to drive was set for them): no Driving box
+  const far = { ...ANSWERS("christchurch", "picton", 2), drive: 360 };
+  const q = await shown(far, "built-christchurch-2-oneway");
+  assert.match(why(q), /<b>Pace<\/b>/);
+  assert.equal(drive(q), undefined, "not asked: no box");
+});
+
 test("G-3: their trip on the paywall: its name, start and finish, days and when (the trip page's words), after the title and the Android notice, before the line; not a button", async () => {
   const days = (p) => (p.html().match(/<span class="q-nb">([^<]*)\.<\/span>/) || [])[1]; // the trip page's own words for the days and when
   const month = new Date(summer()[0].year, summer()[0].month).toLocaleString("en", { month: "long" }) + " " + summer()[0].year;

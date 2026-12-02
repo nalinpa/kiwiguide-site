@@ -358,21 +358,23 @@ function measureParams(option, st) {
   return { kind: option.kind, days: option.days.length, start: option.start, end: option.end, pace: st.pace, drive: st.drive };
 }
 
-// Driving time as the page says it: "5 h 30", "5 h", or under an hour "30 min"
-function hm(minutes) {
-  var h = Math.floor(minutes / 60), m = minutes % 60;
-  return h ? h + " h" + (m ? " " + String(m).padStart(2, "0") : "") : m + " min";
-}
 // The line on a drive day over the visitor's limit.
-function driveLine(minutes, limit) { return "About " + hm(minutes) + " of driving. Over your " + limit / 60 + " h limit."; }
+function driveLine(minutes, limit) {
+  var h = Math.floor(minutes / 60), m = minutes % 60;
+  return "About " + h + " h" + (m ? " " + String(m).padStart(2, "0") : "") + " of driving. Over your " + limit / 60 + " h limit.";
+}
+
+// What a trip aims for with the driving answer (owner, 2026-12-02: "the trips attempt to keep driving lower or mid tier depending
+// on their choices"): no hours, so nothing to set against a day's own figure
+var DRIVE_AIM = { 120: "Kept short where possible", 240: "Kept moderate where possible", 360: "Longer drives are fine" };
 
 // "Why this trip?" (G-2, owner 2026-12-02): up to four boxes, { label, line }, each true of the trip t as built (its final days)
 // for the answers st; look(id) is a place. A box that can't be proved is left out. Nothing from who's travelling, their age or
 // how they heard. (It replaces the trip page's long sentence, summaryLine, which the app's copy is still tested with.)
 // - Pace: their answer. Every trip, built or hand-checked, is planned with it (builder.js personalise: Easy takes out a day's
 //   longest walk, Lots of walking adds the long ones, and the pace decides what else goes in and how late).
-// - Driving: their limit, when they were asked and no day goes over it (the days the builder marks overLimit); else the longest
-//   day, from the minutes the page's drive warnings use (driveMinutes). None when no day has any.
+// - Driving: what the trip aims for with their answer (DRIVE_AIM), when they were asked (not when longDrive skipped the question)
+//   and a day has driving (driveMinutes). Fix round 1: no hours, as a day's row and its warning count differently.
 // - Interests: what they said yes to on the cards (kinds of place, activities) that a place in the trip is, in the cards' order,
 //   never one the page says there's nothing for (missing); three, then "and N more".
 // - Food: tips wanted and the trip has a place to eat, or not wanted and it has none.
@@ -380,9 +382,8 @@ function whyBoxes(t, st, look) {
   var places = [], boxes = [{ label: "Pace", line: labelOf(PACES, st.pace) }];
   t.days.forEach(function (d) { d.items.forEach(function (it) { places.push(look(it.siteId)); }); });
   var has = function (key, id) { return places.some(function (p) { return p[key].indexOf(id) >= 0; }); };
-  var most = Math.max.apply(null, [0].concat(t.days.map(function (d) { return d.driveMinutes || 0; })));
-  var kept = !longDrive(st.start, st.end, st.days) && !t.days.some(function (d) { return d.overLimit; });
-  if (most) boxes.push({ label: "Driving", line: kept ? DRIVES.filter(function (d) { return d.id === st.drive; })[0].hint : "Longest day: about " + hm(most) });
+  var drives = t.days.some(function (d) { return d.driveMinutes > 0; });
+  if (drives && !longDrive(st.start, st.end, st.days)) boxes.push({ label: "Driving", line: DRIVE_AIM[st.drive] });
   var picked = [];
   DECK.forEach(function (c) {
     if (c.into && st.into.indexOf(c.into) >= 0 && has("category", c.into)) picked.push(labelOf(INTO, c.into));

@@ -4115,6 +4115,10 @@ test("C-4: the calendar page: its line and heading, the month it opens on, one t
   assert.match(p.html(), /<button type="button" class="q-again q-unsure" data-act="dates" data-val="unsure">I don't know my dates yet<small>Set your dates later in the app\.<\/small><\/button>/);
   assert.equal(calSum(p), "4 days / Christchurch → Queenstown", "no dates yet: the days and the towns");
   assert.ok(grid(p).includes('<thead aria-hidden="true"><tr><th>M</th><th>T</th><th>W</th><th>T</th><th>F</th><th>S</th><th>S</th></tr></thead>'), "Monday first");
+  // nothing picked or moved to, in tomorrow's month: the tab stop is tomorrow, never a day before it that can't be picked
+  for (let i = 0; i < 60; i++) await p.click("cal-month", "-1");
+  assert.deepEqual([months(p), stops(p)], [[first.slice(0, 7)], [first]]);
+  for (let i = 0; i < 60 && months(p)[0] !== ym; i++) await p.click("cal-month", "1");
   const d = ym + "-14", last = Z.plusDays(d, 3);
   await p.click("day", d);
   assert.deepEqual([-1, 0, 1, 2, 3, 4].map((i) => cls(p, Z.plusDays(d, i))), ["q-day", "q-day q-first", "q-day q-in", "q-day q-in", "q-day q-last", "q-day"]);

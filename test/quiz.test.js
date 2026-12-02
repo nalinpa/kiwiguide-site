@@ -906,6 +906,17 @@ test("F-1: onAndroid says yes for Android phones and tablets, and no for iPhone,
   assert.equal(Q.onAndroid({ userAgent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36", userAgentData: { platform: "Android", mobile: false } }), true, "hints: Android");
   assert.equal(Q.onAndroid({ userAgent: no["Chrome, Mac"], userAgentData: { platform: "macOS" } }), false);
   assert.equal(Q.onAndroid({ userAgent: no["Chrome, Windows"], userAgentData: { platform: "Windows" } }), false);
+  // fix round 1 (I-1): Chrome turns "desktop site" on for large Android tablets, and then says Linux, hints and all. A touch screen
+  // on Linux that isn't a Chromebook counts (a Linux touch laptop sees the warning too: accepted); a Linux desktop doesn't
+  const desktopMode = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+  assert.equal(Q.onAndroid({ userAgent: desktopMode, maxTouchPoints: 5, userAgentData: { platform: "Linux", mobile: false } }), true, "an Android tablet in Chrome's desktop mode");
+  assert.equal(Q.onAndroid({ userAgent: desktopMode, maxTouchPoints: 0, userAgentData: { platform: "Linux", mobile: false } }), false, "a Linux desktop, no touch");
+  assert.equal(Q.onAndroid({ userAgent: no["Firefox, Linux"], maxTouchPoints: 0 }), false, "Firefox on a Linux desktop");
+  assert.equal(Q.onAndroid({ userAgent: desktopMode, maxTouchPoints: 1 }), false, "one touch point: a pen or a touchpad, not a tablet");
+  assert.equal(Q.onAndroid({ userAgent: "Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36", maxTouchPoints: 10 }), false, "a Chromebook with a touch screen");
+  assert.equal(Q.onAndroid({ userAgent: no["Safari, an iPad that says it's a Mac"], maxTouchPoints: 5 }), false, "an iPad that says it's a Mac, touch and all");
+  assert.equal(Q.onAndroid({ userAgent: no["Chrome, Windows"], maxTouchPoints: 10 }), false, "a Windows touch laptop");
+  assert.equal(Q.onAndroid({ userAgent: desktopMode, get maxTouchPoints() { throw new Error("hidden"); } }), false, "touch hidden: no, and no error");
   // a browser that says nothing, or hides what it is: no, and no error
   const hidden = [undefined, null, {}, { userAgent: "" }, { userAgent: null }, { userAgent: 42 }, { userAgentData: null }, { userAgentData: {} },
     { get userAgent() { throw new Error("hidden"); } }, { userAgent: no["Chrome, Windows"], get userAgentData() { throw new Error("hidden"); } }, Object.create(null)];

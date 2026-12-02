@@ -381,12 +381,13 @@ function includedFor(offer, n) {
 }
 
 // The app is for iPhone and iPad only (F-1): is this an Android phone or tablet? From what the browser says it is (and Chromium's
-// hints, as an Android browser can say it's Linux), with no request. One that says nothing, or hides what it is, isn't Android.
-// An iPad that says it's a Mac says Macintosh, so it isn't either.
+// hints), with no request. One that says nothing, or hides what it is, isn't Android. An iPad that says it's a Mac says Macintosh,
+// so it isn't either. Chrome's "desktop site", the default on large Android tablets, says Linux, hints and all: a touch screen on
+// Linux that isn't a Chromebook counts too (a Linux touch laptop is told as well, which is only a warning; fix round 1).
 function onAndroid(nav) {
   try {
-    var ua = nav && nav.userAgent, hints = nav && nav.userAgentData;
-    return /Android/i.test(typeof ua === "string" ? ua : "") || (!!hints && hints.platform === "Android");
+    var ua = nav && typeof nav.userAgent === "string" ? nav.userAgent : "", hints = nav && nav.userAgentData;
+    return /Android/i.test(ua) || (!!hints && hints.platform === "Android") || (/Linux/.test(ua) && !/CrOS/.test(ua) && nav.maxTouchPoints > 1);
   } catch (e) { return false; }
 }
 
@@ -1193,7 +1194,7 @@ if (typeof document !== "undefined") (function () {
     return '<div class="q-actions q-stack">' + primary + secondary + "</div>";
   }
   var LATER = '<button type="button" class="q-again" data-u="later">Not now</button>';
-  var ONCE = '<p class="q-once">One payment. No subscription. For iPhone and iPad. <a href="/terms/" target="_blank" rel="noopener">Terms</a></p>'; // under the page's button
+  var ONCE = '<p class="q-once">One payment. No subscription. <span class="q-devices">For iPhone and iPad. </span><a href="/terms/" target="_blank" rel="noopener">Terms</a></p>'; // under the page's button (very short screens leave out For iPhone and iPad: styles.css)
   var TOP = '<div class="q-top"><button type="button" class="q-up" data-u="back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Back to your trip</button></div>';
 
   // fn is one network step (one at a time, with every other button off); a failure ends in uFail, never a stuck dialog.
@@ -1225,7 +1226,7 @@ if (typeof document !== "undefined") (function () {
       if (session && session.uid === u.uid) { acctEnt = r.ent; showOwned(); } // BF-10: what the account has now counts from here on (a Premium that has gone no longer saves)
       var p = pendingNow();
       if (p && grantSeen(p, r.ent)) { delete pendings[session.uid]; p = null; } // its own grant: the account is read as it now is
-      if (r.result !== "pay") return r.offer.kind === "credit" ? showCredit() : runFinish(); // needs no checkout: a remembered payment is none of its business
+      if (r.result !== "pay") return r.offer.kind === "credit" && !u.fresh ? showCredit() : runFinish(); // needs no checkout: a remembered payment is none of its business (afresh: no screen to say so)
       if (p && p.completed) return showPaidWait(u); // money has been taken: no checkout, no form, for any trip
       if (p && p.offer.productId === u.offer.productId) { u.session = p.session; u.pending = p; u.reused = true; } // opened, the same product: its session, not a new one
       // they went back, or to another trip, while it looked: the page only opens over its own trip
@@ -1421,6 +1422,9 @@ if (typeof document !== "undefined") (function () {
     if (err && err.status === 401) { closeU(); unlock = null; return fail(err); } // signed out: sign in again, the paid trip waits on the account
     // the account changed under the checkout (a paid trip, or premium): read it again, never pay twice
     if (err && err.status === 409 && u.stage === "checkout" && !u.paidOnce) { u.session = null; working("Checking…"); return runPrepare(); } // the old price and list go while it looks
+    // a save that can't go on as it was chosen (the trip they chose to replace has changed or gone, or only part of a lost save is
+    // there): straight on, in the same press, to this trip's unlock afresh (F-7; the owner, fix round 1)
+    if (u.stage === "finish" && err && (err.error === "changed" || (err.status === 404 && u.replace))) return afresh();
     u.failed = true;
     var late = u.paidOnce || (u.offer && u.offer.kind === "credit");
     var text = err && err.error === "grant_pending" ? "Your payment went through and will show on your account shortly. Try again to check again."
@@ -1433,21 +1437,21 @@ if (typeof document !== "undefined") (function () {
       if (pay && (on === ud || !ud.contains(on))) pay.focus({ preventScroll: true });
       return;
     }
-    // a save that can't go on as it was chosen (the trip they chose to replace has changed or gone, or only part of a lost save is
-    // there): Try again starts afresh (F-7). Any other: it tries again as it was
-    u.again = u.stage !== "finish" ? runPrepare : err && (err.error === "changed" || (err.status === 404 && u.replace)) ? afresh : runFinish;
+    u.again = u.stage === "finish" ? runFinish : runPrepare;
     var close = u.stage === "finish" ? '<button type="button" class="q-again" data-u="close">Close</button>' : LATER;
     showU('<h2 id="u-h">Unlock This Trip</h2><p class="q-error" id="u-err" role="alert">' + esc(text) + "</p>" + buttons('<button type="button" class="q-cta" data-u="retry">Try again</button>', close));
   }
 
   // F-7: this trip's unlock started afresh, as Unlock after a reload would start it: their trips and the account are read again, and
   // Replace or Keep is asked again if they have a trip. It keeps the trip and the spend id (account.js newUnlock, given that id), so a
-  // paid trip left on the account pays for it and is spent once. What the last one sent is its own: the new one asks about what is there now.
-  // On the page, it says Checking… (the question can then come up over it); a pop-up keeps its own Try again and Close, as a retry does.
+  // paid trip left on the account pays for it, with no no-charge screen to leave by (fresh: runPrepare), and is spent once. What the
+  // last one sent is its own: the new one asks about what is there now. It only reads and asks; a save follows only when there's no
+  // trip to replace, or on Replace. Checking… meanwhile: on the page under "Back to your trip", in a pop-up with Close, so nothing
+  // left behind the question (Back from it goes to the cards) is stuck without a way to close it.
   function afresh() {
     var u = unlock;
-    unlock = Object.assign(newUnlock(u.trip, function () { return u.spendId; }), { uid: u.uid, lost: [] });
-    if (pageOpen()) working("Checking…");
+    unlock = Object.assign(newUnlock(u.trip, function () { return u.spendId; }), { uid: u.uid, lost: [], fresh: true });
+    showU('<h2 id="u-h">Unlock This Trip</h2><p role="status">Checking…</p>' + (pageOpen() ? "" : buttons("", '<button type="button" class="q-again" data-u="close">Close</button>')));
     runPrepare();
   }
 

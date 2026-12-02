@@ -625,6 +625,11 @@ body.q-calm > .q-head, body.q-calm > .q-main { pointer-events: none; }
   .q-pay-bar .q-actions { grid-template-columns: 1fr; }
   .q-pay-bar .q-once { grid-row: auto; }
 }
+/* A very short screen (in px, so larger text doesn't count): the caption leaves out For iPhone and iPad, to keep room for the list.
+   On Android the notice under the title still says it (fix round 1) */
+@media (max-height: 480px) {
+  .q-once .q-devices { display: none; }
+}
 .q-alt, .q-terms { margin: 0; text-align: center; }
 .q-terms { font-size: 0.8125rem; line-height: 1.45; color: var(--muted); margin-top: auto; }
 .q-link { font: inherit; background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; cursor: pointer; }

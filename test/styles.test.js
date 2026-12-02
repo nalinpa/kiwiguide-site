@@ -153,7 +153,7 @@ test("BF-9: while the page closes, taps on the quiz's header and screen wait (qu
   assert.deepEqual(rule.map((r) => r.trim()), ["body.q-calm > .q-head, body.q-calm > .q-main { pointer-events: none; }"], "only the header and the quiz, and only while calm");
   const page = readFileSync(new URL("../public/plan/index.html", import.meta.url), "utf8");
   assert.match(page, /<body class="quiz">\s*<header class="q-head">[^]*<\/header>\s*<main id="q" class="q-main">/, "both are the body's own children (the dialog is added to the body, beside them)");
-  assert.match(page, /\/styles\.css\?v=37"/, "a new version of the stylesheet");
+  assert.match(page, /\/styles\.css\?v=38"/, "a new version of the stylesheet");
 });
 
 test("F-4: an answer card still grows to fill the screen, to 96px at most, from 56px; one let out (quiz.js fitCards) is as tall as its words; in the iPad grid every card is", () => {
@@ -173,4 +173,13 @@ test("F-1: the done page's first step: the number is the step's own, so the noti
   assert.match(decl(base(), ".q-steps li > span"), /flex-direction:\s*column;/, "the step's words");
   assert.doesNotMatch(css, /\.q-steps (b|span) \{/, "nothing inside a step is taken for its number or its column");
   assert.match(decl(base(), ".q-steps small"), /color:\s*var\(--muted\);/);
+});
+
+test("F-1, fix round 1: on very short screens (480px or less, in px so larger text doesn't change it) the caption leaves out For iPhone and iPad, and nothing else", () => {
+  const short = inside("(max-height: 480px)");
+  assert.match(decl(short, ".q-once .q-devices"), /display:\s*none;/);
+  assert.equal(short.trim().split("}").filter((r) => r.trim()).length, 1, "only that rule");
+  assert.doesNotMatch(base(), /\.q-devices\s*\{/, "on other screens it shows");
+  const page = readFileSync(new URL("../public/plan/index.html", import.meta.url), "utf8");
+  assert.match(page, /\/styles\.css\?v=38"/, "a new version of the stylesheet");
 });

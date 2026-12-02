@@ -357,7 +357,9 @@ test("G-2: why this trip: pace, driving, interests and food, in that order, each
     { label: "Food", line: "Food tips included" },
   ]);
   // the same for a hand-checked trip, and whatever they said about who, their age and how they heard
-  assert.deepEqual(Q.whyBoxes({ ...t, kind: "suggested" }, { ...st, who: "family", age: "60+", heard: "friend" }, look), Q.whyBoxes(t, st, look));
+  assert.deepEqual(Q.whyBoxes(t, { ...st, who: "family", age: "60+", heard: "friend" }, look), Q.whyBoxes(t, st, look));
+  // a hand-checked trip: the same, but for Driving (built trips only: fix round 1)
+  assert.deepEqual(Q.whyBoxes({ ...t, kind: "suggested" }, st, look), Q.whyBoxes(t, st, look).filter((b) => b.label !== "Driving"));
   for (const p of Q.PACES) assert.equal(box(Q.whyBoxes(t, { ...st, pace: p.id }, look), "Pace"), p.label);
 });
 
@@ -368,7 +370,9 @@ test("G-2: driving: what the trip aims for, by their answer, when they were aske
   const over = tripOf("built", "christchurch", "queenstown", ["tekapo", 330, true, "bridle-path"], ["wanaka", 90, false, "bridle-path"], ["queenstown", 0, false, "bridle-path"]);
   const under = tripOf("built", "christchurch", "queenstown", ["tekapo", 60, false, "bridle-path"], ["queenstown", 30, false]);
   const line = (t, st) => box(Q.whyBoxes(t, st, look), "Driving");
-  for (const t of [over, under, { ...over, kind: "suggested" }]) assert.deepEqual([120, 240, 360].map((drive) => line(t, ST({ drive }))), [AIM[120], AIM[240], AIM[360]], "the same words, a day over their limit or not, built or hand-checked");
+  for (const t of [over, under]) assert.deepEqual([120, 240, 360].map((drive) => line(t, ST({ drive }))), [AIM[120], AIM[240], AIM[360]], "the same words, a day over their limit or not");
+  // a hand-checked trip isn't planned with the driving answer (its route is the owner's): no Driving box, whatever the answer
+  for (const t of [over, under]) assert.deepEqual([120, 240, 360].map((drive) => line({ ...t, kind: "suggested" }, ST({ drive }))), [undefined, undefined, undefined], "hand-checked: no box");
   // not asked (a long way in few days: quiz.js longDrive, the quiz set Happy to drive): no box, however much driving
   const far = ST({ start: "christchurch", end: "picton", days: 2, drive: 360 });
   assert.ok(Q.longDrive(far.start, far.end, far.days));
@@ -427,7 +431,7 @@ test("G-2: every box is true of the real trips, built and hand-checked, for a mi
     assert.equal(box(boxes, "Pace"), Q.PACES.find((p) => p.id === st.pace).label, why);
     const most = Math.max(0, ...t.days.map((d) => d.driveMinutes || 0)), asked = !Q.longDrive(st.start, st.end, st.days);
     assert.ok(t.days.every((d) => !d.driveMinutes || d.driveMinutes <= st.drive || d.overLimit), why + ": the limit as the builder marks it");
-    assert.equal(box(boxes, "Driving"), most && asked ? AIM[st.drive] : undefined, why);
+    assert.equal(box(boxes, "Driving"), most && asked && t.kind === "built" ? AIM[st.drive] : undefined, why);
     if (most && !asked) skipped++;
     const has = [...st.into.filter((c) => places.some((p) => p.category.includes(c))).map((c) => Q.cardsFor(data, 6).find((x) => x.into === c).label), ...st.activities.filter((a) => places.some((p) => p.activities.includes(a))).map((a) => Q.ACTIVITIES.find((x) => x.id === a).label)];
     const interests = box(boxes, "Interests");

@@ -3584,7 +3584,7 @@ test("G-2: Why this trip? stands where the long sentence was, for built and hand
   for (const key of [BUILT4, HAND]) {
     const p = await shown(answers, key), t = built(answers, key);
     const boxes = whyBoxes(t, answers, (id) => data.places[id]);
-    assert.deepEqual(boxes.map((b) => b.label), ["Pace", "Driving", "Interests", "Food"], key);
+    assert.deepEqual(boxes.map((b) => b.label), key === HAND ? ["Pace", "Interests", "Food"] : ["Pace", "Driving", "Interests", "Food"], key); // (Driving: built trips only)
     const section = '<div class="q-why"><h2>Why this trip?</h2><ul role="list">' + boxes.map((b) => "<li><b>" + b.label + "</b> <span>" + text(b.line) + "</span></li>").join("") + "</ul></div>";
     assert.ok(p.html().includes('<p class="q-error" id="q-err" role="alert"></p>' + section + '<p class="q-miss">Nothing for wine on this route.</p><div id="tv"'), key + ": " + p.html().slice(p.html().indexOf("q-err"), p.html().indexOf('id="tv"')));
     assert.doesNotMatch(p.html(), /Built for you:|Hand-checked trip:|q-match/, key + ": the long sentence has gone");
@@ -3606,7 +3606,10 @@ test("G-2 (fix round 1): the Driving box says what the trip aims for, beside the
     [qt12, "built-queenstown-12-loop", "Kept moderate where possible"],
     [{ ...qt12, drive: 120 }, "built-queenstown-12-loop", "Kept short where possible"],
     [{ ...qt12, drive: 360 }, "built-queenstown-12-loop", "Longer drives are fine"],
-    [CHRIST_QT(), HAND, "Kept moderate where possible"],
+    // hand-checked: not planned with the driving answer, so no Driving box, whatever the answer
+    [CHRIST_QT(), HAND, undefined],
+    [{ ...CHRIST_QT(), drive: 120 }, HAND, undefined],
+    [{ ...CHRIST_QT(), drive: 360 }, HAND, undefined],
   ]) {
     const p = await shown(answers, key);
     assert.equal(drive(p), line, key + " " + answers.drive);

@@ -374,7 +374,8 @@ var DRIVE_AIM = { 120: "Kept short where possible", 240: "Kept moderate where po
 // - Pace: their answer. Every trip, built or hand-checked, is planned with it (builder.js personalise: Easy takes out a day's
 //   longest walk, Lots of walking adds the long ones, and the pace decides what else goes in and how late).
 // - Driving: what the trip aims for with their answer (DRIVE_AIM), when they were asked (not when longDrive skipped the question)
-//   and a day has driving (driveMinutes). Fix round 1: no hours, as a day's row and its warning count differently.
+//   and a day has driving (driveMinutes). Fix round 1: no hours, as a day's row and its warning count differently; built trips
+//   only, as a hand-checked trip's route is the owner's and isn't planned with the answer.
 // - Interests: what they said yes to on the cards (kinds of place, activities) that a place in the trip is, in the cards' order,
 //   never one the page says there's nothing for (missing); three, then "and N more".
 // - Food: tips wanted and the trip has a place to eat, or not wanted and it has none.
@@ -383,7 +384,7 @@ function whyBoxes(t, st, look) {
   t.days.forEach(function (d) { d.items.forEach(function (it) { places.push(look(it.siteId)); }); });
   var has = function (key, id) { return places.some(function (p) { return p[key].indexOf(id) >= 0; }); };
   var drives = t.days.some(function (d) { return d.driveMinutes > 0; });
-  if (drives && !longDrive(st.start, st.end, st.days)) boxes.push({ label: "Driving", line: DRIVE_AIM[st.drive] });
+  if (t.kind === "built" && drives && !longDrive(st.start, st.end, st.days)) boxes.push({ label: "Driving", line: DRIVE_AIM[st.drive] });
   var picked = [];
   DECK.forEach(function (c) {
     if (c.into && st.into.indexOf(c.into) >= 0 && has("category", c.into)) picked.push(labelOf(INTO, c.into));

@@ -10,9 +10,9 @@ const pub = (f) => readFileSync(new URL("../public/plan/" + f, import.meta.url),
 const data = JSON.parse(pub("builder-data.json"));
 const pack = req("../public/plan/pack.js");
 const { STEPS, monthsOf, startDateFor, includedFor } = req("../public/plan/quiz.js");
-// the placeholder key keeps the pay button off (tested in quiz.test.js); here a test key, so the form can open
-const CODE = ["account.js", "pay.js", "builder.js", "tripview.js", "quiz.js"].map(pub).join("\n").replace('var STRIPE_KEY = "pk_test_REPLACE_BEFORE_PREVIEW";', 'var STRIPE_KEY = "pk_test_HARNESS";');
-assert.ok(CODE.includes("pk_test_HARNESS"));
+// this stand-in browser has no host name, so pay.js gives it what every host but kiwiguide.app gets: the staging service and
+// Stripe's test key, so the form can open (the live site's placeholder key keeps the pay button off: quiz.test.js, pay.test.js)
+const CODE = ["account.js", "pay.js", "builder.js", "tripview.js", "quiz.js"].map(pub).join("\n");
 
 // an answer, whole. raw: text that needn't be JSON
 const raw = (status, text) => ({ ok: status < 400, status, text: async () => text, json: async () => JSON.parse(text), clone() { return this; } });
@@ -32,7 +32,7 @@ function boot(answers, w0 = {}) {
     if (url === "/plan/builder-data.json") return res(200, w.data || data);
     if (url.includes("identitytoolkit")) return res(200, { idToken: w.login.idToken, email: "a@b.nz", localId: w.login.localId });
     if (url.includes("firestore")) return res(200, {});
-    const path = url.replace("https://commerce.blacksands.app/v1/apps/southislandguide", "COMMERCE").replace("https://api.blacksands.app/v1/southislandguide/itineraries", "TRIPS");
+    const path = url.replace("https://commerce-staging.blacksands.app/v1/apps/southislandguide", "COMMERCE").replace("https://api.blacksands.app/v1/southislandguide/itineraries", "TRIPS");
     w.calls.push(m + " " + path);
     const tok = String((opts.headers || {}).Authorization || "").replace("Bearer ", "");
     // a call the test answers when it likes: release() answers the last one and holds no more; held has each one, oldest first

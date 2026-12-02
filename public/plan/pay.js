@@ -1,11 +1,22 @@
-// Paying for a trip: the calls to the payment service (commerce.blacksands.app) and the app's rules for what a trip needs.
+// Paying for a trip: the calls to the payment service (commerce.blacksands.app, or its staging copy off the live site) and
+// the app's rules for what a trip needs.
 // Small functions that take fetchFn and the visitor's id token, so they test without a browser (test/pay.test.js); the
 // flow that ties them together is account.js (unlockPrepare, unlockCheckout, unlockFinish), the screens are quiz.js.
 // Prices are never written here: the page shows what /offers says will be charged.
 
-var COMMERCE = "https://commerce.blacksands.app/v1/apps/southislandguide";
-// The publishable key only (it is meant to be public). Test mode until Task 17; the placeholder keeps the pay button off.
-var STRIPE_KEY = "pk_test_REPLACE_BEFORE_PREVIEW";
+// The payment service and the Stripe key for a host name (location.hostname: never a port). Production and the live key on
+// exactly kiwiguide.app and www.kiwiguide.app; every other host (a preview, localhost, a look-alike, other letter case, a
+// trailing dot, a port) gets staging and Stripe's test key. Publishable keys only (they are meant to be public). The live
+// key replaces the placeholder on switch-on day; until then the placeholder keeps the pay button off there (quiz.js payClick).
+function payTarget(host) {
+  return host === "kiwiguide.app" || host === "www.kiwiguide.app"
+    ? { commerce: "https://commerce.blacksands.app/v1/apps/southislandguide", key: "pk_test_REPLACE_BEFORE_PREVIEW" }
+    : { commerce: "https://commerce-staging.blacksands.app/v1/apps/southislandguide", key: "pk_test_51UFQzuKL24Ka53qRKEZ0uiS1Aqt8pYfism0Fxv9E5BRAVMJAxgXFpVSsKYQKhrC6xYsrnFJVxlegz1EO6tLMv7dj00JwOUhA2W" };
+}
+// chosen once, when the page loads (no page in node: staging)
+var PAY_TARGET = payTarget(typeof location === "undefined" ? "" : location.hostname);
+var COMMERCE = PAY_TARGET.commerce;
+var STRIPE_KEY = PAY_TARGET.key;
 
 function payCount(n) { return typeof n === "number" && n >= 0 && n % 1 === 0; }
 function payBad() { return { status: 0, error: "bad_answer" }; }
@@ -89,4 +100,4 @@ function priceLabel(cents, currency) {
   return new Intl.NumberFormat("en-NZ", { style: "currency", currency: currency }).format(cents / 100);
 }
 
-if (typeof module !== "undefined") module.exports = { COMMERCE: COMMERCE, STRIPE_KEY: STRIPE_KEY, tripOffer: tripOffer, getOffers: getOffers, getEntitlements: getEntitlements, createCheckout: createCheckout, waitForGrant: waitForGrant, spendTrip: spendTrip, priceLabel: priceLabel };
+if (typeof module !== "undefined") module.exports = { payTarget: payTarget, COMMERCE: COMMERCE, STRIPE_KEY: STRIPE_KEY, tripOffer: tripOffer, getOffers: getOffers, getEntitlements: getEntitlements, createCheckout: createCheckout, waitForGrant: waitForGrant, spendTrip: spendTrip, priceLabel: priceLabel };

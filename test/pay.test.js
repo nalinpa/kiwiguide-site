@@ -49,7 +49,7 @@ test("tripOffer: an account state it doesn't understand is never free, owned or 
 });
 
 test("the commerce base is the one service, and every call carries the visitor's token", async () => {
-  assert.equal(P.COMMERCE, "https://commerce.blacksands.app/v1/apps/southislandguide");
+  assert.equal(P.COMMERCE, "https://commerce-staging.blacksands.app/v1/apps/southislandguide"); // no page host here: staging (Part T)
   const f = fake((u) => res(200, { ok: true, data: u.endsWith("/offers") ? { premium: offer(2500), trip: offer(1500), paidTrips: 0 } : { entitlements: [], paidTrips: 0 } }));
   await P.getOffers(f, "TOK");
   await P.getEntitlements(f, "TOK");
@@ -161,4 +161,55 @@ test("pay.js is on the plan page before the quiz, and Stripe.js is not (it loads
   const html = read("plan/index.html");
   assert.ok(html.indexOf("/plan/pay.js") > html.indexOf("/plan/account.js") && html.indexOf("/plan/pay.js") < html.indexOf("/plan/quiz.js"));
   assert.ok(!/stripe/i.test(html));
+});
+
+// Part T: the service and the Stripe key come from the page's own host name. Production and the live key on kiwiguide.app
+// and www.kiwiguide.app only; staging and the test key everywhere else, so the test site pays through the test server.
+const PROD = "https://commerce.blacksands.app/v1/apps/southislandguide";
+const STAGING = "https://commerce-staging.blacksands.app/v1/apps/southislandguide";
+const TEST_KEY = "pk_test_51UFQzuKL24Ka53qRKEZ0uiS1Aqt8pYfism0Fxv9E5BRAVMJAxgXFpVSsKYQKhrC6xYsrnFJVxlegz1EO6tLMv7dj00JwOUhA2W";
+// the live key's placeholder, as quiz.js's payClick checks it ("Payments aren't set up yet.", no checkout; quiz.test.js)
+const PLACEHOLDER = /STRIPE_KEY === "([^"]+)"/.exec(read("plan/quiz.js"))[1];
+const LIVE = { commerce: PROD, key: PLACEHOLDER }, TEST = { commerce: STAGING, key: TEST_KEY };
+
+test("payTarget: production and the live key on exactly kiwiguide.app and www.kiwiguide.app; every other host gets staging and the test key", () => {
+  assert.equal(PLACEHOLDER, "pk_test_REPLACE_BEFORE_PREVIEW", "the live site keeps today's placeholder");
+  for (const h of ["kiwiguide.app", "www.kiwiguide.app"]) assert.deepEqual(P.payTarget(h), LIVE, h);
+  const others = ["paid-kiwiguide.blacksands.workers.dev", "1a2b3c4d-paid-kiwiguide.blacksands.workers.dev", "localhost", "127.0.0.1", "kiwiguide.blacksands.app",
+    "kiwiguide.app.example.com", "www.kiwiguide.app.example.com", "xkiwiguide.app", "evil-kiwiguide.app", "app.kiwiguide.app", "kiwiguide.app.", "www.kiwiguide.app.",
+    "KIWIGUIDE.APP", "Kiwiguide.app", "WWW.KIWIGUIDE.APP", " kiwiguide.app", "kiwiguide.app ", "kiwiguide.app/", "https://kiwiguide.app", "kiwiguide",
+    // a host with a port isn't one of the two (location.hostname never has one)
+    "kiwiguide.app:443", "www.kiwiguide.app:443", "localhost:8787",
+    "", undefined, null, ["kiwiguide.app"], { toString: () => "kiwiguide.app" }];
+  for (const h of others) assert.deepEqual(P.payTarget(h), TEST, JSON.stringify(h) || String(h));
+});
+
+// pay.js as the page runs it: a script, with the page's location
+function payOn(location) {
+  const module = {};
+  new Function("location", "module", read("plan/pay.js"))(location, module);
+  return module.exports;
+}
+
+test("pay.js reads the host name once, when it loads: the live site keeps the placeholder and production, a preview calls staging with the test key", async () => {
+  for (const [host, want] of [["kiwiguide.app", LIVE], ["www.kiwiguide.app", LIVE], ["paid-kiwiguide.blacksands.workers.dev", TEST], ["localhost", TEST], ["xkiwiguide.app", TEST]]) {
+    let reads = 0;
+    const M = payOn({ get hostname() { reads++; return host; } });
+    assert.deepEqual({ commerce: M.COMMERCE, key: M.STRIPE_KEY }, want, host);
+    const f = fake((u) => res(200, { ok: true, data: u.endsWith("/offers") ? { premium: offer(2500), trip: offer(1500), paidTrips: 0 } : u.endsWith("/checkout") ? { clientSecret: "cs", sessionId: "s" } : u.endsWith("/spend") ? { spent: true } : { entitlements: [], paidTrips: 0 } }));
+    await M.getOffers(f, "TOK");
+    await M.createCheckout(f, "TOK", "trip");
+    await M.waitForGrant(f, "TOK", { paidTrips: 0, premium: false }, { tries: 1, ms: 0 });
+    await M.spendTrip(f, "TOK", "sp1");
+    assert.deepEqual(f.calls.map((c) => c.url), [want.commerce + "/offers", want.commerce + "/checkout", want.commerce + "/entitlements?fresh=1", want.commerce + "/trips/spend"], host);
+    assert.equal(reads, 1, host + ": the host name is read once, when the script loads");
+  }
+});
+
+test("the plan page may also call the staging service (connect-src), and only there", () => {
+  const h = read("_headers");
+  const plan = /\n\/plan\/\*\r?\n {2}! Content-Security-Policy\r?\n {2}Content-Security-Policy: ([^\r\n]*)/.exec(h)[1];
+  const connect = plan.split("; ").find((d) => d.startsWith("connect-src ")).split(" ");
+  for (const s of ["https://commerce-staging.blacksands.app", "https://commerce.blacksands.app"]) assert.ok(connect.includes(s), s);
+  assert.equal(h.split("commerce-staging").length - 1, 1, "staging is named once in _headers");
 });

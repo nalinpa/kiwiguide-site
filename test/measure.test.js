@@ -59,8 +59,9 @@ test("config has no debug flag on kiwiguide.app, debug_mode elsewhere", () => {
   assert.deepEqual(calls(test).filter((x) => x[1] === "page_view"), [["event", "page_view", { page_location: "https://test.example.workers.dev/plan/?x=1", debug_mode: true }]]);
   assert.equal(calls(live).filter((x) => x[1] === "page_view").length, 0);
   assert.equal(calls(live).find((x) => x[0] === "config")[2].send_page_view, undefined);
-  ["www.kiwiguide.app", "kiwiguide.blacksands.app"].forEach((h) => { const w = fakeWin(h); measureInit(GA_ID, w); assert.equal(calls(w).find((x) => x[0] === "config")[2].debug_mode, undefined); });
-  const loc = fakeWin("localhost"); measureInit(GA_ID, loc); assert.equal(calls(loc).find((x) => x[0] === "config")[2].debug_mode, true);
+  ["www.kiwiguide.app"].forEach((h) => { const w = fakeWin(h); measureInit(GA_ID, w); assert.equal(calls(w).find((x) => x[0] === "config")[2].debug_mode, undefined); });
+  // the first home only redirects now (src/worker.js), so a page there is a test copy
+  ["localhost", "kiwiguide.blacksands.app"].forEach((h) => { const w = fakeWin(h); measureInit(GA_ID, w); assert.equal(calls(w).find((x) => x[0] === "config")[2].debug_mode, true, h); });
 });
 test("page_location never has a hash, so a Google return token never reaches analytics", () => {
   const w = fakeWin("kiwiguide.app"); measureInit(GA_ID, w);

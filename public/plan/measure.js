@@ -3,7 +3,7 @@
 
 var GA_ID = "G-BVVBTV575Q";
 var GA_PLACEHOLDER = "G-XXXXXXXXXX";
-var GA_HOSTS = ["kiwiguide.app", "www.kiwiguide.app", "kiwiguide.blacksands.app"]; // live; any other host is a test copy
+var GA_HOSTS = ["kiwiguide.app", "www.kiwiguide.app"]; // live; any other host is a test copy (kiwiguide.blacksands.app only redirects)
 // EU 27, Iceland, Liechtenstein, Norway, UK, Switzerland: analytics and ad storage start denied here.
 var CONSENT_DENIED_REGIONS = ["AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IE", "IT", "LV", "LT", "LU", "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE", "IS", "LI", "NO", "GB", "CH"];
 

@@ -10,8 +10,9 @@ const pub = (f) => readFileSync(new URL("../public/plan/" + f, import.meta.url),
 const data = JSON.parse(pub("builder-data.json"));
 const pack = req("../public/plan/pack.js");
 const { STEPS, monthsOf, startDateFor, includedFor } = req("../public/plan/quiz.js");
-// this stand-in browser has no host name, so pay.js gives it what every host but kiwiguide.app gets: the staging service and
-// Stripe's test key, so the form can open (the live site's placeholder key keeps the pay button off: quiz.test.js, pay.test.js)
+// this stand-in browser is at the preview host (its location, in boot), so pay.js gives it what every host but kiwiguide.app gets:
+// the staging service and Stripe's test key, so the form can open (the live site's placeholder key keeps the pay button off:
+// quiz.test.js, pay.test.js)
 const CODE = ["account.js", "pay.js", "builder.js", "tripview.js", "quiz.js"].map(pub).join("\n");
 
 // an answer, whole. raw: text that needn't be JSON
@@ -168,7 +169,7 @@ function boot(answers, w0 = {}) {
     get hash() { return hist.list[hist.i].hash; },
     set hash(v) { const was = this.hash; if (v === was) return; push({ hash: v, state: null }); Promise.resolve().then(() => told(was)); },
     replace(v) { const was = this.hash; hist.list[hist.i] = { hash: v, state: null }; Promise.resolve().then(() => told(was)); },
-    assign() {}, pathname: "/plan/", search: "", origin: "https://kiwiguide.app",
+    assign() {}, pathname: "/plan/", search: "", hostname: "paid-kiwiguide.blacksands.workers.dev", origin: "https://paid-kiwiguide.blacksands.workers.dev",
   };
   const store = { "kg-quiz": JSON.stringify(answers), ...w.store };
   const sessionStorage = { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } };
@@ -3515,4 +3516,17 @@ test("F-7: the question asked over a pop-up (an owned trip's): Checking… with 
   assert.ok(savedNow(p), p.udHtml().slice(-200));
   assert.deepEqual([p.w.trips.length, asks(p, "POST TRIPS"), p.w.spends], [1, 1, []]);
   ends(p, "owned, Back, Close, then Unlock", { spends: 0, payments: 0 });
+});
+
+// M1 (Part T): the stand-in browser says which host it plays, the preview, so its payments go to staging with Stripe's test key
+// (pay.js's payTarget). At kiwiguide.app the placeholder key would keep the form shut.
+test("the stand-in browser is at the preview host: checkout goes to staging, and the form gets Stripe's test key", async () => {
+  const p = boot(CHRIST_QT());
+  assert.equal(p.location.hostname, "paid-kiwiguide.blacksands.workers.dev");
+  await p.signIn();
+  await p.pick(BUILT4);
+  await p.click("unlock");
+  await p.dlg("pay");
+  assert.ok(p.w.calls.includes("POST COMMERCE/checkout"), "the stand-in server only answers the staging address");
+  assert.deepEqual(p.forms.map((f) => f.key), ["pk_test_51UFQzuKL24Ka53qRKEZ0uiS1Aqt8pYfism0Fxv9E5BRAVMJAxgXFpVSsKYQKhrC6xYsrnFJVxlegz1EO6tLMv7dj00JwOUhA2W"]);
 });

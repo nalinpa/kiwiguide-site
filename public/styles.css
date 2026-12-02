@@ -582,6 +582,16 @@ button.q-cta:disabled { opacity: 0.6; cursor: default; }
 .q-dialog .q-actions { margin-top: 12px; }
 .q-pay { width: min(94vw, 460px); max-height: 92dvh; overflow-y: auto; }
 #u-checkout { min-height: 120px; }
+/* L-1 (quiz.js mountForm): the payment form's place while it loads, about as tall as the form so nothing jumps when it comes. It sits
+   beside the form's own box (Stripe mounts into an empty one), in the page's flow: never over the form, and the form is never
+   hidden. Its words at the top, where a short screen still shows them. The pay button while the checkout is made (payClick): a
+   spinner before its words. With reduced motion, the words alone. */
+.q-loading { display: flex; flex-direction: column; align-items: center; gap: 12px; min-height: 600px; padding: 40px 16px; box-sizing: border-box; border: 1px solid var(--line); border-radius: 12px; background: var(--bar); color: var(--muted); font-weight: 600; line-height: 1.4; text-align: center; }
+.q-loading + #u-checkout { min-height: 0; }
+.q-loading::before, .q-cta.q-wait::before { content: ""; flex: none; width: 1.75rem; height: 1.75rem; box-sizing: border-box; border: 3px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: q-spin 0.9s linear infinite; }
+.q-cta.q-wait { gap: 10px; text-align: center; }
+.q-cta.q-wait::before { width: 1em; height: 1em; border-width: 2.5px; }
+@keyframes q-spin { to { transform: rotate(360deg); } }
 /* The paywall page (quiz.js showU): the same dialog, filling the window, its words in one column. The dialog is the one
    scroller, so the keys scroll it from any button: "Back to your trip" sticks to its top and the bar to its bottom. */
 .q-page { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; border-radius: 0; background: var(--paper); box-shadow: none; overscroll-behavior: contain; }
@@ -631,6 +641,9 @@ body.q-calm > .q-head, body.q-calm > .q-main { pointer-events: none; }
   .q-pay-bar .q-cta { min-height: 44px; font-size: min(1.125rem, max(20px, 20px + (100vh - 460px) * 0.08)); line-height: 1.2; }
   .q-pay-bar .q-again { padding-inline: 12px; font-size: min(1rem, max(18px, 18px + (100vh - 460px) * 0.07)); }
   .q-pay-bar .q-once { grid-row: 2; grid-column: 1 / -1; font-size: min(0.8125rem, max(16px, 16px + (100vh - 460px) * 0.05)); }
+  /* L-1: the form's place while it loads keeps its words in view: the spinner beside them, and the bar's cap on their size */
+  .q-loading { flex-direction: row; align-items: flex-start; justify-content: center; padding: 12px; font-size: min(1.0625rem, max(18px, 18px + (100vh - 460px) * 0.05)); }
+  .q-loading::before { width: 1.25em; height: 1.25em; }
 }
 /* Larger text on a phone held upright: its words need the width, and there is the height to stack the buttons */
 @media (max-height: 30rem) and (max-width: 20rem) and (min-height: 500px) {
@@ -655,7 +668,7 @@ body.q-calm > .q-head, body.q-calm > .q-main { pointer-events: none; }
 .q-steps small { margin-top: -6px; font-size: 0.9375rem; font-weight: 400; color: var(--muted); }
 .q-steps .q-warn { margin: 0; }
 .q-again { min-height: 56px; padding: 0 18px; border: 2px solid var(--line); border-radius: 16px; background: none; color: var(--accent); font: inherit; font-weight: 600; cursor: pointer; }
-@media (prefers-reduced-motion: reduce) { .q-bar div { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .q-bar div { transition: none; } .q-loading::before, .q-cta.q-wait::before { display: none; } }
 /* Apple's own button: black, white in dark mode (Apple's sign-in button rules, not the site's palette) */
 .q-apple { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; min-height: 56px; margin-bottom: 12px; border-radius: 16px; background: #000; color: #fff; border: 1px solid #000; font: inherit; font-size: 1.0625rem; font-weight: 600; cursor: pointer; }
 .q-apple:hover { background: #1f1f1f; }

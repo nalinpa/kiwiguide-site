@@ -96,7 +96,7 @@ function boot(answers, w0 = {}) {
 
   const els = {};
   const listeners = (o) => (o.l = {});
-  const mk = (id) => { const o = { id, innerHTML: "", textContent: "", value: "", className: "", style: {}, hidden: false, disabled: false, open: false, parentNode: { hidden: false, setAttribute() {} }, classList: { toggle() {} }, setAttribute() {}, removeAttribute() {}, getAttribute() { return null; }, focus() {}, remove() {}, appendChild() {}, insertAdjacentHTML() {}, querySelector() { return null; }, querySelectorAll() { return []; }, closest() { return null; }, getBoundingClientRect: () => ({ top: 0 }), scrollIntoView() {}, scrollTop: 0, scrollLeft: 0 };
+  const mk = (id) => { const o = { id, innerHTML: "", textContent: "", value: "", className: "", style: {}, hidden: false, disabled: false, open: false, parentNode: { hidden: false, setAttribute() {} }, classList: { toggle() {} }, setAttribute() {}, removeAttribute() {}, getAttribute() { return null; }, focus() {}, remove() { o.removed = true; }, appendChild() {}, insertAdjacentHTML() {}, querySelector() { return null; }, querySelectorAll() { return []; }, closest() { return null; }, getBoundingClientRect: () => ({ top: 0 }), scrollIntoView() {}, scrollTop: 0, scrollLeft: 0 };
     listeners(o);
     o.addEventListener = (t, f) => { (o.l[t] = o.l[t] || []).push(f); };
     o.fire = (t, e) => (o.l[t] || []).forEach((f) => f(e));
@@ -128,8 +128,12 @@ function boot(answers, w0 = {}) {
   tvEl.getBoundingClientRect = () => { const m = root.innerHTML.match(line); return { top: 100 + (m ? (/Premium/.test(m[1]) ? 84 : 60) : 0) + (/data-act="unlock">Save and/.test(root.innerHTML) ? 20 : 0) - root.scrollTop }; };
   const focusable = (d) => {
     let html = "", kids = {};
-    const kid = (n) => kids[n] || (kids[n] = { name: n, off: false, setAttribute() {}, focus() { if (!this.off) document.activeElement = this; }, get disabled() { return this.off; }, set disabled(v) { this.off = v; if (v && document.activeElement === this) document.activeElement = body; } });
-    Object.defineProperty(d, "innerHTML", { get: () => html, set(v) { html = v; if (Object.values(kids).includes(document.activeElement)) document.activeElement = body; kids = {}; } });
+    // (L-1: a button's words, as drawn until the page changes them, and its classes)
+    const kid = (n) => kids[n] || (kids[n] = { name: n, off: false, cls: new Set(), setAttribute() {}, focus() { if (!this.off) document.activeElement = this; }, get disabled() { return this.off; }, set disabled(v) { this.off = v; if (v && document.activeElement === this) document.activeElement = body; },
+      get textContent() { return this.words !== undefined ? this.words : (html.match(new RegExp('data-u="' + n + '"[^>]*>([^<]*)<')) || [])[1]; }, set textContent(v) { this.words = v; },
+      get classList() { const c = this.cls; return { toggle(x, v) { if (v === undefined ? !c.has(x) : v) c.add(x); else c.delete(x); }, contains: (x) => c.has(x) }; } });
+    // a new drawing has new elements: the form's box, and the one in its place while it loads (L-1), are fresh each time, as in a browser
+    Object.defineProperty(d, "innerHTML", { get: () => html, set(v) { html = v; if (Object.values(kids).includes(document.activeElement)) document.activeElement = body; kids = {}; delete els["u-checkout"]; delete els["u-loading"]; } });
     const names = () => [...html.matchAll(/data-u="(\w+)"/g)].map((m) => m[1]);
     d.querySelector = (s) => (s === "h2" ? (/<h2/.test(html) ? kid("title") : null) : names().includes((s.match(/data-u="?(\w+)/) || [])[1]) ? kid(s.match(/data-u="?(\w+)/)[1]) : null);
     d.querySelectorAll = () => names().map(kid);
@@ -150,7 +154,8 @@ function boot(answers, w0 = {}) {
     createElement(tag) { return tag === "dialog" ? focusable(mk("dialog")) : mk(tag); },
     activeElement: body,
     querySelector() { return null; }, addEventListener() {}, removeEventListener() {}, body,
-    head: { appendChild(s) { w.scripts = (w.scripts || []).concat(s.src); if (/stripe/.test(s.src)) { win.Stripe = fakeStripe; setImmediate(() => s.onload()); } } },
+    // Stripe.js: w.stripeJsFails, how many requests for it fail; w.holdStripeJs: each arrives (or fails) when the test says (stripeJsGo)
+    head: { appendChild(s) { w.scripts = (w.scripts || []).concat(s.src); if (!/stripe/.test(s.src)) return; const fails = w.stripeJsFails > 0 && w.stripeJsFails--, go = () => { if (fails) return s.onerror(); win.Stripe = fakeStripe; s.onload(); }; if (w.holdStripeJs) w.stripeJsGo = go; else setImmediate(go); } },
   };
   // The tab's history, as Chrome runs it: a new address drops what was ahead; go() lands later; popstate, then hashchange if
   // the address changed. w.left: a move left the page. w.moves: "slow" lands when the test says (land), "dead" never does.
@@ -174,7 +179,10 @@ function boot(answers, w0 = {}) {
   const store = { "kg-quiz": JSON.stringify(answers), ...w.store };
   const sessionStorage = { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } };
   const forms = [];
-  const fakeStripe = (key) => ({ createEmbeddedCheckoutPage: async (opts) => { if (w.holdForm) await new Promise((r) => { w.releaseForm = r; }); if (w.stripeFails) throw new Error("no form"); const f = { key, secret: await opts.fetchClientSecret(), opts, mounted: false, destroyed: false, mount() { f.mounted = true; }, destroy() { f.destroyed = true; } }; forms.push(f); return f; } });
+  // the form's frame loads a moment after it is mounted, as a frame does (a load event on its box: L-1), or when the test says
+  // (w.holdFrame: frameLoad). w.heldForms: each held form's release, oldest first
+  const fakeStripe = (key) => ({ createEmbeddedCheckoutPage: async (opts) => { if (w.holdForm) await new Promise((r) => { w.releaseForm = r; (w.heldForms = w.heldForms || []).push(r); }); if (w.stripeFails) throw new Error("no form"); const f = { key, secret: await opts.fetchClientSecret(), opts, mounted: false, destroyed: false,
+    mount(at) { f.mounted = true; const box = document.getElementById(at.slice(1)), go = () => box.fire("load", { target: { tagName: "IFRAME" } }); if (w.holdFrame) w.frameLoad = go; else setImmediate(go); }, destroy() { f.destroyed = true; } }; forms.push(f); return f; } });
   // w.nav: what the browser says it is (F-1); none by default. w.resized(): the window changes size (F-4)
   const win = { addEventListener(t, f) { if (t === "hashchange") hashers.push(f); if (t === "popstate") poppers.push(f); if (t === "resize") w.resized = f; }, scrollTo() {}, track: (n, p) => w.events.push([n, p]), KiwiPack: pack, navigator: w.nav };
   // F-4: w.cards, the answer cards on screen, each as tall as its words (natural) when let out, else as the CSS has it (56 to 96px);
@@ -207,6 +215,7 @@ function boot(answers, w0 = {}) {
     get ud() { return dialogs[0]; },
     html: () => root.innerHTML,
     text: (id) => (document.getElementById(id) || {}).textContent || "",
+    el: (id) => document.getElementById(id),
     udHtml: () => (dialogs[0] ? dialogs[0].innerHTML.replace(/&#39;/g, "'") : ""),
     // a click on a [data-act] button of the quiz (inTv: inside the trip view)
     async click(act, val, inTv) {
@@ -1276,7 +1285,7 @@ const FLOWS = {
       "paywall_shown"
     ],
     forms: "",
-    stripe: 0,
+    stripe: 1, // L-2: Stripe.js is asked for as the paywall opens to sell something (it was on the pay tap: 0)
     end: "reveal, dialog open",
     left: false
   }
@@ -3676,4 +3685,205 @@ test("G-3, G-4: How it works comes after What's included, as a numbered list; th
   await p.dlg("pay");
   assert.match(p.text("u-err"), /We couldn't reach payments/);
   sells(p, "a checkout that failed keeps the page as it was, its error in the bar"); // B-3: the page stays, its button tries again
+});
+
+// ---- Part L: the payment form shows it's loading, and opens sooner ----
+const OPENING = "Opening secure checkout…", LOADING = "Loading secure payment…", SLOW = "Still loading. This can take a few seconds on a slow connection.";
+const STRIPE_JS = "https://js.stripe.com/dahlia/stripe.js", TEST_KEY = "pk_test_51UFQzuKL24Ka53qRKEZ0uiS1Aqt8pYfism0Fxv9E5BRAVMJAxgXFpVSsKYQKhrC6xYsrnFJVxlegz1EO6tLMv7dj00JwOUhA2W";
+const stripeLoads = (p) => (p.w.scripts || []).filter((s) => s === STRIPE_JS).length;
+// the pay button now: its words, whether it shows it's working (its spinner: styles.css .q-wait), and whether it's off
+const payButton = (p) => { if (!/data-u="pay"/.test(p.udHtml())) return null; const b = p.ud.kid("pay"); return { words: b.textContent, working: b.classList.contains("q-wait"), off: b.off }; };
+const PRICE = { words: "Unlock for $20.00", working: false, off: false };
+// the box in the form's place: its words, or null when there is none (not drawn, or gone)
+const loadingBox = (p) => (p.ud && p.ud.open && /id="u-loading"/.test(p.udHtml()) && !p.el("u-loading").removed ? p.el("u-loading").textContent || (p.udHtml().match(/id="u-loading"[^>]*>([^<]*)</) || [])[1] : null);
+
+test("L-1: while the checkout is made, the pay button reads Opening secure checkout… with a spinner and stays off; its own words come back if it fails", async () => {
+  for (const fails of [500, 409]) {
+    const what = "a " + fails, p = await atTrip({ checkoutFails: fails });
+    await p.click("unlock");
+    assert.deepEqual(payButton(p), PRICE, what);
+    const page = p.udHtml();
+    p.w.hold = "COMMERCE/checkout";
+    await p.dlg("pay");
+    assert.deepEqual(payButton(p), { words: OPENING, working: true, off: true }, what + ": working, and off");
+    assert.deepEqual([p.udHtml(), loadingBox(p)], [page, null], what + ": the page isn't drawn again; no box yet");
+    p.w.release();
+    await tick(40);
+    assert.deepEqual(payButton(p), PRICE, what + ": it failed: its own words, and it can be pressed again");
+    if (fails === 500) assert.equal(p.text("u-err"), NONE_SAVED, what + ": with the error it always had");
+    // again, and it works: the form's place follows
+    p.w.checkoutFails = 0;
+    p.w.hold = "COMMERCE/checkout";
+    await p.dlg("pay");
+    assert.deepEqual(payButton(p), { words: OPENING, working: true, off: true }, what);
+    p.w.release();
+    await tick(40);
+    assert.deepEqual([payButton(p), p.forms.length, p.forms[0].mounted], [null, 1, true], what + ": the form's page");
+  }
+});
+
+test("L-1: while the form loads, a box in its place says Loading secure payment…, as a status, beside the form's own box; it goes when the form's frame has loaded, not before, whichever part is slow", async () => {
+  for (const slow of ["the form's frame", "Stripe.js", "Stripe's form"]) {
+    const p = await atTrip({ holdFrame: true, holdStripeJs: slow === "Stripe.js", holdForm: slow === "Stripe's form" });
+    await p.click("unlock");
+    await p.dlg("pay");
+    assert.equal(loadingBox(p), LOADING, slow);
+    assert.ok(p.udHtml().includes('<h2 id="u-h">Unlock This Trip</h2><div class="q-loading" id="u-loading" role="status">' + LOADING + '</div><div id="u-checkout"></div>'), slow + ": a status, in the form's place, beside its box (left empty for Stripe), never in it");
+    if (slow === "Stripe.js") { await tick(20); assert.deepEqual([loadingBox(p), p.forms.length], [LOADING, 0], slow); p.w.stripeJsGo(); await tick(20); }
+    if (slow === "Stripe's form") { await tick(20); assert.deepEqual([loadingBox(p), p.forms.length], [LOADING, 0], slow); p.w.releaseForm(); await tick(20); }
+    assert.ok(p.forms[0].mounted, slow);
+    await tick(20);
+    assert.equal(loadingBox(p), LOADING, slow + ": mounted, but its frame hasn't loaded");
+    p.w.frameLoad();
+    await tick();
+    assert.equal(loadingBox(p), null, slow + ": drawn, and the box has gone (taken out, not over or under the form)");
+    const box = p.el("u-checkout");
+    assert.deepEqual([box.hidden, box.style, box.className], [false, {}, ""], slow + ": the form's own box is never hidden");
+    assert.deepEqual(p.timers, [], slow + ": no timer left");
+  }
+});
+
+test("L-1: after 8 seconds of either wait its words become Still loading…, and nothing else changes; the checkout's 30-second limit and its error stay; no timer is left", async () => {
+  const p = await clocked({ holdFrame: true });
+  await p.click("unlock");
+  await p.wait(20);
+  p.w.hold = "COMMERCE/checkout";
+  await p.dlg("pay");
+  await p.wait(7990);
+  assert.deepEqual(payButton(p), { words: OPENING, working: true, off: true });
+  await p.wait(20);
+  assert.deepEqual(payButton(p), { words: SLOW, working: true, off: true }, "8 seconds: only its words change");
+  p.w.release();
+  await p.wait(20);
+  assert.equal(loadingBox(p), LOADING, "the form's wait has 8 seconds of its own");
+  await p.wait(7970);
+  assert.equal(loadingBox(p), LOADING);
+  await p.wait(20);
+  assert.deepEqual([loadingBox(p), p.text("u-err")], [SLOW, ""], "8 seconds: its words, and no error");
+  await p.wait(60000);
+  assert.deepEqual([loadingBox(p), p.text("u-err"), pressable(p)], [SLOW, "", ["back", "later"]], "no time limit or error of its own: it waits for the form, and they can leave");
+  p.w.frameLoad();
+  await p.wait(10);
+  assert.equal(loadingBox(p), null);
+  noTimers(p, "drawn");
+  // a checkout that never answers: the button's words change at 8 seconds, and at 30 the limit and its error are as before
+  const q = await clocked({});
+  await q.click("unlock");
+  await q.wait(20);
+  q.w.hangs = [{ on: "POST COMMERCE/checkout", when: "after" }];
+  await q.dlg("pay");
+  await q.wait(8010);
+  assert.deepEqual(payButton(q), { words: SLOW, working: true, off: true });
+  await q.wait(21000);
+  assert.deepEqual([payButton(q).words, q.text("u-err")], [SLOW, ""], "29 seconds: still on its way");
+  await q.wait(1500);
+  assert.deepEqual([payButton(q), q.text("u-err")], [PRICE, NONE_SAVED], "30 seconds, as before: its error, and its own words");
+  noTimers(q, "a checkout that never answered");
+});
+
+test("L-1: when the form can't open, the box goes and the error it always had shows: Stripe.js fails (at the paywall, then again on the tap), or Stripe's form fails", async () => {
+  for (const [what, w0] of [["Stripe.js", { holdStripeJs: true, stripeJsFails: 2 }], ["Stripe's form", { holdForm: true, stripeFails: true }]]) {
+    const p = await atTrip({ holdFrame: true, ...w0 });
+    await p.click("unlock");
+    if (what === "Stripe.js") { p.w.stripeJsGo(); await tick(20); } // the one asked for as the paywall opened
+    await p.dlg("pay");
+    await tick(20);
+    assert.equal(loadingBox(p), LOADING, what + ": loading");
+    if (what === "Stripe.js") p.w.stripeJsGo(); else p.w.releaseForm();
+    await tick(20);
+    assert.equal(loadingBox(p), null, what + ": the box has gone");
+    assert.match(p.text("u-err"), /^The payment form would not open\./, what);
+    assert.deepEqual([p.forms.filter((f) => f.mounted).length, p.timers], [0, []], what + ": no form, no timer left");
+  }
+});
+
+test("L-1: leaving while the form loads ends its wait with the page (no timer left); opening it again starts afresh", async () => {
+  for (const [how, leave] of Object.entries(ALL)) {
+    const p = await clocked({ holdFrame: true });
+    await p.click("unlock");
+    await p.wait(20);
+    await p.dlg("pay");
+    await p.wait(20);
+    assert.equal(loadingBox(p), LOADING, how);
+    await leave(p);
+    await p.wait(700);
+    assert.equal(p.ud.open, false, how);
+    noTimers(p, how + ", while the form loads");
+    await p.click("unlock");
+    await p.wait(20);
+    assert.deepEqual(payButton(p), PRICE, how + ": the price page as always");
+    await p.dlg("pay");
+    await p.wait(20);
+    assert.equal(loadingBox(p), LOADING, how + ": again, from the start");
+    await p.wait(8000);
+    assert.equal(loadingBox(p), SLOW, how);
+  }
+});
+
+test("L-2: Stripe.js is asked for as the paywall opens with something for sale, once; the pay tap uses it, and the checkout still waits for the tap", async () => {
+  const p = await atTrip({});
+  assert.equal(stripeLoads(p), 0, "not on the account step, the cards or the trip page");
+  await p.click("unlock");
+  assert.ok(isPage(p) && /data-u="pay"/.test(p.udHtml()));
+  assert.deepEqual([stripeLoads(p), p.w.checkouts], [1, 0], "asked for as the paywall opens; no checkout before the tap");
+  await p.dlg("later");
+  await p.click("unlock");
+  assert.equal(stripeLoads(p), 1, "it's there: not asked for again");
+  await p.dlg("pay");
+  assert.deepEqual([stripeLoads(p), p.w.checkouts, p.forms.length, p.forms[0].mounted], [1, 1, 1, true], "the tap uses it");
+  assert.deepEqual(p.w.scripts, [STRIPE_JS], "no other new request");
+});
+
+test("L-2: if Stripe.js can't be fetched as the paywall opens, the page says nothing about it, and the pay tap asks again, as before", async () => {
+  const p = await atTrip({ stripeJsFails: 1 });
+  await p.click("unlock");
+  await tick(20);
+  assert.deepEqual([stripeLoads(p), p.text("u-err"), payButton(p)], [1, "", PRICE], "asked for, failed, and the price page is as it was");
+  await p.dlg("pay");
+  await tick(20);
+  assert.deepEqual([stripeLoads(p), p.forms.length, p.forms[0].mounted, p.text("u-err")], [2, 1, true, ""], "the tap asks again, and the form opens");
+});
+
+test("L-2: Stripe.js is never asked for where nothing is for sale: a paid trip to use, Premium owned, the Replace or Keep question, payments out of reach, or the live site's placeholder key", async () => {
+  const OLD = { id: "old", title: "Old", startDate: "2027-01-01", endDate: "2027-01-02", updatedAt: 5 };
+  const cases = {
+    "a paid trip to use, at no charge": [BUILT4, { paidTrips: 1 }, async (p) => { await p.click("unlock"); assert.ok(isPopup(p)); await p.dlg("go"); assert.ok(savedNow(p)); }],
+    "Premium owned, a hand-checked trip": [HAND, { premium: true }, async (p) => { await p.click("unlock"); assert.ok(savedNow(p)); }],
+    "the Replace or Keep question": [BUILT4, { trips: [OLD] }, async (p) => { await p.click("unlock"); assert.match(p.html(), /Your account already has a trip/); }],
+    "payments out of reach": [BUILT4, { offersFail: true }, async (p) => { await p.click("unlock"); assert.ok(isPopup(p)); }],
+  };
+  for (const [what, [key, w0, run]] of Object.entries(cases)) {
+    const p = await atTrip(w0, key);
+    await run(p);
+    await tick(20);
+    assert.equal(stripeLoads(p), 0, what);
+  }
+  // the live site, while its key is the placeholder: the paywall opens, and its button says payments aren't set up, as before
+  const p = await atTrip({ code: (c) => c.split(TEST_KEY).join("pk_test_REPLACE_BEFORE_PREVIEW") });
+  await p.click("unlock");
+  assert.ok(isPage(p) && /data-u="pay"/.test(p.udHtml()));
+  await p.dlg("pay");
+  await tick(20);
+  assert.deepEqual([stripeLoads(p), p.w.checkouts, p.text("u-err"), payButton(p)], [0, 0, "Payments aren't set up yet.", PRICE]);
+});
+
+test("L-1: a form left behind (Not now while it loaded, then Unlock and pay again) can't end the new page's wait, or put its error there", async () => {
+  const p = await atTrip({ holdFrame: true, holdForm: true });
+  await p.click("unlock");
+  await p.dlg("pay");
+  await p.dlg("later");
+  await p.click("unlock");
+  await p.dlg("pay");
+  assert.deepEqual([loadingBox(p), p.w.heldForms.length], [LOADING, 2]);
+  p.w.stripeFails = true;
+  p.w.heldForms[0](); // the first one fails, after it was left
+  await tick(20);
+  assert.deepEqual([loadingBox(p), p.text("u-err")], [LOADING, ""], "the old form's failure isn't this page's");
+  p.w.stripeFails = false;
+  p.w.heldForms[1]();
+  await tick(20);
+  assert.equal(loadingBox(p), LOADING, "this page's form: mounted, not drawn yet");
+  p.w.frameLoad();
+  await tick();
+  assert.deepEqual([loadingBox(p), p.forms.length, p.forms[0].mounted], [null, 1, true]);
 });

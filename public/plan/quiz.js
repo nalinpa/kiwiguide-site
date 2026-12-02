@@ -1146,7 +1146,7 @@ if (typeof document !== "undefined") (function () {
   // ---- Unlock This Trip (a trip that isn't free). One unlock at a time, made when Unlock is clicked; account.js holds the order
   // (Replace or Keep, pay, wait for the grant, save, spend) and checks each step, this is its screens. Prices are only ever
   // what /offers says (priceLabel); nothing here names one.
-  var STRIPE_JS = "https://js.stripe.com/dahlia/stripe.js"; // from Stripe, as it requires (never self-hosted); loaded when someone pays
+  var STRIPE_JS = "https://js.stripe.com/dahlia/stripe.js"; // from Stripe, as it requires (never self-hosted); loaded as the paywall opens to sell something (L-2)
   var PAY = { tripOffer: tripOffer, getEntitlements: getEntitlements, getOffers: getOffers, createCheckout: createCheckout, waitForGrant: waitForGrant, spendTrip: spendTrip };
   var unlock = null, ud = null, isPage = false, form = null, stripeLoad = null;
   // A payment the page has opened a form for, kept for as long as the page lives, one per account (by uid): { session, offer, before,
@@ -1214,7 +1214,18 @@ if (typeof document !== "undefined") (function () {
     var h = ud.querySelector("h2");
     if (h) { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); }
   }
-  function closeU() { if (ud && ud.open) { ud.close(); calm(); leaving(); } } // (now: its close event is a task, and a tap can come first)
+  function closeU() { if (ud && ud.open) { waitOff(); ud.close(); calm(); leaving(); } } // (now: its close event is a task, and a tap can come first)
+  // L-1: from the pay tap until Stripe's form is drawn, something says it's working: the pay button while the checkout is made
+  // (payClick), then a box in the form's place while the form loads (mountForm). After 8 seconds its words say it can take a while;
+  // nothing else changes (the time limits and errors are the steps' own). One wait at a time: it ends with its step, or when the
+  // page closes (closeU), and its end puts things back. waitOn gives what ends this wait, and never a later one.
+  var SLOW = "Still loading. This can take a few seconds on a slow connection.", wait = null;
+  function waitOn(el, end) {
+    waitOff();
+    var w = wait = { end: end, t: setTimeout(function () { el.textContent = SLOW; }, 8000) };
+    return function () { if (wait === w) waitOff(); };
+  }
+  function waitOff() { var w = wait; if (w) { wait = null; clearTimeout(w.t); w.end(); } }
   // BF-9: a tap on its way to the button that closed it (a double tap on Not now, say) must not reach what was under it: Start
   // again, a day, the quiz's arrow. Taps on the quiz (styles.css .q-calm) wait 450 ms; keys and screen readers don't.
   var calmT = 0;
@@ -1285,6 +1296,7 @@ if (typeof document !== "undefined") (function () {
   function showPrice() {
     var u = unlock, o = u.offer, t = u.trip, w = whenLabel();
     if (!u.shown) { u.shown = true; track("paywall_shown"); }
+    if (STRIPE_KEY !== "pk_test_REPLACE_BEFORE_PREVIEW") loadStripe().catch(function () { /* the pay tap asks again */ }); // L-2: the form's script, while they read (none while payments aren't set up)
     showU('<h2 id="u-h">Unlock This Trip</h2>' + (ANDROID && '<p class="q-warn">' + ANDROID + "</p>") +
       '<div class="q-paytrip"><p>' + esc(t.label) + "</p><p>" + esc(areaName(t.start) + (t.end === t.start ? " and back" : " → " + areaName(t.end))) + " · " + days(t.days.length) + (w ? " · " + esc(w) : "") + "</p></div>" +
       "<p>" + esc(o.offer === "premium" ? WORDS.premium : o.bundle ? WORDS.bundle : WORDS.trip) + "</p>" + includedList(o) + HOW,
@@ -1319,7 +1331,9 @@ if (typeof document !== "undefined") (function () {
     u.stage = "checkout"; uErr("");
     var op = pendingNow();
     if (op && !op.completed && !u.session && op.offer.productId !== u.offer.productId) dropPending(op); // opened for another product, nothing paid: a new checkout is made now
-    runU(function () { return unlockCheckout(net(), session.idToken, PAY, u); }, mountForm);
+    var b = ud.querySelector('[data-u="pay"]'), was = b.textContent, done = waitOn(b, function () { b.classList.toggle("q-wait", false); b.textContent = was; });
+    b.classList.toggle("q-wait", true); b.textContent = "Opening secure checkout…"; // L-1: off with the rest while it runs; its words come back when it ends
+    runU(function () { return unlockCheckout(net(), session.idToken, PAY, u).finally(done); }, mountForm);
   }
   function loadStripe() {
     if (window.Stripe) return Promise.resolve();
@@ -1334,7 +1348,9 @@ if (typeof document !== "undefined") (function () {
   }
   function mountForm(s) {
     var u = unlock, rec;
-    showU('<h2 id="u-h">Unlock This Trip</h2><div id="u-checkout"></div><p class="q-error" id="u-err" role="alert"></p>' + buttons("", LATER), "");
+    // L-1: a box in the form's place says it's loading, beside the form's own box (Stripe mounts into an empty one), never over it
+    showU('<h2 id="u-h">Unlock This Trip</h2><div class="q-loading" id="u-loading" role="status">Loading secure payment…</div><div id="u-checkout"></div><p class="q-error" id="u-err" role="alert"></p>' + buttons("", LATER), "");
+    var box = document.getElementById("u-loading"), drawn = waitOn(box, function () { box.remove(); });
     if (!u.pending || u.pending.session !== s) u.pending = pendings[session.uid] = { session: s, offer: u.offer, before: u.before, want: u.offer.offer === "premium" ? "premium" : "trip", completed: false };
     rec = u.pending;
     if (!u.began && !u.reused) { u.began = true; track("begin_checkout", { value: u.offer.priceCents / 100, currency: u.offer.currency }); }
@@ -1344,7 +1360,9 @@ if (typeof document !== "undefined") (function () {
       if (unlock !== u || !document.getElementById("u-checkout")) return c.destroy(); // closed while it loaded
       form = c;
       c.mount("#u-checkout");
-    }).catch(function () { if (unlock === u) uErr("The payment form would not open. A payment already made will show on your account shortly. Close this and try again."); });
+      // Stripe.js (dahlia) gives this form no ready signal (onComplete is its only event): its frame loading in the box is the sign
+      document.getElementById("u-checkout").addEventListener("load", drawn, true);
+    }).catch(function () { drawn(); if (unlock === u) uErr("The payment form would not open. A payment already made will show on your account shortly. Close this and try again."); });
   }
   // The form says the payment completed: that alone saves nothing. The grant has to show first (unlockFinish waits for it).
   function onPaid(u, rec) {

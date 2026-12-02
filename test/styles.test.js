@@ -153,7 +153,7 @@ test("BF-9: while the page closes, taps on the quiz's header and screen wait (qu
   assert.deepEqual(rule.map((r) => r.trim()), ["body.q-calm > .q-head, body.q-calm > .q-main { pointer-events: none; }"], "only the header and the quiz, and only while calm");
   const page = readFileSync(new URL("../public/plan/index.html", import.meta.url), "utf8");
   assert.match(page, /<body class="quiz">\s*<header class="q-head">[^]*<\/header>\s*<main id="q" class="q-main">/, "both are the body's own children (the dialog is added to the body, beside them)");
-  assert.match(page, /\/styles\.css\?v=39"/, "a new version of the stylesheet");
+  assert.match(page, /\/styles\.css\?v=40"/, "a new version of the stylesheet");
 });
 
 test("F-4: an answer card still grows to fill the screen, to 96px at most, from 56px; one let out (quiz.js fitCards) is as tall as its words; in the iPad grid every card is", () => {
@@ -181,7 +181,7 @@ test("F-1, fix round 1: on very short screens (480px or less, in px so larger te
   assert.equal(short.trim().split("}").filter((r) => r.trim()).length, 1, "only that rule");
   assert.doesNotMatch(base(), /\.q-devices\s*\{/, "on other screens it shows");
   const page = readFileSync(new URL("../public/plan/index.html", import.meta.url), "utf8");
-  assert.match(page, /\/styles\.css\?v=39"/, "a new version of the stylesheet");
+  assert.match(page, /\/styles\.css\?v=40"/, "a new version of the stylesheet");
 });
 
 test("G-2 to G-4: Why this trip's boxes, the paywall's trip and How it works: framed, not only coloured; their words wrap and grow with the text", () => {
@@ -202,4 +202,29 @@ test("G-2 to G-4: Why this trip's boxes, the paywall's trip and How it works: fr
   assert.match(n, /width:\s*[\d.]+rem;\s*height:\s*[\d.]+rem;/, "that grows with the text");
   assert.match(n, /background:\s*var\(--kiwi\);\s*color:\s*#12292c;/, "the done page's colours: dark on yellow in light and dark");
   assert.doesNotMatch(css, /\.q-match\b/, "the long sentence's style has gone with it");
+});
+
+test("L-1: the box in the form's place while it loads is in the page's flow, beside the form's own box: never over it, and nothing hides the form; the spinners stop for reduced motion, leaving the words", () => {
+  const box = decl(base(), ".q-loading");
+  const h = box.match(/min-height:\s*(\d+)px;/);
+  assert.ok(h && +h[1] >= 480, "about as tall as the form, so nothing jumps when it comes");
+  assert.doesNotMatch(box, /justify-content:\s*(center|flex-end)/, "its words at the top, where a short screen shows them");
+  assert.match(box, /border:\s*1px solid var\(--line\);/, "an edge, in light and dark (a colour token)");
+  for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    // in the flow: nothing lifts it out, moves it or stacks it over the form
+    if (/\.q-loading\b/.test(m[1])) assert.doesNotMatch(m[2], /position:|z-index:|inset|margin[a-z-]*:\s*-|transform:|float:/, m[1].trim());
+    // the form's own box is never hidden, cut off or covered by its own rules
+    if (/#u-checkout/.test(m[1])) assert.doesNotMatch(m[2], /display:\s*none|visibility|opacity|(^|[;\s])(max-)?height:|overflow|position|z-index|clip/, m[1].trim());
+  }
+  assert.match(decl(base(), ".q-loading + #u-checkout"), /min-height:\s*0;/, "no empty gap under the box while the form loads");
+  assert.match(decl(base(), ".q-loading::before, .q-cta.q-wait::before"), /animation:\s*q-spin [^;]*infinite;/, "a spinner on each wait");
+  assert.match(css, /@keyframes q-spin \{ to \{ transform: rotate\(360deg\); \} \}/);
+  assert.match(inside("(prefers-reduced-motion: reduce)"), /\.q-loading::before, \.q-cta\.q-wait::before \{ display: none; \}/, "reduced motion: no spinning, the words alone");
+  // a short screen (or larger text: rem follows it there): the words stay in view, the spinner beside them and the bar's cap on
+  // their size (measured in Chrome at every B-5 size, at 200% text: before this, 320x256 showed 20px of them)
+  const short = inside("(max-height: 30rem)");
+  assert.match(decl(short, ".q-loading"), /flex-direction:\s*row;\s*align-items:\s*flex-start;[^}]*font-size:\s*min\(1\.0625rem, max\(18px, 18px \+ \(100vh - 460px\) \* 0\.05\)\);/);
+  assert.match(decl(short, ".q-loading::before"), /width:\s*1\.25em;\s*height:\s*1\.25em;/, "a spinner the size of the words");
+  const page = readFileSync(new URL("../public/plan/index.html", import.meta.url), "utf8");
+  assert.match(page, /\/styles\.css\?v=40"/, "a new version of the stylesheet");
 });

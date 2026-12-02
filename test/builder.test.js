@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
 const require = createRequire(import.meta.url);
-const { buildTrips, TOWNS_RANKED, townCost, TOP_UP, onWay, townSpot, closeUp, mayAdd, ONE_DAY, nearbyTowns, DAY_OUT, FAVOURITES, START_MORNING, START_PUSH, ARRIVE, AFTERNOON, MOVES, moveStops, SPARE_TOWNS, MILFORD, EARLIER, moveEarlier, dayOut, lateOk } = require("../public/plan/builder.js");
+const { buildTrips, TOWNS_RANKED, townCost, TOP_UP, onWay, townSpot, closeUp, mayAdd, ONE_DAY, nearbyTowns, DAY_OUT, FAVOURITES, START_MORNING, START_PUSH, ARRIVE, AFTERNOON, MOVES, moveStops, SPARE_TOWNS, MILFORD, EARLIER, moveEarlier, dayOut, lateOk, tripName } = require("../public/plan/builder.js");
 // A place's opening hours as the export gives them (half-hour slots from 8 AM, null when the app has none): the first
 // half-hour it is open, and its close (owner, 2026-11-25: "carry from app")
 const opensT = (p) => (p.open == null ? -Infinity : Math.ceil(p.open)), closesT = (p) => (p.close == null ? Infinity : p.close);
@@ -329,10 +329,117 @@ test("built trips are titled and keyed", () => {
   assert.ok(options.length >= 1);
   for (const o of options) {
     assert.equal(o.kind, "built");
-    assert.equal(o.label, "South Island in 12 Days");
+    assert.match(o.label, /^12 Days: \S/); // named after its route (G-1, below)
     assert.equal(o.key, `built-dunedin-12-${o.end === "dunedin" ? "loop" : "oneway"}`);
   }
   assert.ok(options.filter((o) => o.end === "dunedin").length <= 1 && options.filter((o) => o.end !== "dunedin").length <= 1);
+});
+
+// ---- G-1: a built trip is named after its route (owner, 2026-12-02) ----
+// The towns a trip spends time in between its start and its finish, from its own days: a place in its plan or a night there,
+// in the order it gets to them.
+const between = (o) => {
+  const out = [];
+  for (const d of o.days) for (const t of [...d.items.map((it) => data.places[it.siteId].area), d.town]) if (t !== o.start && t !== o.end && !out.includes(t)) out.push(t);
+  return out;
+};
+const townName = (t) => data.towns[t].name, idOf = (n) => Object.keys(data.towns).find((t) => data.towns[t].name === n);
+const rankOf = (t) => (TOWNS_RANKED.includes(t) ? TOWNS_RANKED.indexOf(t) : Infinity);
+// as F-5 asks: no capitals, and a number in words is its digits ("Two Days" is "2 Days")
+const WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty", "twenty-one"];
+const sameName = (s) => s.toLowerCase().replace(/\btwenty-one\b|\b[a-z]+\b/g, (w) => (WORDS.includes(w) ? String(WORDS.indexOf(w)) : w)).replace(/\ba day\b/g, "1 day");
+// What G-1 says a built trip's name is, read back from its own days. Returns why it isn't, or "".
+function nameFault(o, days) {
+  const towns = between(o), S = townName(o.start), E = townName(o.end);
+  if (/\byour\b/i.test(o.label)) return "says Your";
+  if (!towns.length) return o.label === (o.end === o.start ? `Custom ${days}-Day ${S} Trip` : `${days} Days: ${S} to ${E}`) ? "" : "none between";
+  const m = /^(\d+) Days: (.+)$/.exec(o.label);
+  if (!m || +m[1] !== days) return "not the days they chose";
+  const parts = m[2].split(/, | and /), named = parts.map(idOf);
+  if (named.some((t) => !t)) return "a name that isn't the site's own town name";
+  if (m[2] !== (parts.length < 2 ? parts[0] : parts.slice(0, -1).join(", ") + " and " + parts.at(-1))) return "not commas and 'and'";
+  if (named.length !== Math.min(3, towns.length)) return named.length + " towns of " + towns.length;
+  if (named.some((t) => !towns.includes(t))) return "a town without a place or a night between the start and the finish";
+  if (named.some((t, i) => i && towns.indexOf(t) < towns.indexOf(named[i - 1]))) return "not in the order visited";
+  const left = towns.filter((t) => !named.includes(t));
+  if (named.some((t) => left.some((x) => rankOf(x) < rankOf(t) || (rankOf(x) === rankOf(t) && towns.indexOf(x) < towns.indexOf(t))))) return "a lower-ranked town over a higher one";
+  return "";
+}
+// The quiz's every start, length and finish (quiz.js: leastFrom, endsFor), each with one of these other answers in turn, the
+// driving as the quiz sets it when it doesn't ask (longDrive)
+const MIXES = [
+  { pace: "some", drive: 240, vibes: ["relax"], into: [], food: true, activities: [] },
+  { pace: "easy", drive: 120, vibes: ["nature"], into: ["Scenic", "Walks"], food: false, activities: ["hot-pools", "wildlife"] },
+  { pace: "hikes", drive: 360, vibes: ["adventure", "sightseeing"], into: ["Adventure", "Water", "Culture"], food: true, activities: ["stargazing", "kayaking", "wine"] },
+  { pace: "some", drive: 120, vibes: [], into: ["Attractions", "Nature"], food: false, activities: [] },
+  { pace: "easy", drive: 360, vibes: ["relax", "nature"], into: ["Walks", "Water"], food: true, activities: ["hot-pools"] },
+];
+const quizSweep = [];
+for (const s of Q.TOWNS) for (let days = Q.leastFrom(s.id); days <= 21; days++) for (const end of Q.endsFor(s.id, days)) {
+  const answers = { ...MIXES[quizSweep.length % MIXES.length], start: s.id, end, days };
+  if (Q.longDrive(s.id, end, days)) answers.drive = 360;
+  quizSweep.push({ answers, options: buildTrips(data, pack, answers) });
+}
+
+test("G-1: every built trip the quiz can make is named after its own days, and no two choices share a name", () => {
+  const seen = { built: 0, loops: 0, oneWays: 0, many: 0, restOut: 0, restIn: 0, custom: 0 }, longest = [];
+  assert.equal(quizSweep.length, 638, "every start, length and finish the quiz allows");
+  for (const { answers, options } of quizSweep) {
+    const why = name(answers);
+    const names = options.map((o) => sameName(o.label));
+    assert.equal(new Set(names).size, names.length, why + ": two choices share a name: " + options.map((o) => o.label).join(" | "));
+    for (const o of options.filter((x) => x.kind === "built")) {
+      assert.equal(nameFault(o, answers.days), "", why + ": " + o.label + " (" + between(o).join(", ") + ")");
+      seen.built++; seen[o.end === o.start ? "loops" : "oneWays"]++;
+      if (between(o).length > 3) seen.many++;
+      if (/^Custom /.test(o.label)) seen.custom++;
+      if (o.days.some((d) => /^rest-/.test(d.block) && d.items.some((it) => data.places[it.siteId].area !== d.town))) seen.restOut++;
+      if (o.days.some((d) => /^rest-/.test(d.block))) seen.restIn++;
+      longest.push(o.label);
+    }
+    for (const o of options.filter((x) => x.kind === "suggested")) assert.equal(o.label, data.templates.find((t) => t.key === o.key).label, "a hand-checked trip keeps its own name");
+  }
+  longest.sort((a, b) => b.length - a.length);
+  console.log("G-1 names: " + JSON.stringify(seen) + "; the longest: " + longest[0] + " (" + longest[0].length + ")");
+  assert.ok(seen.loops > 50 && seen.oneWays > 50 && seen.many > 50 && seen.restOut > 0 && seen.restIn > 0 && seen.custom > 0, JSON.stringify(seen));
+});
+
+test("G-1: the same answers give the same name, and it's the trip's own: a different finish or length that changes the towns changes the name", () => {
+  for (const { answers, options } of quizSweep.filter((x, i) => i % 40 === 0)) assert.deepEqual(buildTrips(data, pack, answers).map((o) => o.label), options.map((o) => o.label), name(answers));
+  const at = (start, end, days) => buildTrips(data, pack, { ...base, start, end, days }).find((o) => o.kind === "built");
+  assert.notEqual(at("christchurch", "queenstown", 7).label, at("christchurch", "christchurch", 7).label);
+  assert.notEqual(at("christchurch", "queenstown", 7).label, at("christchurch", "queenstown", 10).label);
+});
+
+test("G-1: names for no town between, one, two, three and many; loops; rest days in town and out and back; a town only driven through", () => {
+  const T = (t) => data.towns[t].placeIds[0], day = (town, ...areas) => ({ town, items: areas.map((a) => ({ siteId: T(a) })) });
+  const named = (start, end, days, d) => tripName(data, { start, days }, d, end);
+  // none between: back where it started (not "2 Days in Christchurch", too close to the free "Two Days in Christchurch"), or one way
+  assert.equal(named("christchurch", "christchurch", 2, [day("christchurch", "christchurch"), day("christchurch", "christchurch")]), "Custom 2-Day Christchurch Trip");
+  assert.equal(named("christchurch", "kaikoura", 4, [day("christchurch", "christchurch"), day("kaikoura", "kaikoura"), { town: "kaikoura", free: true, items: [] }, day("kaikoura", "kaikoura")]), "4 Days: Christchurch to Kaikōura");
+  // one, two, three
+  assert.equal(named("christchurch", "queenstown", 3, [day("tekapo", "christchurch", "tekapo"), day("queenstown", "queenstown"), day("queenstown")]), "3 Days: Tekapo");
+  assert.equal(named("christchurch", "queenstown", 7, [day("tekapo", "tekapo"), day("wanaka", "wanaka"), day("queenstown")]), "7 Days: Tekapo and Wānaka");
+  assert.equal(named("christchurch", "queenstown", 7, [day("tekapo", "christchurch", "tekapo"), day("aoraki-mount-cook", "aoraki-mount-cook"), day("wanaka", "wanaka"), day("queenstown", "queenstown")]), "7 Days: Tekapo, Aoraki / Mount Cook and Wānaka");
+  // many: the three the owner ranks highest, in the order visited (Ōamaru and Twizel left out)
+  assert.equal(named("christchurch", "queenstown", 7, [day("oamaru", "oamaru"), day("twizel", "twizel"), day("tekapo", "tekapo"), day("aoraki-mount-cook", "aoraki-mount-cook"), day("wanaka", "wanaka"), day("queenstown")]), "7 Days: Tekapo, Aoraki / Mount Cook and Wānaka");
+  // a loop lists the towns between too, each once, in the order it first gets to them
+  assert.equal(named("christchurch", "christchurch", 4, [day("kaikoura", "kaikoura"), day("hanmer-springs", "hanmer-springs", "kaikoura"), day("kaikoura", "kaikoura"), day("christchurch", "christchurch")]), "4 Days: Kaikōura and Hanmer Springs");
+  // a rest day: its night counts, with no place; a day out and back (Glenorchy from Queenstown) counts by its places
+  assert.equal(named("christchurch", "christchurch", 3, [day("wanaka", "wanaka"), { town: "queenstown", free: true, items: [] }, day("christchurch")]), "3 Days: Wānaka and Queenstown");
+  assert.equal(named("queenstown", "queenstown", 3, [day("queenstown", "queenstown"), day("queenstown", "glenorchy", "queenstown"), day("queenstown", "queenstown")]), "3 Days: Glenorchy");
+  // a town only driven through (Twizel, between Mount Cook and Wānaka) has no place or night: it isn't named
+  assert.equal(named("christchurch", "queenstown", 3, [day("aoraki-mount-cook", "tekapo", "aoraki-mount-cook"), day("wanaka", "aoraki-mount-cook", "wanaka"), day("queenstown", "queenstown")]), "3 Days: Tekapo, Aoraki / Mount Cook and Wānaka");
+  // a town not in the owner's ranking comes after every town in it; two not in it: the first visited
+  const more = { ...data, places: { ...data.places, x1: { area: "nowhere" }, x2: { area: "elsewhere" } }, towns: { ...data.towns, nowhere: { name: "Nowhere", placeIds: ["x1"] }, elsewhere: { name: "Elsewhere", placeIds: ["x2"] } } };
+  const odd = (...areas) => tripName(more, { start: "christchurch", days: 5 }, areas.map((a) => ({ town: a, items: [{ siteId: more.towns[a].placeIds[0] }] })).concat([{ town: "queenstown", items: [] }]), "queenstown");
+  assert.equal(odd("nowhere", "invercargill", "timaru", "riverton"), "5 Days: Invercargill, Timaru and Riverton");
+  assert.equal(odd("nowhere", "elsewhere", "timaru", "riverton"), "5 Days: Nowhere, Timaru and Riverton");
+  assert.equal(odd("elsewhere", "nowhere", "timaru"), "5 Days: Elsewhere, Nowhere and Timaru");
+  // the real trips: a rest day out and back is named by where it went, a loop never names its start
+  const m = buildTrips(data, pack, { start: "christchurch", end: "christchurch", days: 14, drive: 120, pace: "easy", food: true, vibes: ["nature"], into: ["Scenic"], activities: ["hot-pools"] }).find((x) => x.key === "built-christchurch-14-loop");
+  assert.equal(nameFault(m, 14), "");
+  assert.doesNotMatch(m.label, /Christchurch/);
 });
 
 test("long slow trip from Invercargill", () => {

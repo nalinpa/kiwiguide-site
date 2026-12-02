@@ -335,7 +335,8 @@ function deckKey(e) {
 function labelOf(list, id) { return list.filter(function (x) { return x.id === id; })[0].label; }
 function and(list, word) { return list.length < 2 ? list.join("") : list.slice(0, -1).join(", ") + " " + (word || "and") + " " + list[list.length - 1]; }
 
-// The reveal's summary: the visitor's own answers, nothing more.
+// The reveal's old summary: the visitor's own answers, nothing more. Not on the page since G-2 (whyBoxes); kept because the app's
+// copy of this file is tested with it (lib/__tests__/quizTrips.test.ts), until the app takes G-2 too.
 function summaryLine(option, st) {
   var parts = [labelOf(PACES, st.pace).toLowerCase(), "up to " + st.drive / 60 + " hours of driving a day"];
   if (st.vibes.length) parts.push(and(st.vibes.map(function (v) { return labelOf(VIBES, v).toLowerCase(); })));
@@ -357,10 +358,40 @@ function measureParams(option, st) {
   return { kind: option.kind, days: option.days.length, start: option.start, end: option.end, pace: st.pace, drive: st.drive };
 }
 
-// The line on a drive day over the visitor's limit.
-function driveLine(minutes, limit) {
+// Driving time as the page says it: "5 h 30", "5 h", or under an hour "30 min"
+function hm(minutes) {
   var h = Math.floor(minutes / 60), m = minutes % 60;
-  return "About " + h + " h" + (m ? " " + String(m).padStart(2, "0") : "") + " of driving. Over your " + limit / 60 + " h limit.";
+  return h ? h + " h" + (m ? " " + String(m).padStart(2, "0") : "") : m + " min";
+}
+// The line on a drive day over the visitor's limit.
+function driveLine(minutes, limit) { return "About " + hm(minutes) + " of driving. Over your " + limit / 60 + " h limit."; }
+
+// "Why this trip?" (G-2, owner 2026-12-02): up to four boxes, { label, line }, each true of the trip t as built (its final days)
+// for the answers st; look(id) is a place. A box that can't be proved is left out. Nothing from who's travelling, their age or
+// how they heard. (It replaces the trip page's long sentence, summaryLine, which the app's copy is still tested with.)
+// - Pace: their answer. Every trip, built or hand-checked, is planned with it (builder.js personalise: Easy takes out a day's
+//   longest walk, Lots of walking adds the long ones, and the pace decides what else goes in and how late).
+// - Driving: their limit, when they were asked and no day goes over it (the days the builder marks overLimit); else the longest
+//   day, from the minutes the page's drive warnings use (driveMinutes). None when no day has any.
+// - Interests: what they said yes to on the cards (kinds of place, activities) that a place in the trip is, in the cards' order,
+//   never one the page says there's nothing for (missing); three, then "and N more".
+// - Food: tips wanted and the trip has a place to eat, or not wanted and it has none.
+function whyBoxes(t, st, look) {
+  var places = [], boxes = [{ label: "Pace", line: labelOf(PACES, st.pace) }];
+  t.days.forEach(function (d) { d.items.forEach(function (it) { places.push(look(it.siteId)); }); });
+  var has = function (key, id) { return places.some(function (p) { return p[key].indexOf(id) >= 0; }); };
+  var most = Math.max.apply(null, [0].concat(t.days.map(function (d) { return d.driveMinutes || 0; })));
+  var kept = !longDrive(st.start, st.end, st.days) && !t.days.some(function (d) { return d.overLimit; });
+  if (most) boxes.push({ label: "Driving", line: kept ? DRIVES.filter(function (d) { return d.id === st.drive; })[0].hint : "Longest day: about " + hm(most) });
+  var picked = [];
+  DECK.forEach(function (c) {
+    if (c.into && st.into.indexOf(c.into) >= 0 && has("category", c.into)) picked.push(labelOf(INTO, c.into));
+    if (c.act && st.activities.indexOf(c.act) >= 0 && t.missing.indexOf(c.act) < 0 && has("activities", c.act)) picked.push(labelOf(ACTIVITIES, c.act));
+  });
+  if (picked.length) boxes.push({ label: "Interests", line: picked.length > 3 ? picked.slice(0, 3).join(", ") + " and " + (picked.length - 3) + " more" : and(picked) });
+  var eats = has("category", "Food");
+  if (st.food === eats) boxes.push({ label: "Food", line: eats ? "Food tips included" : "No food tips, as you asked" });
+  return boxes;
 }
 
 // The price dialog's "What's included" (the app's paywall list, owner 2026-12-02): the custom trip only when a built trip is
@@ -397,7 +428,7 @@ function stepFromHash(hash) {
 }
 
 if (typeof module !== "undefined") {
-  module.exports = { STEPS: STEPS, TOWNS: TOWNS, BANDS: BANDS, MIN_DAYS: MIN_DAYS, minDays: minDays, leastFrom: leastFrom, endsFor: endsFor, finishCards: finishCards, PACES: PACES, WHO: WHO, AGES: AGES, HEARD: HEARD, LONG_DRIVES: LONG_DRIVES, longDrive: longDrive, backStep: backStep, deckStart: deckStart, cardsFor: cardsFor, deckAnswers: deckAnswers, deckYes: deckYes, deckAnswer: deckAnswer, deckKey: deckKey, ACTIVITIES: ACTIVITIES, monthsOf: monthsOf, startDateFor: startDateFor, seasonOf: seasonOf, seasonLine: seasonLine, stepFromHash: stepFromHash, tripPhotos: tripPhotos, stopPhoto: stopPhoto, SEP: SEP, dots: dots, firstOpenStep: firstOpenStep, cleanState: cleanState, activitiesFor: activitiesFor, answersFor: answersFor, revealState: revealState, breakLine: breakLine, measureParams: measureParams, driveLine: driveLine, summaryLine: summaryLine, retryLoad: retryLoad, waitScreen: waitScreen, includedFor: includedFor, onAndroid: onAndroid };
+  module.exports = { STEPS: STEPS, TOWNS: TOWNS, BANDS: BANDS, MIN_DAYS: MIN_DAYS, minDays: minDays, leastFrom: leastFrom, endsFor: endsFor, finishCards: finishCards, PACES: PACES, WHO: WHO, AGES: AGES, HEARD: HEARD, LONG_DRIVES: LONG_DRIVES, longDrive: longDrive, backStep: backStep, deckStart: deckStart, cardsFor: cardsFor, deckAnswers: deckAnswers, deckYes: deckYes, deckAnswer: deckAnswer, deckKey: deckKey, ACTIVITIES: ACTIVITIES, monthsOf: monthsOf, startDateFor: startDateFor, seasonOf: seasonOf, seasonLine: seasonLine, stepFromHash: stepFromHash, tripPhotos: tripPhotos, stopPhoto: stopPhoto, SEP: SEP, dots: dots, firstOpenStep: firstOpenStep, cleanState: cleanState, activitiesFor: activitiesFor, answersFor: answersFor, revealState: revealState, breakLine: breakLine, measureParams: measureParams, driveLine: driveLine, whyBoxes: whyBoxes, summaryLine: summaryLine, retryLoad: retryLoad, waitScreen: waitScreen, includedFor: includedFor, onAndroid: onAndroid };
 }
 
 // ---- the page ----
@@ -586,6 +617,11 @@ if (typeof document !== "undefined") (function () {
     var tab = el.querySelector('.tv-tab[aria-pressed="true"]'), strip = tab.parentNode;
     strip.scrollLeft = tab.offsetLeft - (strip.clientWidth - tab.offsetWidth) / 2; // the open day's tab in view, without moving the page
   }
+  // G-2: "Why this trip?", where the long sentence was: a heading and its boxes (a list, in the page's order), none if no box
+  function whySection(t) {
+    var boxes = whyBoxes(t, st, function (id) { return load.data.places[id]; });
+    return boxes.length ? '<div class="q-why"><h2>Why this trip?</h2><ul role="list">' + boxes.map(function (b) { return "<li><b>" + esc(b.label) + "</b> <span>" + esc(b.line) + "</span></li>"; }).join("") + "</ul></div>" : "";
+  }
   function endLabel(t) { return t.end === t.start ? "Loop · back in " + areaName(t.start) : "Ends in " + areaName(t.end); }
   function routeLine(t) {
     var names = [areaName(t.start)];
@@ -761,7 +797,7 @@ if (typeof document !== "undefined") (function () {
           : owned ? '<p class="q-lead" id="q-unlock-line">' + UNLOCK_LINE.owned + '</p><div class="q-actions q-stack"><button type="button" class="q-cta" data-act="unlock">' + (acct.error ? "Try again" : "Save and open in the app") + "</button></div>"
           : '<div class="q-actions q-stack"><button type="button" class="q-cta" data-act="save">' + (acct.error ? "Try again" : "Save and open in the app") + "</button></div>") +
         '<p class="q-status" id="q-status" role="status"></p>' + (dialog ? "" : '<p class="q-error" id="q-err" role="alert">' + esc(acct.error) + "</p>") +
-        '<p class="q-match">' + esc(summaryLine(t, st)) + "</p>" +
+        whySection(t) +
         (missing.length ? '<p class="q-miss">Nothing for ' + esc(and(missing, "or")) + " on this route.</p>" : "") +
         '<div id="tv" class="q-days tv"></div>' + notes +
         (sline ? '<p class="q-season">' + esc(sline) + "</p>" : "") +
@@ -1244,10 +1280,14 @@ if (typeof document !== "undefined") (function () {
 
   // The page: the title, line and list scroll (the dialog is the one scroller); the bar holds the error, the button with the
   // price, its caption and Not now. The form replaces all but Back to your trip.
+  // G-3: their trip, the one this unlock is for, under the title (and the Android notice): its name, then its start and finish, its
+  // days and when, in the trip page's words. Text only. G-4: How it works, after What's included (both only while selling).
   function showPrice() {
-    var u = unlock, o = u.offer;
+    var u = unlock, o = u.offer, t = u.trip, w = whenLabel();
     if (!u.shown) { u.shown = true; track("paywall_shown"); }
-    showU('<h2 id="u-h">Unlock This Trip</h2>' + (ANDROID && '<p class="q-warn">' + ANDROID + "</p>") + "<p>" + esc(o.offer === "premium" ? WORDS.premium : o.bundle ? WORDS.bundle : WORDS.trip) + "</p>" + includedList(o),
+    showU('<h2 id="u-h">Unlock This Trip</h2>' + (ANDROID && '<p class="q-warn">' + ANDROID + "</p>") +
+      '<div class="q-paytrip"><p>' + esc(t.label) + "</p><p>" + esc(areaName(t.start) + (t.end === t.start ? " and back" : " → " + areaName(t.end))) + " · " + days(t.days.length) + (w ? " · " + esc(w) : "") + "</p></div>" +
+      "<p>" + esc(o.offer === "premium" ? WORDS.premium : o.bundle ? WORDS.bundle : WORDS.trip) + "</p>" + includedList(o) + HOW,
       '<div class="q-pay-bar"><p class="q-error" id="u-err" role="alert"></p>' +
       buttons('<button type="button" class="q-cta" data-u="pay">Unlock for ' + esc(priceLabel(u.offer.priceCents, u.offer.currency)) + "</button>" + ONCE, LATER) + "</div>");
   }
@@ -1258,6 +1298,10 @@ if (typeof document !== "undefined") (function () {
         "<span><b>" + esc(x.name) + "</b> " + esc(x.line) + "</span></li>";
     }).join("") + "</ul>";
   }
+  // a numbered list read as one (role: Safari drops an unbulleted list's); the number is a word in the circle, not only its colour
+  var HOW = '<h3>How it works</h3><ol class="q-inc q-how" role="list">' + [["Pay once.", "No subscription."], ["Get the free app.", "For iPhone and iPad. Sign in with the same account."], ["Open Trips.", "Your trip is there, ready to change."]].map(function (s, i) {
+    return '<li><span class="q-n">' + (i + 1) + "</span><span><b>" + s[0] + "</b> " + s[1] + "</span></li>";
+  }).join("") + "</ol>";
   function showCredit() {
     showU('<h2 id="u-h">Unlock This Trip</h2><p>' + esc(WORDS.credit) + '</p><p class="q-error" id="u-err" role="alert"></p>' +
       buttons('<button type="button" class="q-cta" data-u="go">Unlock This Trip</button>', LATER));

@@ -44,6 +44,26 @@ var TOWNS_RANKED = [
 // +1 for the top town down to -1 for the bottom; a town not in the list counts as the middle
 function townPref(t) { var i = TOWNS_RANKED.indexOf(t); return i < 0 ? 0 : 1 - 2 * i / (TOWNS_RANKED.length - 1); }
 
+// A built trip's name, from its route (owner, 2026-12-02): "7 Days: Tekapo, Aoraki / Mount Cook and Wānaka". The towns it
+// spends time in between the start and the finish, from its final days (a place in its plan, or a night there; a town it only
+// drives through has neither), in the order it gets to them, each once. More than three: the three highest in TOWNS_RANKED (a
+// town not in it after all the others; between two of those, the one visited first). None: "4 Days: Christchurch to
+// Kaikōura", or, back where it started, "Custom 2-Day Christchurch Trip" (not "2 Days in Christchurch": too close to the
+// free "Two Days in Christchurch"). The same days always give the same name; it's also what the trip is saved as.
+function tripName(data, ans, days, end) {
+  var towns = [], name = function (t) { return data.towns[t].name; };
+  var rank = function (t) { var i = TOWNS_RANKED.indexOf(t); return i < 0 ? Infinity : i; };
+  days.forEach(function (d) {
+    d.items.map(function (it) { return data.places[it.siteId].area; }).concat([d.town]).forEach(function (t) {
+      if (t !== ans.start && t !== end && towns.indexOf(t) < 0) towns.push(t);
+    });
+  });
+  var top = towns.slice().sort(function (a, b) { return rank(a) - rank(b) || towns.indexOf(a) - towns.indexOf(b); }).slice(0, 3); // (two not in it: NaN, so visited first)
+  var named = towns.filter(function (t) { return top.indexOf(t) >= 0; }).map(name);
+  if (!named.length) return end === ans.start ? "Custom " + ans.days + "-Day " + name(ans.start) + " Trip" : ans.days + " Days: " + name(ans.start) + " to " + name(end);
+  return ans.days + " Days: " + (named.length < 2 ? named[0] : named.slice(0, -1).join(", ") + " and " + named[named.length - 1]);
+}
+
 function foodOnly(p) { return p.category.length === 1 && p.category[0] === "Food"; }
 function longWalk(p) { return p.category.indexOf("Walks") >= 0 && p.slots >= 4; }
 // A sight the builder may put in by itself: not food (food tips come with the day blocks), a long walk only for Lots of walking.
@@ -878,8 +898,7 @@ function buildTrips(data, pack, ans) {
   });
   built.forEach(function (r) {
     r.kind = "built";
-    r.key = "built-" + ans.start + "-" + ans.days + "-" + (r.end === ans.start ? "loop" : "oneway");
-    r.label = "South Island in " + ans.days + " Days";
+    r.key = "built-" + ans.start + "-" + ans.days + "-" + (r.end === ans.start ? "loop" : "oneway"); // (its name comes from its final days: tripName)
   });
   var suggested = data.templates.filter(function (t) { return t.start === ans.start && t.blockIds.length === ans.days; }).map(function (t) {
     var look = function (id) { return data.places[id]; };
@@ -890,8 +909,8 @@ function buildTrips(data, pack, ans) {
     var p = personalise(data, pack, ans, r);
     if (r.stay && p.days.some(function (d) { return d.free; })) return null; // the town ran out of places
     if (r.kind === "built" && !r.stay) p = moveEmpty(data, pack, ans, r, doubtfulDay(data, pack, ans, r, milfordDay(data, pack, ans, r, p)));
-    return { kind: r.kind, key: r.key, label: r.label, start: ans.start, end: r.end, days: p.days, missing: p.missing };
+    return { kind: r.kind, key: r.key, label: r.kind === "built" ? tripName(data, ans, p.days, r.end) : r.label, start: ans.start, end: r.end, days: p.days, missing: p.missing };
   }).filter(Boolean);
 }
 
-if (typeof module !== "undefined") module.exports = { buildTrips: buildTrips, TOWNS_RANKED: TOWNS_RANKED, townCost: townCost, TOP_UP: TOP_UP, onWay: onWay, townSpot: townSpot, closeUp: closeUp, mayAdd: mayAdd, ONE_DAY: ONE_DAY, nearbyTowns: nearbyTowns, DAY_OUT: DAY_OUT, FAVOURITES: FAVOURITES, START_MORNING: START_MORNING, START_PUSH: START_PUSH, ARRIVE: ARRIVE, AFTERNOON: AFTERNOON, MOVES: MOVES, moveStops: moveStops, SPARE_TOWNS: SPARE_TOWNS, MILFORD: MILFORD, EARLIER: EARLIER, moveEarlier: moveEarlier, dayOut: dayOut, lateOk: lateOk };
+if (typeof module !== "undefined") module.exports = { buildTrips: buildTrips, TOWNS_RANKED: TOWNS_RANKED, townCost: townCost, TOP_UP: TOP_UP, onWay: onWay, townSpot: townSpot, closeUp: closeUp, mayAdd: mayAdd, ONE_DAY: ONE_DAY, nearbyTowns: nearbyTowns, DAY_OUT: DAY_OUT, FAVOURITES: FAVOURITES, START_MORNING: START_MORNING, START_PUSH: START_PUSH, ARRIVE: ARRIVE, AFTERNOON: AFTERNOON, MOVES: MOVES, moveStops: moveStops, SPARE_TOWNS: SPARE_TOWNS, MILFORD: MILFORD, EARLIER: EARLIER, moveEarlier: moveEarlier, dayOut: dayOut, lateOk: lateOk, tripName: tripName };

@@ -442,7 +442,8 @@ footer .brand { text-decoration: none; }
 .q-bar div { height: 100%; width: 8%; background: var(--accent); border-radius: 4px; transition: width 0.25s ease; }
 .q-brand { font-weight: 800; font-size: 0.875rem; color: var(--ink); text-decoration: none; flex-shrink: 0; }
 .q-main { touch-action: manipulation; flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; padding: 8px 16px 24px; display: flex; flex-direction: column; gap: 12px; }
-.q-main h1 { margin: 0 0 8px; max-width: none; font-size: clamp(1.75rem, 7vw, 2.1rem); line-height: 1.15; text-wrap: balance; }
+/* (a trip's name can hold a word wider than a 320px screen at 200% text, Queenstown or Christchurch: it wraps, G-1) */
+.q-main h1 { margin: 0 0 8px; max-width: none; font-size: clamp(1.75rem, 7vw, 2.1rem); line-height: 1.15; text-wrap: balance; overflow-wrap: break-word; }
 .q-main h1:focus { outline: none; }
 .q-kicker { margin: 0; font-size: 0.9375rem; font-weight: 600; color: var(--muted); }
 .q-main > :not(.q-deck) { flex-shrink: 0; }
@@ -500,7 +501,12 @@ footer .brand { text-decoration: none; }
 /* The reveal */
 .q-when { margin: 0; color: var(--muted); }
 .q-when b { color: var(--ink); }
-.q-match { margin: 4px 0 0; color: var(--muted); line-height: 1.45; }
+/* G-2: Why this trip? Boxes with an edge, each a label then its line; two to a row where they fit, one at larger text */
+.q-why h2 { margin: 4px 0 8px; max-width: none; font-size: 1.0625rem; font-weight: 800; letter-spacing: normal; line-height: 1.3; }
+.q-why ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); gap: 8px; }
+.q-why li { padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--bar); line-height: 1.35; overflow-wrap: anywhere; }
+.q-why b { display: block; margin-bottom: 2px; font-size: 0.8125rem; color: var(--muted); }
+.q-why span { font-weight: 600; }
 .q-nb { white-space: nowrap; }
 .q-link.q-restart { align-self: center; min-height: 44px; padding: 0 12px; font-size: 0.9375rem; font-weight: 600; color: var(--muted); }
 .q-season { margin: 12px 0 0; color: var(--muted); line-height: 1.45; }
@@ -594,6 +600,12 @@ button.q-cta:disabled { opacity: 0.6; cursor: default; }
 .q-inc li { display: flex; align-items: flex-start; gap: 12px; font-size: 0.9375rem; line-height: 1.4; color: var(--muted); }
 .q-inc svg { flex-shrink: 0; width: 26px; height: 26px; padding: 5px; border-radius: 50%; background: var(--teal); color: #fff; }
 .q-inc b { display: block; color: var(--ink); font-size: 1rem; }
+/* G-4: How it works, numbered: the number in a circle, as on the done page, growing with the text */
+.q-how .q-n { display: flex; align-items: center; justify-content: center; flex-shrink: 0; width: 1.625rem; height: 1.625rem; border-radius: 50%; background: var(--kiwi); color: #12292c; font-size: 0.875rem; font-weight: 800; }
+/* G-3: their trip, under the paywall's title: its name, then where, how long and when; text, not a button */
+.q-paytrip { margin: 0 0 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--bar); overflow-wrap: anywhere; }
+.q-paytrip p { margin: 0; font-size: 0.9375rem; line-height: 1.35; color: var(--muted); }
+.q-paytrip p:first-child { margin-bottom: 2px; font-size: 1rem; font-weight: 800; color: var(--ink); }
 .q-pay-bar { position: sticky; bottom: 0; z-index: 1; flex: none; padding-block: 12px; border-top: 1px solid var(--line); background: var(--bar); box-shadow: 0 -10px 16px -12px var(--shade-deep); }
 .q-page > :not(.q-body):has(.q-pay-bar) { position: sticky; bottom: 0; z-index: 1; flex: none; } /* a wrapper round the bar sticks in its place */
 .q-pay-bar, .q-top, .q-body { padding-inline: max(20px, calc((100% - 480px) / 2)); }

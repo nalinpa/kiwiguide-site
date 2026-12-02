@@ -181,7 +181,8 @@ function boot(answers, w0 = {}) {
   // w.fontsIn(): the web fonts have arrived
   root.querySelectorAll = (s) => (s === ".q-btn" && w.cards) || [];
   document.fonts = { addEventListener(t, f) { if (t === "loadingdone") w.fontsIn = f; } };
-  const fn = new Function("window", "document", "location", "history", "sessionStorage", "fetch", "crypto", "matchMedia", "setTimeout", "clearTimeout", "Date", "with (window) {\n" + CODE + "\n}");
+  // w.code: the page's code changed for one test (G-2: a trip with no box to show)
+  const fn = new Function("window", "document", "location", "history", "sessionStorage", "fetch", "crypto", "matchMedia", "setTimeout", "clearTimeout", "Date", "with (window) {\n" + (w.code ? w.code(CODE) : CODE) + "\n}");
   let uuid = 0;
   // a 1 second timer is the page giving up on a move that never landed: it runs when the test says (timeUp); the rest run at once
   // (a call's time limit, 30 seconds or what is left of 90, never runs by itself)
@@ -319,7 +320,7 @@ test("W13: the unlock saves its own trip, not whichever is on screen", async () 
   await p.pick(BUILT);
   await p.click("unlock");
   await p.dlg("go");
-  assert.deepEqual(p.w.saves.map((s) => s.title), ["South Island in 2 Days"]);
+  assert.deepEqual(p.w.saves.map((s) => s.title), [built(ANSWERS("christchurch", "christchurch", 2), BUILT).label]); // (G-1: its route's name)
   assert.equal(p.w.spends.length, 1);
 });
 
@@ -722,8 +723,10 @@ function tops(html) {
 const pageClass = (p) => p.ud.className.split(" ").includes("q-page");
 const isPage = (p) => !!p.ud && p.ud.open && pageClass(p);
 const isPopup = (p) => !!p.ud && p.ud.open && !pageClass(p);
-const items = (h) => [...h.matchAll(/<b>([^<]*)<\/b> ([^<]*)<\/span><\/li>/g)].map((m) => ({ name: m[1], line: m[2] }));
-const LIST = /What's included|q-inc|One payment|q-pay-bar|data-u="pay"|\$\d/;
+// What's included, each name with its line (G-4's How it works comes after it, in the same shape: left out)
+const items = (h) => [...(h.match(/<ul class="q-inc"[^]*?<\/ul>/) || [""])[0].matchAll(/<b>([^<]*)<\/b> ([^<]*)<\/span><\/li>/g)].map((m) => ({ name: m[1], line: m[2] }));
+// what only the selling page has (G-3's trip and G-4's How it works too)
+const LIST = /What's included|q-inc|How it works|q-paytrip|One payment|q-pay-bar|data-u="pay"|\$\d/;
 // the tab's history as step names; * is the page's own entry
 const steps = (p) => p.hist.list.map((e) => STEPS[+e.hash.slice(1)] + (e.state && e.state.page ? "*" : ""));
 const step = (p) => STEPS[+p.location.hash.slice(1)];
@@ -762,8 +765,9 @@ test("B-1, B-2: selling is a page: Back to your trip on top, then the title, lin
     const [top, body, bar, ...rest] = tops(p.udHtml());
     assert.deepEqual(rest, [], what + ": the bar is the last thing on the page, in nothing else");
     assert.match(top, /^<div class="q-top"><button type="button" class="q-up" data-u="back">.*Back to your trip<\/button><\/div>$/);
-    assert.ok(body.startsWith('<div class="q-body"><h2 id="u-h">Unlock This Trip</h2><p>' + line + "</p><h3>What's included</h3>" + '<ul class="q-inc" role="list"><li>'), what + ": " + body.slice(0, 300));
-    assert.ok(body.endsWith("</li></ul></div>"), what + ": the list ends the part that scrolls");
+    // (G-3: their trip between the title and the line; G-4: How it works after the list)
+    assert.ok(body.startsWith('<div class="q-body"><h2 id="u-h">Unlock This Trip</h2>' + payTrip(built(CHRIST_QT(), key).label, "Christchurch → Queenstown ∙ 4 days") + "<p>" + line + "</p><h3>What's included</h3>" + '<ul class="q-inc" role="list"><li>'), what + ": " + body.slice(0, 400));
+    assert.ok(body.endsWith("</li></ul>" + HOW_IT_WORKS + "</div>"), what + ": the list, then How it works, end the part that scrolls");
     assert.deepEqual(items(body), includedFor(sold, data.templates.length), what + ": every name with its own line");
     assert.match(bar, /^<div class="q-pay-bar"><p class="q-error" id="u-err" role="alert"><\/p><div class="q-actions q-stack"><button type="button" class="q-cta" data-u="pay">Unlock for \$\d+\.00<\/button><p class="q-once">One payment\. No subscription\. <span class="q-devices">For iPhone and iPad\. <\/span><a href="\/terms\/" target="_blank" rel="noopener">Terms<\/a><\/p><button type="button" class="q-again" data-u="later">Not now<\/button><\/div><\/div>$/, what + ": the error, the button, the caption directly under it (F-1: for iPhone and iPad, then Terms), Not now");
     assert.equal(p.udHtml().match(/\$/g).length, 1, what + ": one price, on the button");
@@ -2048,7 +2052,7 @@ test("BF-1: a Replace's save (PUT) with no clear answer: the same, and their tri
     await p.wait(5000);
     assert.ok(savedNow(p), name + ": " + p.udHtml().slice(-260));
     assert.equal(p.w.asked[from], "GET TRIPS", name);
-    assert.deepEqual([p.w.trips.map((t) => t.id), p.w.trips[0].title, asks(p, "PUT TRIPS/theirs"), asks(p, "POST TRIPS")], [["theirs"], "South Island in 4 Days", arrived ? 1 : 2, 0], name);
+    assert.deepEqual([p.w.trips.map((t) => t.id), p.w.trips[0].title, asks(p, "PUT TRIPS/theirs"), asks(p, "POST TRIPS")], [["theirs"], built(CHRIST_QT(), BUILT4).label, arrived ? 1 : 2, 0], name);
     ends(p, name);
     assert.deepEqual(p.w.events.filter((e) => e[0] === "trip_saved").map((e) => e[1].replaced), [true], name + ": they chose Replace");
   }
@@ -3280,7 +3284,7 @@ test("F-1: the paywall says it's for iPhone and iPad; on Android a notice comes 
     await p.click("unlock");
     assert.ok(isPage(p), name);
     const [, body, bar] = tops(p.udHtml());
-    assert.ok(body.startsWith('<div class="q-body"><h2 id="u-h">Unlock This Trip</h2>' + (android ? '<p class="q-warn">' + NOT_ANDROID + "</p>" : "") + "<p>"), name + ": " + body.slice(0, 240));
+    assert.ok(body.startsWith('<div class="q-body"><h2 id="u-h">Unlock This Trip</h2>' + (android ? '<p class="q-warn">' + NOT_ANDROID + "</p>" : "") + '<div class="q-paytrip">'), name + ": " + body.slice(0, 240)); // (then G-3's trip)
     assert.equal((p.udHtml().match(/Android/g) || []).length, android ? 1 : 0, name + ": once, and only there");
     assert.match(bar, /<p class="q-once">One payment\. No subscription\. <span class="q-devices">For iPhone and iPad\. <\/span><a href="\/terms\/" target="_blank" rel="noopener">Terms<\/a><\/p>/, name + ": the bar, always (its own span: very short screens leave it out, styles.css)");
     assert.doesNotMatch(p.html(), /Android|iPhone and iPad/, name + ": not on the trip under it");
@@ -3422,7 +3426,7 @@ test("F-7 (#23): they chose Replace, its save never got there, and they changed 
       continue;
     }
     assert.ok(savedNow(p), what + ": saved with no other screen: " + p.udHtml().slice(-200));
-    assert.deepEqual([p.w.trips.map((t) => t.id), p.w.trips[0].title, asks(p, "POST TRIPS"), asks(p, "PUT TRIPS/theirs"), p.w.spends], [["theirs"], "South Island in 4 Days", 0, 2, ["uuid-1"]], what + ": replaced, as they chose again");
+    assert.deepEqual([p.w.trips.map((t) => t.id), p.w.trips[0].title, asks(p, "POST TRIPS"), asks(p, "PUT TRIPS/theirs"), p.w.spends], [["theirs"], built(CHRIST_QT(), BUILT4).label, 0, 2, ["uuid-1"]], what + ": replaced, as they chose again");
     ends(p, what);
   }
 });
@@ -3529,4 +3533,147 @@ test("the stand-in browser is at the preview host: checkout goes to staging, and
   await p.dlg("pay");
   assert.ok(p.w.calls.includes("POST COMMERCE/checkout"), "the stand-in server only answers the staging address");
   assert.deepEqual(p.forms.map((f) => f.key), ["pk_test_51UFQzuKL24Ka53qRKEZ0uiS1Aqt8pYfism0Fxv9E5BRAVMJAxgXFpVSsKYQKhrC6xYsrnFJVxlegz1EO6tLMv7dj00JwOUhA2W"]);
+});
+
+// ---- Part G: a trip that feels like theirs ----
+// G-3: the paywall's panel, as drawn (the page's dots: the centred one); G-4: How it works, word for word
+const payTrip = (name, line) => '<div class="q-paytrip"><p>' + text(name).replace(/&#39;/g, "'") + "</p><p>" + line + "</p></div>";
+const HOW_IT_WORKS = '<h3>How it works</h3><ol class="q-inc q-how" role="list">' +
+  '<li><span class="q-n">1</span><span><b>Pay once.</b> No subscription.</span></li>' +
+  '<li><span class="q-n">2</span><span><b>Get the free app.</b> For iPhone and iPad. Sign in with the same account.</span></li>' +
+  '<li><span class="q-n">3</span><span><b>Open Trips.</b> Your trip is there, ready to change.</span></li></ol>';
+const { whyBoxes } = req("../public/plan/quiz.js");
+const cardName = (p, key) => (p.html().match(new RegExp('data-val="' + key + '">.*?<strong>([^<]*)</strong>')) || [])[1];
+const h1 = (p) => (p.html().match(/<h1 tabindex="-1">([^<]*)<\/h1>/) || [])[1];
+
+test("G-1: one name everywhere: the trip card, the trip page, the paywall and the done page say it, the trip is saved under it, and it never says Your", async () => {
+  // (Christchurch and back in 2 days at an easy pace, 2 hours' driving: no town between)
+  for (const [key, answers, w0] of [[BUILT4, CHRIST_QT(), {}], [BUILT, { ...ANSWERS("christchurch", "christchurch", 2), pace: "easy", drive: 120 }, {}], [BUILT, ANSWERS("christchurch", "christchurch", 2), {}], [HAND, CHRIST_QT(), {}], [BUILT4, CHRIST_QT(), { trips: OLD_TRIP() }]]) {
+    const name = built(answers, key).label, what = key + " (" + name + ")" + (w0.trips ? ", replacing their trip" : "");
+    assert.doesNotMatch(name, /\byour\b/i);
+    if (key === BUILT && answers.pace === "easy") assert.equal(name, "Custom 2-Day Christchurch Trip");
+    if (key === HAND) assert.equal(name, "Christchurch to Queenstown via Tekapo and Mount Cook", "a hand-checked trip keeps its own");
+    const p = boot(answers, w0);
+    await p.signIn();
+    await p.go("choice");
+    assert.equal(cardName(p, key), text(name), what + ": the card");
+    await p.click("pick", key);
+    assert.equal(h1(p), text(name), what + ": the trip page");
+    await p.click("unlock");
+    if (w0.trips) { assert.match(p.html(), /Your account already has a trip/); await p.click("replace"); }
+    assert.ok(p.udHtml().includes('<div class="q-paytrip"><p>' + text(name) + "</p>"), what + ": the paywall");
+    await p.dlg("pay");
+    if (key === HAND) p.w.premium = true; else p.w.paidTrips = 1;
+    await p.complete();
+    assert.deepEqual(p.w.saves.map((s) => [s.m, s.title]), [[w0.trips ? "PUT" : "POST", name]], what + ": saved under it");
+    assert.ok(p.html().includes('<h1 tabindex="-1">Your trip is saved</h1><p class="q-lead">' + text(name) + "</p>"), what + ": the done page");
+  }
+});
+
+test("G-2: Why this trip? stands where the long sentence was, for built and hand-checked trips, with boxes true of the trip; the Nothing for line and the activity lines stay", async () => {
+  const answers = { ...CHRIST_QT(), into: ["Scenic", "Walks"], activities: ["stargazing", "wine"] };
+  for (const key of [BUILT4, HAND]) {
+    const p = await shown(answers, key), t = built(answers, key);
+    const boxes = whyBoxes(t, answers, (id) => data.places[id]);
+    assert.deepEqual(boxes.map((b) => b.label), ["Pace", "Driving", "Interests", "Food"], key);
+    const section = '<div class="q-why"><h2>Why this trip?</h2><ul role="list">' + boxes.map((b) => "<li><b>" + b.label + "</b> <span>" + text(b.line) + "</span></li>").join("") + "</ul></div>";
+    assert.ok(p.html().includes('<p class="q-error" id="q-err" role="alert"></p>' + section + '<p class="q-miss">Nothing for wine on this route.</p><div id="tv"'), key + ": " + p.html().slice(p.html().indexOf("q-err"), p.html().indexOf('id="tv"')));
+    assert.doesNotMatch(p.html(), /Built for you:|Hand-checked trip:|q-match/, key + ": the long sentence has gone");
+    assert.match(p.html(), /<p class="q-act">Stargazing: [^<]*\(Day \d\)/, key + ": where each activity is");
+  }
+  // a trip with no box to show: no heading either
+  const p = await shown(answers, BUILT4, { code: (c) => c.replace("var boxes = whyBoxes(", "var boxes = [] || whyBoxes(") });
+  assert.doesNotMatch(p.html(), /Why this trip|q-why/);
+  assert.match(p.html(), /<p class="q-error" id="q-err" role="alert"><\/p><p class="q-miss">/);
+});
+
+test("G-3: their trip on the paywall: its name, start and finish, days and when (the trip page's words), after the title and the Android notice, before the line; not a button", async () => {
+  const days = (p) => (p.html().match(/<span class="q-nb">([^<]*)\.<\/span>/) || [])[1]; // the trip page's own words for the days and when
+  const month = new Date(summer()[0].year, summer()[0].month).toLocaleString("en", { month: "long" }) + " " + summer()[0].year;
+  for (const [what, answers, key, route, expect, w0] of [
+    ["a built one-way", CHRIST_QT(), BUILT4, "Christchurch → Queenstown", "4 days"],
+    ["a built loop", ANSWERS("christchurch", "christchurch", 2), BUILT, "Christchurch and back", "2 days"],
+    ["a hand-checked trip in a month", SUMMER(), HAND, "Christchurch → Queenstown", "4 days ∙ " + month],
+    ["a built trip in a month", SUMMER(), BUILT4, "Christchurch → Queenstown", "4 days ∙ " + month],
+    ["a built trip in a season", { ...CHRIST_QT(), season: "autumn" }, BUILT4, "Christchurch → Queenstown", "4 days ∙ Autumn"],
+    ["on Android", CHRIST_QT(), BUILT4, "Christchurch → Queenstown", "4 days", { nav: { userAgent: UA_ANDROID } }],
+  ]) {
+    const p = boot(answers, w0);
+    await p.signIn();
+    await p.pick(key);
+    const when = days(p);
+    assert.equal(when, expect, what + ": the trip page");
+    await p.click("unlock");
+    assert.ok(isPage(p), what);
+    const body = tops(p.udHtml())[1];
+    assert.ok(body.startsWith('<div class="q-body"><h2 id="u-h">Unlock This Trip</h2>' + (w0 ? '<p class="q-warn">' + NOT_ANDROID + "</p>" : "") + payTrip(built(answers, key).label, route + " ∙ " + when) + "<p>"), what + ": " + body.slice(0, 400));
+    assert.doesNotMatch(body.slice(body.indexOf("q-paytrip"), body.indexOf("</div>", body.indexOf("q-paytrip"))), /<button|<a |data-u|tabindex/, what + ": nothing to press");
+  }
+});
+
+test("G-3: the panel shows the trip the paywall opened for, after another was picked or unlocked, never another trip on the page", async () => {
+  const p = boot(CHRIST_QT());
+  await p.signIn();
+  const panelName = () => (p.udHtml().match(/<div class="q-paytrip"><p>([^<]*)<\/p>/) || [])[1];
+  await p.pick(BUILT4);
+  await p.pick(HAND); // picked one, then another: the paywall is for the one on screen
+  await p.click("unlock");
+  assert.equal(panelName(), text(built(CHRIST_QT(), HAND).label));
+  await p.dlg("later");
+  await p.pick(BUILT4);
+  await p.click("unlock");
+  assert.equal(panelName(), text(built(CHRIST_QT(), BUILT4).label), "a second trip's paywall: its own");
+  await p.dlg("back");
+  await p.pick(HAND);
+  await p.click("unlock");
+  assert.equal(panelName(), text(built(CHRIST_QT(), HAND).label), "and back to the first: its own again");
+  // the trip changes under an unlock (another answer, the same key): its paywall says the trip that's shown now
+  await p.dlg("later");
+  await changeFood(p);
+  await p.pick(BUILT4);
+  const now = built({ ...CHRIST_QT(), food: false }, BUILT4).label;
+  await p.click("unlock");
+  assert.equal(panelName(), text(now));
+  assert.equal(h1(p), text(now));
+});
+
+test("G-3, G-4: How it works comes after What's included, as a numbered list; the trip and How it works are only on the selling page, never on the form, saving, the paid wait, an error or a pop-up", async () => {
+  const sells = (p, what) => { assert.ok(isPage(p) && p.udHtml().includes(HOW_IT_WORKS + "</div>") && /q-paytrip/.test(p.udHtml()), what + ": the page sells, with its trip and How it works"); assert.equal((p.udHtml().match(/How it works/g) || []).length, 1); };
+  const none = (p, what) => assert.doesNotMatch(p.udHtml(), /How it works|q-how|q-paytrip|What's included/, what + ": nothing of the selling page");
+  for (const key of [BUILT4, HAND]) {
+    const p = await atTrip({ saveFails: true }, key);
+    await p.click("unlock");
+    sells(p, key);
+    assert.ok(p.udHtml().indexOf("<h3>What's included</h3>") < p.udHtml().indexOf("<h3>How it works</h3>"), key + ": after What's included");
+    await p.dlg("pay");
+    none(p, key + ": the form");
+    p.w.hold = "COMMERCE/entitlements?fresh=1";
+    p.forms[0].opts.onComplete();
+    await tick();
+    none(p, key + ": saving");
+    p.w.release();
+    await tick(60);
+    assert.match(p.udHtml(), /will show on your account shortly/);
+    none(p, key + ": the paid wait");
+    if (key === HAND) p.w.premium = true; else p.w.paidTrips = 1;
+    await p.dlg("retry");
+    assert.match(p.udHtml(), /isn't saved yet|could not be saved/);
+    none(p, key + ": a save that failed");
+  }
+  let p = await atTrip({ paidTrips: 1 });
+  await p.click("unlock");
+  assert.ok(isPopup(p));
+  none(p, "the no-charge pop-up");
+  p = await atTrip({ offersFail: true });
+  await p.click("unlock");
+  assert.ok(isPopup(p));
+  none(p, "payments out of reach");
+  p.w.offersFail = false;
+  await p.dlg("retry");
+  sells(p, "then something to sell");
+  p = await atTrip({ checkoutFails: 500 });
+  await p.click("unlock");
+  await p.dlg("pay");
+  assert.match(p.text("u-err"), /We couldn't reach payments/);
+  sells(p, "a checkout that failed keeps the page as it was, its error in the bar"); // B-3: the page stays, its button tries again
 });

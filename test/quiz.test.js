@@ -339,6 +339,114 @@ test("measure params: kind, days, start, end, pace, drive, and nothing typed", (
   assert.equal((src.match(/track\("trip_saved", Object\.assign\(\{ trip: st\.pick, replaced: (true|false) \}, measureParams\(/g) || []).length, 2);
 });
 
+// ---- G-2: "Why this trip?" ----
+const B = req("../public/plan/builder.js"), packG = req("../public/plan/pack.js");
+const look = (id) => data.places[id];
+// a trip of the days given: [town, driveMinutes, overLimit, ...places]
+const tripOf = (kind, start, end, ...days) => ({ kind, start, end, missing: [], days: days.map(([town, driveMinutes, overLimit, ...ids]) => ({ town, driveMinutes, overLimit, items: ids.map((siteId) => ({ siteId })) })) });
+const ST = (more) => ({ ...full, start: "christchurch", end: "queenstown", days: 3, pace: "some", drive: 240, into: [], activities: [], food: true, ...more });
+const box = (boxes, label) => (boxes.find((b) => b.label === label) || {}).line;
+const hm = (min) => (min < 60 ? min + " min" : Math.floor(min / 60) + " h" + (min % 60 ? " " + String(min % 60).padStart(2, "0") : ""));
+
+test("G-2: why this trip: pace, driving, interests and food, in that order, each only when it's true of the trip; nothing from who's travelling, their age or how they heard", () => {
+  const t = tripOf("built", "christchurch", "queenstown", ["tekapo", 150, false, "bridle-path", "akaroa-harbour-lookout", "a-la-baguette"], ["wanaka", 240, false, "glacier-hot-pools"], ["queenstown", 60, false, "allans-beach"]);
+  const st = ST({ into: ["Scenic", "Walks", "Culture"], activities: ["hot-pools"] });
+  assert.deepEqual(Q.whyBoxes(t, st, look), [
+    { label: "Pace", line: "Some walking" },
+    { label: "Driving", line: "Up to 4 hours a day" },
+    { label: "Interests", line: "Scenic, Walks and Hot pools" }, // Culture: nothing in this trip is
+    { label: "Food", line: "Food tips included" },
+  ]);
+  // the same for a hand-checked trip, and whatever they said about who, their age and how they heard
+  assert.deepEqual(Q.whyBoxes({ ...t, kind: "suggested" }, { ...st, who: "family", age: "60+", heard: "friend" }, look), Q.whyBoxes(t, st, look));
+  for (const p of Q.PACES) assert.equal(box(Q.whyBoxes(t, { ...st, pace: p.id }, look), "Pace"), p.label);
+});
+
+test("G-2: driving: their limit when they were asked and no day goes over it, else the longest day as the drive warnings count it; none with no driving", () => {
+  const st = ST({ drive: 240 });
+  const over = tripOf("built", "christchurch", "queenstown", ["tekapo", 330, true, "bridle-path"], ["wanaka", 90, false, "bridle-path"], ["queenstown", 0, false, "bridle-path"]);
+  assert.equal(box(Q.whyBoxes(over, st, look), "Driving"), "Longest day: about 5 h 30");
+  const under = tripOf("built", "christchurch", "queenstown", ["tekapo", 240, false, "bridle-path"], ["queenstown", 120, false]);
+  assert.equal(box(Q.whyBoxes(under, st, look), "Driving"), "Up to 4 hours a day");
+  assert.equal(box(Q.whyBoxes(tripOf("built", "christchurch", "queenstown", ["tekapo", 120, false, "bridle-path"]), { ...st, drive: 120 }, look), "Driving"), "Up to 2 hours a day", "their own limit");
+  // not asked: a long way in few days (quiz.js longDrive); the quiz set Happy to drive
+  const far = ST({ start: "christchurch", end: "picton", days: 2, drive: 360 });
+  assert.ok(Q.longDrive(far.start, far.end, far.days));
+  assert.equal(box(Q.whyBoxes(tripOf("built", "christchurch", "picton", ["kaikoura", 150, false, "bridle-path"], ["picton", 150, false]), far, look), "Driving"), "Longest day: about 2 h 30");
+  assert.equal(box(Q.whyBoxes(tripOf("built", "christchurch", "picton", ["kaikoura", 60, false, "bridle-path"], ["picton", 45, false]), far, look), "Driving"), "Longest day: about 1 h");
+  assert.equal(box(Q.whyBoxes(tripOf("built", "christchurch", "picton", ["kaikoura", 30, false, "bridle-path"], ["picton", 0, false]), far, look), "Driving"), "Longest day: about 30 min");
+  assert.equal(box(Q.whyBoxes(tripOf("built", "christchurch", "christchurch", ["christchurch", 30, false, "bridle-path"], ["christchurch", 0, false]), ST({ end: "christchurch", days: 2, drive: 120 }), look), "Driving"), "Up to 2 hours a day");
+  // no driving on any day (a free day has none): no box
+  const still = tripOf("built", "christchurch", "christchurch", ["christchurch", 0, false, "bridle-path"], ["christchurch", undefined, undefined]);
+  assert.equal(box(Q.whyBoxes(still, ST({ end: "christchurch", days: 2 }), look), "Driving"), undefined);
+  // the drive warnings say the same hours and minutes
+  assert.equal(Q.driveLine(330, 240), "About 5 h 30 of driving. Over your 4 h limit.");
+});
+
+test("G-2: interests: only those they picked that this trip has a place for, in the order the cards list them, up to three, then 'and N more'; never one the page says there's nothing for", () => {
+  const t = tripOf("built", "christchurch", "queenstown", ["tekapo", 60, false, "bridle-path", "akaroa-harbour-lookout", "allans-beach", "corsair-bay"], ["wanaka", 60, false, "glacier-hot-pools", "christchurch-art-gallery"], ["queenstown", 60, false]);
+  const pick = (into, activities, more) => box(Q.whyBoxes({ ...t, ...more }, ST({ into, activities }), look), "Interests");
+  assert.equal(pick(["Scenic"], []), "Scenic");
+  assert.equal(pick(["Water", "Scenic"], []), "Scenic and Water", "the cards' order, not the order picked");
+  assert.equal(pick(["Scenic", "Walks", "Nature"], []), "Scenic, Walks and Nature");
+  // Nature's card is wildlife too: Nature, then Wildlife, then Water (the cards' order)
+  assert.equal(pick(["Scenic", "Walks", "Nature", "Water"], ["wildlife"]), "Scenic, Walks, Nature and 2 more");
+  assert.equal(pick(["Scenic", "Walks", "Nature", "Water", "Culture"], ["wildlife", "hot-pools"]), "Scenic, Walks, Nature and 4 more");
+  assert.equal(pick(["Walks", "Nature", "Water"], ["hot-pools"]), "Walks, Nature, Water and 1 more");
+  // picked, but nothing in this trip is (Adventure, Attractions, kayaking, stargazing, wine): left out, or no box at all
+  assert.equal(pick(["Adventure", "Attractions", "Scenic"], ["kayaking", "stargazing", "wine"]), "Scenic");
+  assert.equal(pick(["Adventure", "Attractions"], ["kayaking", "stargazing", "wine"], { missing: ["kayaking", "stargazing", "wine"] }), undefined);
+  assert.equal(pick([], []), undefined, "nothing picked: no box");
+  // one the page says there's nothing for ("Nothing for … on this route.") is never listed, whatever the places say
+  assert.equal(pick(["Scenic"], ["hot-pools"], { missing: ["hot-pools"] }), "Scenic");
+});
+
+test("G-2: food: 'Food tips included' if they wanted them and the trip has some; 'No food tips, as you asked' if not and it has none; else no box", () => {
+  const withFood = tripOf("built", "christchurch", "queenstown", ["tekapo", 60, false, "bridle-path", "a-la-baguette"]);
+  const eatsToo = tripOf("built", "christchurch", "queenstown", ["tekapo", 60, false, "bridle-path", "cardrona-hotel"]); // Food and Culture
+  const none = tripOf("built", "christchurch", "queenstown", ["tekapo", 60, false, "bridle-path"]);
+  const food = (t, yes) => box(Q.whyBoxes(t, ST({ food: yes }), look), "Food");
+  assert.deepEqual([food(withFood, true), food(eatsToo, true), food(none, true)], ["Food tips included", "Food tips included", undefined]);
+  assert.deepEqual([food(none, false), food(withFood, false), food(eatsToo, false)], ["No food tips, as you asked", undefined, undefined]);
+});
+
+test("G-2: every box is true of the real trips, built and hand-checked, for a mix of answers; the pace is one every trip is planned with", () => {
+  const answers = [
+    ST({ start: "christchurch", end: "queenstown", days: 4, into: ["Scenic", "Walks"], activities: ["hot-pools", "stargazing"], food: true }),
+    ST({ start: "christchurch", end: "christchurch", days: 14, drive: 120, pace: "easy", into: ["Water", "Culture", "Adventure", "Attractions"], activities: ["wildlife", "wine"], food: false }),
+    ST({ start: "queenstown", end: "queenstown", days: 10, drive: 360, pace: "hikes", into: ["Nature", "Walks"], activities: ["kayaking"], food: true }),
+    ST({ start: "christchurch", end: "picton", days: 2, drive: 360, food: false, into: ["Scenic"], activities: ["wildlife"] }),
+    ST({ start: "picton", end: "christchurch", days: 3, drive: 120, food: true, into: [], activities: [] }),
+    ST({ start: "queenstown", end: "queenstown", days: 3, drive: 120, pace: "easy", food: false, into: ["Adventure"], activities: ["hot-pools"] }),
+  ];
+  const kinds = new Set(), seen = new Set();
+  for (const st of answers) for (const t of B.buildTrips(data, packG, Q.answersFor(st))) {
+    const why = st.start + ">" + st.end + " " + st.days + " " + t.key, boxes = Q.whyBoxes(t, st, look), places = t.days.flatMap((d) => d.items.map((it) => look(it.siteId)));
+    kinds.add(t.kind); boxes.forEach((b) => seen.add(b.label + ": " + b.line.replace(/\d+/g, "N")));
+    assert.equal(box(boxes, "Pace"), Q.PACES.find((p) => p.id === st.pace).label, why);
+    const most = Math.max(0, ...t.days.map((d) => d.driveMinutes || 0)), asked = !Q.longDrive(st.start, st.end, st.days), over = t.days.some((d) => d.overLimit);
+    assert.ok(t.days.every((d) => !d.driveMinutes || d.driveMinutes <= st.drive || d.overLimit), why + ": the limit as the builder marks it");
+    assert.equal(box(boxes, "Driving"), !most ? undefined : asked && !over ? "Up to " + st.drive / 60 + " hours a day" : "Longest day: about " + hm(most), why);
+    const has = [...st.into.filter((c) => places.some((p) => p.category.includes(c))).map((c) => Q.cardsFor(data, 6).find((x) => x.into === c).label), ...st.activities.filter((a) => places.some((p) => p.activities.includes(a))).map((a) => Q.ACTIVITIES.find((x) => x.id === a).label)];
+    const interests = box(boxes, "Interests");
+    if (!has.length) assert.equal(interests, undefined, why);
+    else {
+      const m = /^(.*?)(?: and (\d+) more)?$/.exec(interests), shown = m[1].split(/, | and /);
+      assert.deepEqual([shown.length + (+m[2] || 0), shown.every((l) => has.includes(l))], [has.length, true], why + ": " + interests);
+      assert.ok(t.missing.every((a) => !shown.includes(Q.ACTIVITIES.find((x) => x.id === a).label)), why);
+    }
+    const eats = places.some((p) => p.category.includes("Food"));
+    assert.equal(box(boxes, "Food"), st.food && eats ? "Food tips included" : !st.food && !eats ? "No food tips, as you asked" : undefined, why);
+  }
+  assert.deepEqual([...kinds].sort(), ["built", "suggested"]);
+  for (const x of ["Driving: Up to N hours a day", "Driving: Longest day", "Food: Food tips included", "Food: No food tips, as you asked", "Interests: "]) assert.ok([...seen].some((s) => s.startsWith(x)), x + " in " + [...seen].join(" | "));
+  // planned with the pace, both kinds: the same hand-checked trip and the same built trip differ by pace (builder.js personalise)
+  for (const key of ["south-island-in-14-days-from-christchurch", "built-christchurch-14-loop"]) {
+    const of = (pace) => B.buildTrips(data, packG, Q.answersFor(ST({ start: "christchurch", end: "christchurch", days: 14, drive: 360, pace }))).find((t) => t.key === key).days;
+    assert.notDeepEqual(of("easy"), of("hikes"), key);
+  }
+});
+
 test("summaryLine: the visitor's own answers, and no 'liked' count", () => {
   const built = { kind: "built" }, sugg = { kind: "suggested" };
   const st = { ...full, vibes: ["relax", "nature"] };

@@ -480,7 +480,7 @@ if (typeof document !== "undefined") (function () {
     still(function () {
       if (location.hash === "#" + step) return render();
       var own = mark && !pageOpen() && onEntry().page; // the page just closed: its entry becomes this screen's
-      if (!pageOpen()) mark = 0; // and there is nothing left to step off
+      if (!pageOpen()) mark = leftAt = 0; // and there is nothing left to step off, or to go back to
       if (own) location.replace("#" + step); else location.hash = "#" + step;
     });
   }
@@ -522,6 +522,8 @@ if (typeof document !== "undefined") (function () {
   // An account the page hasn't read (or couldn't) is never taken for premium: only an answer saying premium makes a
   // hand-checked trip owned (saved like a free one, W12). Its button still re-reads the account before saving.
   var acctEnt = null, entLoading = false;
+  // the line above a hand-checked trip's button (BF-11: the owner's words; plain text, so a late answer can swap them in place)
+  var UNLOCK_LINE = { locked: "Here's your whole trip. Unlock it to save it to Trips and change it in the app.", owned: "It's included with your Premium. Save it to Trips and change it in the app." };
   function locked(t) {
     var k = tripOffer(t, acctEnt).kind;
     return k !== "free" && k !== "owned";
@@ -533,17 +535,20 @@ if (typeof document !== "undefined") (function () {
     var t = thisTrip(), s = session;
     if (!s || acctEnt || entLoading === s || !t || t.kind !== "suggested" || t.free) return;
     entLoading = s;
-    getEntitlements(net(), s.idToken).then(function (e) { if (session !== s) return; acctEnt = e; if (e.premium) showOwned(); }, function () { /* unread: still locked */ }).then(function () { if (session === s) entLoading = false; });
+    getEntitlements(net(), s.idToken).then(function (e) { if (session !== s || acctEnt) return; acctEnt = e; if (e.premium) showOwned(); }, function () { /* unread: still locked */ }).then(function () { if (session === s) entLoading = false; });
   }
-  // That answer can come while the trip is being read, so only what it changes is changed, if the trip on screen is now owned:
-  // its button (the same one, so it keeps the focus), and the line above it, which goes. The trip moves up by that line's
-  // height, so the scroll does too: what is being read stays where it is. Any other screen is drawn right when it is next shown.
+  // That answer (or an unlock's own read of the account, BF-10) can come while the trip is being read, so only what it changes is
+  // changed, on a hand-checked trip's screen: its button (the same one, so it keeps the focus), and the words of the line above it.
+  // The trip moves by the difference in their height, so the scroll does too: what is being read stays where it is. Any other
+  // screen is drawn right when it is next shown.
   function showOwned() {
-    var t = thisTrip(), b = root.querySelector('[data-act="unlock"]'), line = root.querySelector(".q-lead"), el = document.getElementById("tv");
-    if (!b || !line || !t || locked(t)) return; // only a locked trip's screen has both
+    var t = thisTrip(), b = root.querySelector('[data-act="unlock"]'), line = document.getElementById("q-unlock-line"), el = document.getElementById("tv");
+    if (!b || !line || !t || t.kind !== "suggested" || t.free) return; // only a hand-checked trip's screen has both
+    var lock = locked(t), words = lock ? UNLOCK_LINE.locked : UNLOCK_LINE.owned;
+    if (line.textContent === words) return;
     var y = el.getBoundingClientRect().top;
-    line.remove();
-    if (!acct.error) b.textContent = "Save and open in the app"; // else it says Try again, as reveal() has it
+    line.textContent = words;
+    if (!acct.error) b.textContent = lock ? "Unlock This Trip" : "Save and open in the app"; // else it says Try again, as reveal() has it
     root.scrollTop += el.getBoundingClientRect().top - y;
   }
   function paintTrip() {
@@ -738,8 +743,8 @@ if (typeof document !== "undefined") (function () {
         '<p class="q-when"><b>From ' + esc(areaName(t.start)) + (t.end === t.start ? " and back" : " to " + esc(areaName(t.end))) + '</b><br><span class="q-nb">' + days(t.days.length) + (w ? " · " + w : "") + ".</span> Change the dates in the app.</p>" +
         // the button at the top, before the trip (the owner, 2026-11-23 and 2026-11-26); its status and error lines take no
         // space while empty (styles.css); the dialog's own error line stands in while it is up
-        (lock ? '<p class="q-lead">Here\'s your whole trip. Unlock it to save it to Trips and change it in the app.</p><div class="q-actions q-stack"><button type="button" class="q-cta" data-act="unlock">' + (acct.error ? "Try again" : "Unlock This Trip") + "</button></div>"
-          : owned ? '<div class="q-actions q-stack"><button type="button" class="q-cta" data-act="unlock">' + (acct.error ? "Try again" : "Save and open in the app") + "</button></div>"
+        (lock ? '<p class="q-lead" id="q-unlock-line">' + UNLOCK_LINE.locked + '</p><div class="q-actions q-stack"><button type="button" class="q-cta" data-act="unlock">' + (acct.error ? "Try again" : "Unlock This Trip") + "</button></div>"
+          : owned ? '<p class="q-lead" id="q-unlock-line">' + UNLOCK_LINE.owned + '</p><div class="q-actions q-stack"><button type="button" class="q-cta" data-act="unlock">' + (acct.error ? "Try again" : "Save and open in the app") + "</button></div>"
           : '<div class="q-actions q-stack"><button type="button" class="q-cta" data-act="save">' + (acct.error ? "Try again" : "Save and open in the app") + "</button></div>") +
         '<p class="q-status" id="q-status" role="status"></p>' + (dialog ? "" : '<p class="q-error" id="q-err" role="alert">' + esc(acct.error) + "</p>") +
         '<p class="q-match">' + esc(summaryLine(t, st)) + "</p>" +
@@ -1036,6 +1041,7 @@ if (typeof document !== "undefined") (function () {
       session = null; return go(S.account);
     }
     // any other failed save: the trip again with the error; its button tries again
+    if (session && err && !err.error) cantSay[session.uid] = true; // no clear answer (saveErrorMessage's words for it don't change)
     if (session) { acct.error = err && typeof err.status === "number" ? saveErrorMessage(err.status, err.error) : authErrorMessage(""); return render(); }
     setDisabled(false); setErr(authErrorMessage(""));
   }
@@ -1060,7 +1066,7 @@ if (typeof document !== "undefined") (function () {
   function doReplace() {
     if (unlock && !mine(unlock)) unlock = null; // another trip's unlock is not this trip's (its payment, if any, is in `pendings`)
     if (unlock) return replaceForUnlock();
-    if (locked(thisTrip())) return;
+    if (locked(thisTrip()) || !acct.existing) return; // (no question asked of this account: nothing to replace)
     acct.error = "";
     run(function () { return replaceTrip(fetch.bind(window), session.idToken, acct.existing.id, newBody()); }, function () { track("trip_saved", Object.assign({ trip: st.pick, replaced: true }, measureParams(thisTrip(), st))); finish(session.email, thisTrip().label); });
     // buttons are off while it runs; say so (a failure re-renders a fresh dialog, success leaves the screen)
@@ -1070,6 +1076,7 @@ if (typeof document !== "undefined") (function () {
   function keepIt() {
     if (!session || !acct.existing || g.busy()) return;
     unlock = null; // Keep means no payment and no save
+    closeU(); // a "couldn't reach payments" pop-up the question came up over (now, not then: closing it would end the unlock Replace needs)
     finish(session.email, acct.existing.title || "Your trip", true);
   }
 
@@ -1085,6 +1092,9 @@ if (typeof document !== "undefined") (function () {
   // it was paid and the grant hasn't shown; no checkout is made or mounted for anyone on this account until it does. It is
   // cleared only by its own grant (grantSeen), or, when opened, by an unlock that needs another product.
   var pendings = {};
+  // By uid, for as long as the page lives: a payment has completed here, or a save has had no clear answer, so nothing may say
+  // nothing was saved. (No message ever says what was charged: after a reload, or on another device, the page can't know.)
+  var cantSay = {};
   function pendingNow() { return session ? pendings[session.uid] || null : null; }
   function grantSeen(p, ent) { return p.want === "premium" ? ent.premium && !p.before.premium : ent.paidTrips > p.before.paidTrips; }
   function dropPending(p) { if (p && session && pendings[session.uid] === p) delete pendings[session.uid]; }
@@ -1098,7 +1108,18 @@ if (typeof document !== "undefined") (function () {
     premium: "Every place in the guide and every trip feature, this trip included.",
     credit: "You've paid for a trip that isn't saved yet. Unlock this one at no charge.",
   };
-  function net() { return fetch.bind(window); }
+  // Each call gives up after 30 seconds, and a step's reads stop 90 seconds after it starts (a step makes one of these), so a
+  // request that never answers can't hold anyone here. A call ends, and its timer with it, when its whole answer is in. One cut off
+  // part way is a failed call (account.js would read a cut off list as no trips); a whole one goes on just as it came.
+  function net() {
+    var end = Date.now() + 90000;
+    return function (url, o) {
+      var c = new AbortController(), t = setTimeout(function () { c.abort(); }, o.method === "GET" ? Math.max(0, Math.min(30000, end - Date.now())) : 30000);
+      return fetch(url, Object.assign({}, o, { signal: c.signal })).then(function (r) {
+        return r.clone().text().then(function () { return r; });
+      }).then(function (r) { clearTimeout(t); return r; }, function (e) { clearTimeout(t); throw e; });
+    };
+  }
 
   // One dialog for every step, on the page itself (not in the quiz root, so a re-render can't drop the payment form). It is a
   // pop-up until something is sold in it: then it is a page that fills the window (styles.css .q-page), until it closes.
@@ -1130,7 +1151,15 @@ if (typeof document !== "undefined") (function () {
     var h = ud.querySelector("h2");
     if (h) { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); }
   }
-  function closeU() { if (ud && ud.open) ud.close(); }
+  function closeU() { if (ud && ud.open) { ud.close(); calm(); leaving(); } } // (now: its close event is a task, and a tap can come first)
+  // BF-9: a tap on its way to the button that closed it (a double tap on Not now, say) must not reach what was under it: Start
+  // again, a day, the quiz's arrow. Taps on the quiz (styles.css .q-calm) wait 450 ms; keys and screen readers don't.
+  var calmT = 0;
+  function calm() {
+    document.body.classList.toggle("q-calm", true);
+    clearTimeout(calmT);
+    calmT = setTimeout(function () { document.body.classList.toggle("q-calm", false); }, 450);
+  }
   function uErr(text) { var e = document.getElementById("u-err"); if (e) e.textContent = text; }
   function busyU(on) { if (ud) Array.prototype.forEach.call(ud.querySelectorAll("button"), function (b) { b.disabled = on; }); }
   function working(text) { showU('<h2 id="u-h">Unlock This Trip</h2><p role="status">' + esc(text) + "</p>"); }
@@ -1156,6 +1185,7 @@ if (typeof document !== "undefined") (function () {
     if (unlock) { if (unlock.again && !(ud && ud.open)) unlock.again(); return; }
     unlock = newUnlock(thisTrip(), function () { return crypto.randomUUID(); });
     unlock.uid = session.uid;
+    unlock.lost = []; // its saves with no clear answer (finishU)
     runPrepare();
   }
 
@@ -1166,11 +1196,14 @@ if (typeof document !== "undefined") (function () {
     runU(function () { return unlockPrepare(net(), session.idToken, PAY, u); }, function (r) {
       if (r.result === "has-trip") { acct.note = "has-trip"; acct.existing = r.existing; acct.error = ""; return render(); }
       u.again = null;
+      if (session && session.uid === u.uid) { acctEnt = r.ent; showOwned(); } // BF-10: what the account has now counts from here on (a Premium that has gone no longer saves)
       var p = pendingNow();
       if (p && grantSeen(p, r.ent)) { delete pendings[session.uid]; p = null; } // its own grant: the account is read as it now is
       if (r.result !== "pay") return r.offer.kind === "credit" ? showCredit() : runFinish(); // needs no checkout: a remembered payment is none of its business
       if (p && p.completed) return showPaidWait(u); // money has been taken: no checkout, no form, for any trip
       if (p && p.offer.productId === u.offer.productId) { u.session = p.session; u.pending = p; u.reused = true; } // opened, the same product: its session, not a new one
+      // they went back, or to another trip, while it looked: the page only opens over its own trip
+      if (!pageOpen() && (STEPS[stepFromHash(location.hash)] !== "reveal" || !mine(u))) return abortUnlock();
       showPrice();
     });
     if (sb && g.busy()) sb.textContent = "Checking…";
@@ -1246,6 +1279,7 @@ if (typeof document !== "undefined") (function () {
   function onPaid(u, rec) {
     if (rec.completed) return;
     rec.completed = true; // the record of the session this form was mounted for, whatever unlock is current now
+    cantSay[u.uid] = true;
     track("purchase", { transaction_id: rec.session.sessionId, value: rec.offer.priceCents / 100, currency: rec.offer.currency });
     if (unlock !== u) return; // its unlock is gone: the record stands, completed
     u.paidOnce = true;
@@ -1264,16 +1298,95 @@ if (typeof document !== "undefined") (function () {
     }
     u.stage = "finish"; u.failed = false; u.again = runFinish;
     working(u.paidOnce ? "Payment received. Saving your trip…" : "Saving your trip…");
-    runU(function () { return unlockFinish(net(), session.idToken, PAY, u, newBody(u.trip)); }, afterUnlock);
+    runU(function () { return finishU(u); }, afterUnlock);
+  }
+
+  // A save with no clear answer (its time ran out, the connection or part of the answer was lost, or the answer can't be read)
+  // may have got there, and the server makes a new trip of every POST. So what it sent is kept (u.lost: on this unlock only, so for its
+  // account and its trip), and the next try looks for it among their trips before anything is sent. If that try's save is then
+  // refused for its dates, it may have got there since: one more look. Only ever on a press, never by itself.
+  // Not covered: one that gets there after the look and passes the server's date check too (both before either is written, or
+  // after another month was picked) makes a second trip. Only the server could tell, by an id for the save.
+  function finishU(u) {
+    var call = net(), body = newBody(u.trip);
+    function send() { return unlockFinish(watched(call, u, body), session.idToken, PAY, u, body); }
+    if (!u.lost.length) return send();
+    return look(call, u, body).then(function (there) {
+      return there ? send() : send().catch(function (err) {
+        if (!err || err.status !== 409 || err.error !== "date_overlap") throw err;
+        return look(call, u, body).then(function (now) { if (!now) throw err; return send(); });
+      });
+    });
+  }
+  // unlockFinish's calls, with its save (its one call to the trips api) watched. Its answer is clear once it has come and can be
+  // read, whatever it says; one that can't be read is a failed call (account.js would take a 200 for saved, and spend).
+  function watched(call, u, body) {
+    return function (url, o) {
+      if (url.indexOf(API) !== 0) return call(url, o);
+      u.lost.push(body);
+      return call(url, o).then(function (r) {
+        return r.clone().json().then(function () { u.lost.splice(u.lost.indexOf(body), 1); return r; });
+      }).catch(function (e) { cantSay[u.uid] = true; throw e; });
+    };
+  }
+  // Looks for this unlock's lost saves. True: there, and unlockFinish goes on from it (never another POST). False: not there.
+  // Anything else is an error that says it isn't known, and nothing is sent. Only their items' ids are matched: each save's are
+  // its own (random), the server keeps them, and all of them have to be in the one trip.
+  function look(call, u, body) {
+    return tripsNow(call).then(function (list) {
+      var hit = null, some = false;
+      u.lost.forEach(function (sent) {
+        var ids = itemIds(sent);
+        list.forEach(function (trip) {
+          var has = itemIds(trip), n = ids.filter(function (id) { return has.indexOf(id) >= 0; }).length;
+          if (n && n < ids.length) some = true;
+          else if (n && (!hit || sent.startDate === body.startDate)) hit = { trip: trip, sent: sent };
+        });
+      });
+      if (hit) {
+        u.lost = [];
+        // the dates are all that can differ here (the trip is the unlock's own); one they've changed since, in the app, stays theirs
+        if (hit.sent.startDate === body.startDate || content(hit.trip) !== content(hit.sent)) u.saved = true;
+        else { u.found = u.found || !u.replace; u.replace = true; u.existing = hit.trip; } // another month: that same trip moves to it
+        return true;
+      }
+      // part of it is there (they've taken stops out), or the trip they chose to replace isn't as it was when they chose
+      var now = u.replace && list.filter(function (trip) { return trip.id === u.existing.id; })[0];
+      if (some || (now && content(now) !== content(u.existing))) throw unsure();
+      return false;
+    }, function (err) { throw err && err.status === 401 ? err : unsure(); });
+  }
+  function unsure() { return { status: 0, error: "unsure" }; }
+  function itemIds(trip) { return trip.days.reduce(function (ids, d) { return ids.concat(d.items.map(function (i) { return i.id; })); }, []); }
+  // What a save sets, in one form whichever way it was written (the server fills a missing text with "", and keeps no order of fields)
+  function content(trip) {
+    function flat(x) { return Object.keys(x).filter(function (k) { return x[k] !== "" && x[k] !== null && x[k] !== undefined; }).sort().map(function (k) { return [k, x[k]]; }); }
+    return JSON.stringify([trip.title, trip.startDate, trip.endDate, trip.startArea || "", (trip.days || []).map(function (d) { return [d.id, d.date, (d.items || []).map(flat)]; })]);
+  }
+  // Their trips, for a look: anything but a whole, proper list is a failed call, never "not there" (account.js would read it as no trips)
+  function tripsNow(call) {
+    return listTrips(function (url, o) {
+      return call(url, o).then(function (r) {
+        return !r.ok ? r : r.clone().json().then(function (d) {
+          var list = d && d.data && d.data.itineraries;
+          if (!Array.isArray(list) || !list.every(function (trip) {
+            return trip && typeof trip.id === "string" && Array.isArray(trip.days) && trip.days.every(function (x) { return x && Array.isArray(x.items) && x.items.every(Boolean); });
+          })) throw new Error("not a list of trips");
+          return r;
+        });
+      });
+    }, session.idToken);
   }
   function afterUnlock() {
     var u = unlock;
+    if (u.found) u.replace = false; // its own trip, moved to other dates: none of theirs was replaced
     track("trip_saved", Object.assign({ trip: st.pick, replaced: !!u.replace }, measureParams(thisTrip(), st)));
     dropPending(u.pending); closeU(); unlock = null; // saved: this unlock's own grant was seen
     finish(session.email, thisTrip().label);
   }
 
-  // A step failed. Before paying: say nothing was charged. After: say the trip is paid for; Try again only re-checks and saves.
+  // A step failed. Never say what was charged, and only say nothing was saved when that's known (cantSay). After paying: say the
+  // trip is paid for; Try again only re-checks and saves.
   function uFail(err) {
     var u = unlock;
     if (!u) return fail(err);
@@ -1284,10 +1397,15 @@ if (typeof document !== "undefined") (function () {
     u.failed = true;
     var late = u.paidOnce || (u.offer && u.offer.kind === "credit");
     var text = err && err.error === "grant_pending" ? "Your payment went through and will show on your account shortly. Try again to check again."
+      : u.stage === "finish" && u.lost.length && err && err.status === 0 ? (late ? "Your trip is paid for, but we couldn't check that it was saved. Try again at no charge." : "We couldn't check that your trip was saved. Try again.")
       : u.stage === "finish" ? (late ? (err && err.status === 409 && err.error === "date_overlap" ? saveErrorMessage(409, "date_overlap") + " Your paid trip is kept for it." : "Your trip is paid for but isn't saved yet. Try again and it will be saved at no charge.") : saveErrorMessage(err && err.status, err && err.error))
-      : pendingNow() ? "We couldn't reach payments. Nothing was saved." // a payment this page knows about may be on its way: never say nothing was charged
-      : "We couldn't reach payments. Nothing was charged and nothing was saved.";
-    if (u.stage === "checkout") { uErr(text); return; } // the price dialog stays, its button tries again
+      : "We couldn't reach payments. " + (cantSay[u.uid] ? "Try again." : "Nothing was saved.");
+    if (u.stage === "checkout") { // the page stays, and its button tries again: focus goes back to it, if it was lost when the button went off
+      uErr(text);
+      var pay = ud.querySelector('[data-u="pay"]'), on = document.activeElement;
+      if (pay && (on === ud || !ud.contains(on))) pay.focus({ preventScroll: true });
+      return;
+    }
     u.again = u.stage === "finish" ? runFinish : runPrepare;
     var close = u.stage === "finish" ? '<button type="button" class="q-again" data-u="close">Close</button>' : LATER;
     showU('<h2 id="u-h">Unlock This Trip</h2><p class="q-error" id="u-err" role="alert">' + esc(text) + "</p>" + buttons('<button type="button" class="q-cta" data-u="retry">Try again</button>', close));
@@ -1331,8 +1449,10 @@ if (typeof document !== "undefined") (function () {
   // Browsers can close the dialog without asking (Chrome: a second Escape in a row). The same rule; if it can't be left, it opens again.
   function onUClose() {
     if (ud.open) return;
-    if (refusedU()) { ud.showModal(); showTop(); }
-    else if (mark) Promise.resolve().then(settle); // after whatever closed it, so a screen that follows takes the page's entry first (go)
+    if (refusedU()) { ud.showModal(); showTop(); return; }
+    var b = root.querySelector('[data-act="unlock"]');
+    if (b) b.focus({ preventScroll: true }); // BF-12: where they were, for the keyboard and screen readers (the browser had nothing to give it back to)
+    if (mark) Promise.resolve().then(settle); // after whatever closed it, so a screen that follows takes the page's entry first (go)
   }
 
   // ---- The page and the browser's Back. The page has a history entry of its own, at the trip's address, so the quiz sees no
@@ -1341,7 +1461,11 @@ if (typeof document !== "undefined") (function () {
   // to press Back through. Only one move of ours runs at a time, and go() waits for it: a move lands late, so a new address set
   // meanwhile would be undone by it. Each landing looks again at where we are, so a Back pressed meanwhile is put right too.
   // mark: this page's number, on the trip's entry (kg) and the page's (kg, page), from opening until we are back on the trip's.
-  var mark = 0, moving = 0, queued = [], muted = false;
+  // left, leftAt: the last page closed, and when. For half a second a second press of Back (the browser's, or the quiz's arrow,
+  // which is where "Back to your trip" was) is part of the first, and stays on the trip. quiet: we are back, with nothing to draw.
+  var mark = 0, moving = 0, queued = [], muted = false, left = 0, leftAt = 0, quiet = false;
+  function justLeft() { return Date.now() - leftAt < 500; }
+  function leaving() { if (!pageOpen() && mark && left !== mark) { left = mark; leftAt = Date.now(); } }
   function pageOpen() { return isPage && !!ud && ud.open; }
   function onEntry() { return history.state || {}; }
   function still(fn) { if (moving) queued.push(fn); else fn(); }
@@ -1350,6 +1474,7 @@ if (typeof document !== "undefined") (function () {
     moving = setTimeout(function () { moving = 0; if (!pageOpen()) rest(); }, 1000); // it never landed (refused, or nowhere to go): carry on
   }
   function settle() {
+    leaving(); // (a close the browser made)
     if (moving) return;
     var e = onEntry(), ours = !!mark && e.kg === mark;
     if (pageOpen()) {
@@ -1365,14 +1490,18 @@ if (typeof document !== "undefined") (function () {
   function rest() {
     var q = queued;
     mark = 0; queued = [];
-    q.forEach(function (f) { f(); });
-    if (muted) { muted = false; if (shown !== STEPS[stepFromHash(location.hash)]) render(); }
+    q.forEach(function (f) { try { f(); } catch (e) { /* the next one still runs */ } });
+    if (muted) { muted = false; if (shown !== STEPS[stepFromHash(location.hash)]) render(); else quiet = true; }
   }
   window.addEventListener("popstate", function () {
     var e = onEntry();
     if (moving) { clearTimeout(moving); moving = 0; }
     else if (pageOpen()) { if (e.kg !== mark || !e.page) escapeU(); }
-    else if (!mark) { if (e.page) move(-1); return; } // Forward onto a closed page's entry: off it again
+    else if (!mark) {
+      if (e.page) return move(-1); // Forward onto a closed page's entry: off it again
+      if (!justLeft() || e.kg === left) return;
+      mark = left; // the second press went past the trip: settle goes forward to it
+    }
     settle();
   });
 
@@ -1403,6 +1532,7 @@ if (typeof document !== "undefined") (function () {
   function afterSignIn(s, by, optIn) {
     abortUnlock(); // whoever signs in, an earlier account's unlock is not theirs
     session = s; acctEnt = null;
+    acct.note = ""; acct.existing = null; // an earlier account's question, and its trip (Replace would send to it)
     if (s.isNew) {
       track("sign_up", { method: by });
       saveEmailOptIn(fetch.bind(window), s.idToken, s.uid, optIn).catch(function () {}); // yes or no is recorded; never awaited, never blocks
@@ -1430,12 +1560,19 @@ if (typeof document !== "undefined") (function () {
     run(function () { return completeGoogle(net, r, sv, location.origin + "/plan/"); }, function (s) { afterSignIn(s, by, optIn); });
   }
 
-  backBtn.addEventListener("click", function () {
-    still(function () { go(prevStep(stepFromHash(location.hash))); });
+  backBtn.addEventListener("click", function (e) {
+    if (justLeft() && !(e && e.detail === 0)) return; // a tap straight after the page closed was for its button (a key is a press of its own)
+    var at = location.hash, was = st;
+    still(function () { if (location.hash === at && st === was) go(prevStep(stepFromHash(location.hash))); }); // (if it waited: only from where it was pressed)
   });
 
   // not while the page is open or being stepped off: the quiz stays on its trip under it
-  window.addEventListener("hashchange", function () { if (mark || moving) muted = true; else render(); });
+  window.addEventListener("hashchange", function () {
+    var same = quiet && shown === STEPS[stepFromHash(location.hash)]; // back on the trip, which wasn't drawn over: it stays as it was
+    if (mark || moving) { muted = true; return; }
+    quiet = false;
+    if (!same) render();
+  });
   // Across the breakpoint (an iPad turned, a window resized) the view repaints, so the strip finds the open day's tab,
   // and a phone's Days starts at the top of the trip, not mid-timeline. (Safari 14+; an older one just doesn't repaint.)
   if (WIDE.addEventListener) WIDE.addEventListener("change", function (e) {

@@ -14,7 +14,9 @@ const { STEPS, monthsOf, startDateFor, includedFor } = req("../public/plan/quiz.
 const CODE = ["account.js", "pay.js", "builder.js", "tripview.js", "quiz.js"].map(pub).join("\n").replace('var STRIPE_KEY = "pk_test_REPLACE_BEFORE_PREVIEW";', 'var STRIPE_KEY = "pk_test_HARNESS";');
 assert.ok(CODE.includes("pk_test_HARNESS"));
 
-const res = (status, body) => ({ ok: status < 400, status, json: async () => body });
+// an answer, whole. raw: text that needn't be JSON
+const raw = (status, text) => ({ ok: status < 400, status, text: async () => text, json: async () => JSON.parse(text), clone() { return this; } });
+const res = (status, body) => raw(status, JSON.stringify(body));
 const tick = async (n = 12) => { for (let i = 0; i < n; i++) await new Promise((r) => setImmediate(r)); };
 const offer = (productId, priceCents) => ({ productId, priceCents, currency: "nzd" });
 
@@ -23,9 +25,9 @@ const FREE = "two-days-in-christchurch", BUILT = "built-christchurch-2-loop"; //
 const HAND = "christchurch-to-queenstown-via-tekapo-and-mount-cook", BUILT4 = "built-christchurch-4-oneway"; // christchurch to queenstown in 4
 
 function boot(answers, w0 = {}) {
-  const w = { trips: [], premium: false, paidTrips: 0, calls: [], saves: [], spends: [], checkouts: 0, checkoutOffers: [], events: [], accts: {}, held: [], login: { idToken: "ID", localId: "u1" }, ...w0 };
+  const w = { trips: [], premium: false, paidTrips: 0, calls: [], saves: [], spends: [], checkouts: 0, checkoutOffers: [], events: [], accts: {}, held: [], asked: [], sent: [], hangs: [], login: { idToken: "ID", localId: "u1" }, ...w0 };
   const acctOf = (opts) => { const tok = String((opts.headers || {}).Authorization || "").replace("Bearer ", ""); return tok === "ID" ? w : (w.accts[tok] = w.accts[tok] || { premium: false, paidTrips: 0 }); };
-  const fetchFn = async (url, opts = {}) => {
+  const serverFn = async (url, opts = {}) => {
     const m = opts.method || "GET";
     if (url === "/plan/builder-data.json") return res(200, w.data || data);
     if (url.includes("identitytoolkit")) return res(200, { idToken: w.login.idToken, email: "a@b.nz", localId: w.login.localId });
@@ -36,11 +38,20 @@ function boot(answers, w0 = {}) {
     // a call the test answers when it likes: release() answers the last one and holds no more; held has each one, oldest first
     if (w.hold === path) await new Promise((r) => { w.release = () => { w.hold = null; r(); }; w.held.push({ tok, go: r }); });
     if ((w.expired || []).includes(tok) && /^(COMMERCE|TRIPS)/.test(path)) return res(401, { ok: false, error: "unauthorized" });
+    if (w.answer && w.answer[m + " " + path]) return w.answer[m + " " + path](opts); // an answer of the test's own
     if (path === "TRIPS" && m === "GET") return res(200, { data: { itineraries: w.trips } });
     if (path === "TRIPS" || path.startsWith("TRIPS/")) {
       const b = JSON.parse(opts.body);
       w.saves.push({ m, path, tok, title: b.title, start: b.startDate, n: b.days.reduce((t, d) => t + d.items.length, 0), ok: !w.saveFails && !(w.overlapMonth && b.startDate.startsWith(w.overlapMonth)) });
       if (w.overlapMonth && b.startDate.startsWith(w.overlapMonth)) return res(409, { error: "date_overlap" });
+      if (w.real && !w.saveFails) {
+        if (w.beforeSave) { const f = w.beforeSave; w.beforeSave = null; f(b); }
+        const id = path.slice("TRIPS/".length);
+        if (m === "PUT" && !w.trips.some((x) => x.id === id)) return res(404, { ok: false, error: "itinerary_not_found" });
+        if (w.trips.some((x) => x.id !== id && b.startDate <= x.endDate && b.endDate >= x.startDate)) return res(409, { ok: false, error: "date_overlap" });
+        const trip = { ...b, id: id || "t" + (w.made = (w.made || 0) + 1), updatedAt: w.calls.length };
+        w.trips = m === "PUT" ? w.trips.map((x) => (x.id === id ? { ...x, ...trip } : x)) : [...w.trips, trip];
+      }
       return w.saveFails ? res(500, {}) : res(200, { data: { id: "new" } });
     }
     const A = acctOf(opts);
@@ -50,9 +61,37 @@ function boot(answers, w0 = {}) {
     if (path === "COMMERCE/checkout" && w.checkoutFails) return res(w.checkoutFails, { ok: false, error: "x" });
     if (path === "COMMERCE/offers") return res(200, { ok: true, data: { premium: A.premium ? null : offer("prod_premium", 2500), trip: A.paidTrips ? null : offer(A.premium ? "prod_trip_alone" : "prod_bundle", A.premium ? 1500 : 2000), paidTrips: A.paidTrips } });
     if (path === "COMMERCE/checkout") { w.checkouts++; w.checkoutOffers.push(JSON.parse(opts.body).offer); return res(200, { ok: true, data: { clientSecret: "cs_" + w.checkouts, sessionId: "sess_" + w.checkouts } }); }
+    if (path === "COMMERCE/trips/spend" && w.real) {
+      const id = JSON.parse(opts.body).spendId;
+      if (!w.spends.includes(id)) { if (!A.paidTrips) return res(409, { ok: false, error: "no_paid_trip" }); A.paidTrips--; w.spends.push(id); }
+      return res(200, { ok: true, data: { spent: true, paidTrips: A.paidTrips } });
+    }
     if (path === "COMMERCE/trips/spend") { w.spends.push(JSON.parse(opts.body).spendId); return res(200, { ok: true, data: { spent: true, paidTrips: 0 } }); }
     throw new Error("unexpected " + m + " " + url);
   };
+  // The network. A call stops when its signal says so, and so does its body. w.hangs: { on: "POST TRIPS", when, times (1), skip (0) }:
+  // "before" it never reaches the server; "after" it does, and its answer never comes; "body" its answer starts and never ends;
+  // "lost" it reaches the server and the connection drops; "garbled" it reaches the server, and a web page comes back (status);
+  // "blocked" a web page comes back instead, and it never reaches the server. w.asked: every call made (w.calls: those that reached the server);
+  // w.sent: what each save sent, whether or not it got there.
+  const fetchFn = (url, opts = {}) => new Promise((ok, no) => {
+    const sig = opts.signal, stopped = (f) => { const go = () => f(Object.assign(new Error("aborted"), { name: "AbortError" })); if (sig && sig.aborted) go(); else if (sig) sig.addEventListener("abort", go); };
+    const name = (opts.method || "GET") + " " + url.replace(/^https:\/\/commerce.*southislandguide/, "COMMERCE").replace(/^https:\/\/api.*itineraries/, "TRIPS");
+    w.asked.push(name);
+    if (/^(POST|PUT) TRIPS/.test(name)) w.sent.push({ name, body: JSON.parse(opts.body), limits: page ? page.timers.filter((ms) => ms === 30000).length : 0 });
+    const h = w.hangs.find((x) => x.on === name && x.times !== 0 && !(x.skip > 0 && x.skip--));
+    if (h) h.times = (h.times === undefined ? 1 : h.times) - 1;
+    stopped(no);
+    if (h && h.when === "before") return;
+    if (h && h.when === "blocked") return ok(raw(h.status || 200, "<html>blocked</html>"));
+    serverFn(url, opts).then((r) => (w.latency ? new Promise((go) => { setTimer(() => go(r), w.latency).net = true; }) : r)).then((r) => {
+      if (h && h.when === "after") return;
+      if (h && h.when === "garbled") return ok(raw(h.status || 200, "<html>an error page</html>"));
+      if (h && h.when === "lost") return no(new TypeError("Failed to fetch"));
+      const never = () => new Promise((_, x) => stopped(x)), cut = { ok: r.ok, status: r.status, json: never, text: never, clone() { return cut; } };
+      ok(h && h.when === "body" ? cut : r);
+    }, no);
+  });
 
   const els = {};
   const listeners = (o) => (o.l = {});
@@ -67,11 +106,15 @@ function boot(answers, w0 = {}) {
     return o; };
   const root = mk("q"), bar = mk("bar"), back = mk("back"), body = mk("body"), dialogs = [];
   // the page focuses and relabels buttons it just drew; the unlock button and the line above it can also be changed in place
-  const line = /<p class="q-lead">[^<]*<\/p>/, label = /(data-act="unlock">)[^<]*/;
+  const line = /<p class="q-lead" id="q-unlock-line">([^<]*)<\/p>/, label = /(data-act="unlock">)[^<]*/, firstLead = /<p class="q-lead"[^>]*>[^<]*<\/p>/;
+  // BF-9: the page's classes (q-calm: taps on the quiz are paused); a tap is dropped while they are
+  body.classList = { on: new Set(), toggle(n, v) { if (v === undefined ? !this.on.has(n) : v) this.on.add(n); else this.on.delete(n); }, contains(n) { return this.on.has(n); } };
+  // BF-12: Unlock takes focus (named for whether the page scrolled to it)
+  const unlockFocus = { focus(o) { document.activeElement = { name: o && o.preventScroll ? "unlock" : "unlock, scrolled to" }; } };
   root.querySelector = (s) => {
     const el = { focus() {}, textContent: "", parentNode: {}, offsetLeft: 0, offsetWidth: 0, clientWidth: 0, getBoundingClientRect: () => ({ top: 0 }), scrollIntoView() {} };
-    if (s === ".q-lead") return line.test(root.innerHTML) ? { ...el, remove() { root.innerHTML = root.innerHTML.replace(line, ""); } } : null;
-    if (s === '[data-act="unlock"]') return label.test(root.innerHTML) ? Object.defineProperty(el, "textContent", { set(v) { root.innerHTML = root.innerHTML.replace(label, (m, a) => a + v); } }) : null;
+    if (s === ".q-lead") return firstLead.test(root.innerHTML) ? { ...el, remove() { root.innerHTML = root.innerHTML.replace(firstLead, ""); }, set textContent(v) { root.innerHTML = root.innerHTML.replace(firstLead, (m) => m.replace(/>[^<]*</, ">" + v + "<")); } } : null;
+    if (s === '[data-act="unlock"]') return label.test(root.innerHTML) ? Object.defineProperty({ ...el, ...unlockFocus }, "textContent", { set(v) { root.innerHTML = root.innerHTML.replace(label, (m, a) => a + v); } }) : null;
     return el;
   };
   body.appendChild = (d) => { dialogs.push(d); };
@@ -81,16 +124,29 @@ function boot(answers, w0 = {}) {
   w.tvDrawn = 0;
   Object.defineProperty(tvEl, "innerHTML", { get: () => tvHtml, set(v) { tvHtml = v; w.tvDrawn++; } });
   tvEl.querySelector = () => ({ offsetLeft: 0, offsetWidth: 0, parentNode: { scrollLeft: 0, clientWidth: 0 } });
-  tvEl.getBoundingClientRect = () => ({ top: (line.test(root.innerHTML) ? 160 : 100) - root.scrollTop });
+  tvEl.getBoundingClientRect = () => { const m = root.innerHTML.match(line); return { top: 100 + (m ? (/Premium/.test(m[1]) ? 84 : 60) : 0) + (/data-act="unlock">Save and/.test(root.innerHTML) ? 20 : 0) - root.scrollTop }; };
+  const focusable = (d) => {
+    let html = "", kids = {};
+    const kid = (n) => kids[n] || (kids[n] = { name: n, off: false, setAttribute() {}, focus() { if (!this.off) document.activeElement = this; }, get disabled() { return this.off; }, set disabled(v) { this.off = v; if (v && document.activeElement === this) document.activeElement = body; } });
+    Object.defineProperty(d, "innerHTML", { get: () => html, set(v) { html = v; if (Object.values(kids).includes(document.activeElement)) document.activeElement = body; kids = {}; } });
+    const names = () => [...html.matchAll(/data-u="(\w+)"/g)].map((m) => m[1]);
+    d.querySelector = (s) => (s === "h2" ? (/<h2/.test(html) ? kid("title") : null) : names().includes((s.match(/data-u="?(\w+)/) || [])[1]) ? kid(s.match(/data-u="?(\w+)/)[1]) : null);
+    d.querySelectorAll = () => names().map(kid);
+    d.contains = (x) => x === d || Object.values(kids).includes(x);
+    d.kid = kid;
+    return d;
+  };
   const screenHtml = () => root.innerHTML + dialogs.map((d) => d.innerHTML).join("");
   const document = {
     getElementById(id) {
       if (id === "q") return root; if (id === "bar") return bar; if (id === "back") return back;
       if (!screenHtml().includes('id="' + id + '"')) return null;
       if (id === "tv") return tvEl;
+      if (id === "q-unlock-line") return { id, get textContent() { return (root.innerHTML.match(line) || [])[1]; }, set textContent(v) { root.innerHTML = root.innerHTML.replace(line, (m, x) => m.replace(x, v)); }, remove() { root.innerHTML = root.innerHTML.replace(line, ""); } };
       return els[id] || (els[id] = Object.defineProperty(mk(id), "value", { get: () => (id === "q-email" ? "a@b.nz" : "pw"), set() {} }));
     },
-    createElement(tag) { return tag === "dialog" ? mk("dialog") : mk(tag); },
+    createElement(tag) { return tag === "dialog" ? focusable(mk("dialog")) : mk(tag); },
+    activeElement: body,
     querySelector() { return null; }, addEventListener() {}, removeEventListener() {}, body,
     head: { appendChild(s) { w.scripts = (w.scripts || []).concat(s.src); if (/stripe/.test(s.src)) { win.Stripe = fakeStripe; setImmediate(() => s.onload()); } } },
   };
@@ -118,15 +174,28 @@ function boot(answers, w0 = {}) {
   const forms = [];
   const fakeStripe = (key) => ({ createEmbeddedCheckoutPage: async (opts) => { if (w.holdForm) await new Promise((r) => { w.releaseForm = r; }); if (w.stripeFails) throw new Error("no form"); const f = { key, secret: await opts.fetchClientSecret(), opts, mounted: false, destroyed: false, mount() { f.mounted = true; }, destroy() { f.destroyed = true; } }; forms.push(f); return f; } });
   const win = { addEventListener(t, f) { if (t === "hashchange") hashers.push(f); if (t === "popstate") poppers.push(f); }, scrollTo() {}, track: (n, p) => w.events.push([n, p]), KiwiPack: pack };
-  const fn = new Function("window", "document", "location", "history", "sessionStorage", "fetch", "crypto", "matchMedia", "setTimeout", "clearTimeout", "with (window) {\n" + CODE + "\n}");
+  const fn = new Function("window", "document", "location", "history", "sessionStorage", "fetch", "crypto", "matchMedia", "setTimeout", "clearTimeout", "Date", "with (window) {\n" + CODE + "\n}");
   let uuid = 0;
   // a 1 second timer is the page giving up on a move that never landed: it runs when the test says (timeUp); the rest run at once
-  const setTimer = (f, ms) => { if (ms !== 1000) return setImmediate(f); const x = { f }; timers.add(x); return x; };
-  fn(win, document, location, history, sessionStorage, fetchFn, { randomUUID: () => "uuid-" + ++uuid, getRandomValues: (a) => a, subtle: crypto.subtle }, (q) => ({ matches: !!w.wide && q === "(min-width: 1024px)", addEventListener() {} }), setTimer, (x) => { if (!timers.delete(x)) clearImmediate(x); });
+  // (a call's time limit, 30 seconds or what is left of 90, never runs by itself)
+  // w.clock: no timer runs until the test moves the time (wait). The date only moves when a test moves it (wait, later, and the
+  // gap before each press), and a millisecond each time it is read, so a busy machine can't change what a test sees.
+  const clock = { now: 0, list: [] }, T0 = Date.now();
+  let skew = 0, beat = 0, page = null;
+  class Clock extends Date { constructor(...a) { if (a.length) super(...a); else super(Clock.now()); } static now() { return T0 + clock.now + skew + ++beat; } }
+  const setTimer = (f, ms) => {
+    if (w.clock) { const x = { f, at: clock.now + (ms || 0), ms }; clock.list.push(x); return x; }
+    if (ms !== 1000 && !(ms > 2000)) return setImmediate(f);
+    const x = { f, ms };
+    timers.add(x);
+    return x;
+  };
+  const clearTimer = (x) => { const i = clock.list.indexOf(x); if (i >= 0) clock.list.splice(i, 1); else if (!timers.delete(x)) clearImmediate(x); };
+  fn(win, document, location, history, sessionStorage, fetchFn, { randomUUID: () => "uuid-" + ++uuid, getRandomValues: (a) => a, subtle: crypto.subtle }, (q) => ({ matches: !!w.wide && q === "(min-width: 1024px)", addEventListener() {} }), setTimer, clearTimer, Clock);
 
   const btn = (attrs) => ({ getAttribute: (n) => (n in attrs ? attrs[n] : null), focus() {}, classList: { toggle() {} } });
-  const page = {
-    w, root, forms, dialogs, location, hist, back, tv: tvEl,
+  page = {
+    w, root, forms, dialogs, location, hist, back, store, tv: tvEl,
     get ud() { return dialogs[0]; },
     html: () => root.innerHTML,
     text: (id) => (document.getElementById(id) || {}).textContent || "",
@@ -142,6 +211,7 @@ function boot(answers, w0 = {}) {
     // a click on a button of the unlock dialog
     async dlg(action) {
       const b = btn({ "data-u": action });
+      if (dialogs[0].innerHTML.includes('data-u="' + action + '"')) dialogs[0].kid(action).focus(); // as a tap does
       dialogs[0].fire("click", { target: { closest: (s) => (s === "[data-u]" ? b : null) } });
       await tick();
     },
@@ -149,10 +219,28 @@ function boot(answers, w0 = {}) {
     // an Escape the page can't stop (Chrome's second in a row: a cancel event that can't be prevented, then the close)
     async hardEscape() { dialogs[0].fire("cancel", { preventDefault() {} }); dialogs[0].close(); await tick(); },
     // the browser's own Back (-1), Forward (1), or a jump down its list
-    async move(n) { travel(n); await tick(); },
+    // (a press of its own, a while after the last thing they did; quick: straight after it)
+    async move(n) { skew += 600; travel(n); await tick(); },
+    async quick(n) { travel(n); await tick(); },
+    get calm() { return body.classList.contains("q-calm"); },
+    async tap(act, val) { if (page.calm) { w.dropped = (w.dropped || 0) + 1; return; } await page.click(act, val); },
+    async tapBack() { if (page.calm) { w.dropped = (w.dropped || 0) + 1; return; } back.fire("click", { detail: 1 }); await tick(); },
+    async keyBack() { back.fire("click", { detail: 0 }); await tick(); },
+    later(ms) { skew += ms; },
+    get focus() { return document.activeElement === body ? "nothing" : document.activeElement.name; },
     async land() { while (slow.length) { slow.shift()(); await tick(); } },
-    async timeUp() { for (const x of [...timers]) { timers.delete(x); x.f(); } await tick(); },
-    async go(step) { location.hash = "#" + STEPS.indexOf(step); await tick(); },
+    async timeUp() { for (const x of [...timers].filter((y) => y.ms === 1000)) { timers.delete(x); x.f(); } await tick(); },
+    // moves the clock on, running what falls due on the way
+    async wait(ms) {
+      const end = clock.now + ms;
+      await tick();
+      for (let x; (x = clock.list.filter((y) => y.at <= end).sort((a, b) => a.at - b.at)[0]); ) { clock.list.splice(clock.list.indexOf(x), 1); clock.now = Math.max(clock.now, x.at); x.f(); await tick(); }
+      clock.now = end;
+      await tick();
+    },
+    // how long each timer still set was set for
+    get timers() { return (w.clock ? clock.list : [...timers]).filter((x) => !x.net).map((x) => x.ms); },
+    async go(step) { skew += 600; location.hash = "#" + STEPS.indexOf(step); await tick(); },
     async signIn() {
       await tick();
       await page.click("mode", "signin");
@@ -174,7 +262,7 @@ function boot(answers, w0 = {}) {
         else if (name === "who") await page.click("who", "couple");
         else if (name === "age") await page.click("age", "30-44");
         else if (name === "vibe") await page.click("picked", "vibes");
-        else if (name === "into") await page.click("no");
+        else if (name === "into") { await page.click("no"); if (w.clock) await page.wait(300); }
         else if (name === "food") await page.click("food", "yes");
         else if (name === "heard") await page.click("heard", "skip");
         else return;
@@ -888,7 +976,7 @@ test("B-4: an error reached from the page: every way out goes back to the trip, 
     p.w.checkoutFails = 409; // the account changed, and it can't be read again
     p.w.offersFail = true;
     await p.dlg("pay");
-    assert.ok(isPage(p) && /We couldn't reach payments\. Nothing was charged and nothing was saved\./.test(p.udHtml()), how);
+    assert.ok(isPage(p) && /We couldn't reach payments\. Nothing was saved\./.test(p.udHtml()), how);
     assert.doesNotMatch(p.udHtml(), LIST);
     await leave(p);
     assert.deepEqual([p.ud.open, p.hist.i], [false, 3], how);
@@ -968,6 +1056,7 @@ test("B-4: Start again, or the quiz's own Back, before our step off the page has
     p.w.moves = "slow";
     await p.dlg("later");
     assert.equal(p.hist.i, 4, "closed, the step back still on its way");
+    p.later(600); // a press of its own (BF-3), with the step still to land
     act(p);
     await tick();
     assert.equal(step(p), "reveal", what + " waits");
@@ -1397,7 +1486,8 @@ const LINE = "Here's your whole trip. Unlock it to save it to Trips and change i
 const HAND21 = "south-island-in-21-days-from-christchurch", BUILT21 = "built-christchurch-21-loop";
 const CHCH = (days, more) => ({ ...ANSWERS("christchurch", "christchurch", days), ...more });
 const withFree = (...keys) => ({ ...data, templates: data.templates.map((t) => (keys.includes(t.key) ? { ...t, free: true } : t)) });
-const line = (p) => (p.html().match(/<p class="q-lead">([^<]*)<\/p>/) || [])[1];
+const line = (p) => (p.html().match(/<p class="q-lead" id="q-unlock-line">([^<]*)<\/p>/) || [])[1];
+const OWNED_LINE = "It's included with your Premium. Save it to Trips and change it in the app.";
 const acts = (p) => p.html().match(/<p class="q-act">.*?<\/p>/g) || [];
 // what the trip view shows: which view is on, the day that's open, and all of it
 const view = (p) => ({ cls: p.tv.className, html: p.tv.innerHTML });
@@ -1424,7 +1514,8 @@ async function browse(p, days, each) {
 }
 
 test("E-1: a trip still to unlock shows exactly what the same trip shows free: the switch, every tab, every day and the activity lines, on a phone and a wide screen", async () => {
-  for (const [key, answers, days] of [[HAND, CHRIST_QT(), 4], [HAND21, CHCH(21, { activities: ["hot-pools", "stargazing"] }), 21], ["two-days-in-christchurch", CHCH(2), 2]]) {
+  const rest = (p) => p.html().replace(/<p class="q-lead"[^>]*>[^<]*<\/p>/, "").replace(/data-act="(save|unlock)">[^<]*</, "><");
+  for (const [key, answers, days] of [[HAND, CHRIST_QT(), 4], [HAND21, CHCH(21, { activities: ["hot-pools", "stargazing"] }), 21], ["two-days-in-christchurch", CHCH(2), 2], ["south-island-in-7-days-from-christchurch", { ...ANSWERS("christchurch", "queenstown", 7), season: "summer", activities: ["hot-pools", "stargazing"] }, 7]]) {
     for (const wide of [false, true]) {
       const what = key + (wide ? ", wide" : ", phone");
       const all = { ...data, templates: data.templates.map((t) => ({ ...t, free: false })) };
@@ -1439,6 +1530,7 @@ test("E-1: a trip still to unlock shows exactly what the same trip shows free: t
       assert.deepEqual(seen.a, seen.b, what + ": the same at every step");
       assert.ok(new Set(seen.a.map((v) => v.html)).size > days, what + ": and the steps differ from each other");
       assert.deepEqual(acts(lockedTrip), acts(free), what);
+      assert.equal(rest(lockedTrip), rest(free), what + ": and the rest of the screen: the season line, the summary and what this route has none of");
       if (answers.activities.length) assert.ok(acts(lockedTrip).length > 0, what + ": with activity lines to compare");
     }
   }
@@ -1531,7 +1623,7 @@ test("E-3: each kind of trip keeps its rule, whole trip showing: free saves, own
   for (const [what, answers, key, w0, want] of [
     ["free", CHCH(2), FREE, {}, { act: "save", label: OWNED, line: undefined, saved: 1 }],
     ["hand-checked, no Premium", CHRIST_QT(), HAND, {}, { act: "unlock", label: UNLOCK, line: LINE, page: price(25) }],
-    ["hand-checked, owned", CHRIST_QT(), HAND, { premium: true }, { act: "unlock", label: OWNED, line: undefined, saved: 1 }],
+    ["hand-checked, owned", CHRIST_QT(), HAND, { premium: true }, { act: "unlock", label: OWNED, line: OWNED_LINE, saved: 1 }],
     ["built, no Premium", CHRIST_QT(), BUILT4, {}, { act: "unlock", label: UNLOCK, line: LINE, page: price(20) }],
     ["built, with Premium", CHRIST_QT(), BUILT4, { premium: true }, { act: "unlock", label: UNLOCK, line: LINE, page: price(15) }],
     ["built, a paid trip to use", CHRIST_QT(), BUILT4, { paidTrips: 1 }, { act: "unlock", label: UNLOCK, line: LINE, popup: /You've paid for a trip that isn't saved yet/ }],
@@ -1692,10 +1784,10 @@ test("E-3: a late Premium answer changes only the button and the line above it: 
     p.root.scrollTop = 500;
     p.w.release();
     await tick(30);
-    assert.deepEqual([line(p), topButton(p)], [undefined, OWNED], "the line goes, and the button saves");
+    assert.deepEqual([line(p), topButton(p)], [OWNED_LINE, OWNED], "the line says it's included, and the button saves");
     assert.ok(p.html().endsWith("<!--drawn once-->"), "nothing else is drawn again");
     assert.deepEqual([view(p), openDay(p), p.w.tvDrawn], [was, ["days", "2"], drawn], "day 3, untouched");
-    assert.equal(p.root.scrollTop, 440, "the trip was 60px further down the page: what they were reading stays where it was");
+    assert.equal(p.root.scrollTop, 544, "the trip is now 44px further down the page (the words and the button are taller): what they were reading stays where it was");
     await p.click("unlock");
     assert.deepEqual([p.w.saves.length, p.w.checkouts, p.w.spends.length], [1, 0, 0], "and the button saves it, as an owned trip");
   }
@@ -1721,7 +1813,7 @@ test("E-3: a late Premium answer keeps Try again, and leaves the question or the
   q.root.innerHTML += "<!--drawn once-->";
   first.go();
   await tick(30);
-  assert.deepEqual([line(q), topButton(q)], [undefined, OWNED]);
+  assert.deepEqual([line(q), topButton(q)], [OWNED_LINE, OWNED]);
   assert.equal(q.html().slice(q.html().indexOf('<dialog class="q-dialog"')), asked + "<!--drawn once-->", "the question isn't drawn again");
 
   const p = await shown(CHRIST_QT(), HAND, { hold: ENT });
@@ -1734,7 +1826,7 @@ test("E-3: a late Premium answer keeps Try again, and leaves the question or the
   p.w.premium = true;
   read.go();
   await tick(30);
-  assert.deepEqual([isPage(p), p.udHtml(), topButton(p), p.html().endsWith("<!--drawn once-->")], [true, page, OWNED, true], "the page stays up; the trip under it is right");
+  assert.deepEqual([isPage(p), p.udHtml(), topButton(p), p.html().endsWith("<!--drawn once-->")], [true, page, UNLOCK, true], "the page stays up; the unlock's own read counts, not the older one that came later (BF-10)");
   await p.move(-1);
   assert.deepEqual([p.ud.open, step(p)], [false, "reveal"]);
 
@@ -1748,7 +1840,7 @@ test("E-3: a late Premium answer keeps Try again, and leaves the question or the
   const failed = e.w.saves.length;
   e.w.release();
   await tick(30);
-  assert.deepEqual([line(e), topButton(e)], [undefined, "Try again"], "owned now, so the line goes, and it still says Try again");
+  assert.deepEqual([line(e), topButton(e)], [OWNED_LINE, "Try again"], "owned now, so the line says so, and it still says Try again");
   e.w.saveFails = false;
   await e.click("unlock");
   assert.deepEqual([e.w.saves.length - failed, e.w.saves[failed].ok, e.w.spends.length, e.w.checkouts], [1, true, 0, 0], "and trying again saves it");
@@ -1765,7 +1857,7 @@ test("E-3: a late Premium answer after they've moved on doesn't draw that screen
     assert.deepEqual([step(p), p.html().endsWith("<!--drawn once-->"), p.root.scrollTop], [to, true, 500], to + ": left alone");
     if (to !== "choice") continue;
     await p.pick(HAND);
-    assert.deepEqual([line(p), topButton(p)], [undefined, OWNED], "back on the trip");
+    assert.deepEqual([line(p), topButton(p)], [OWNED_LINE, OWNED], "back on the trip");
   }
   const p = await shown(CHRIST_QT(), HAND, { premium: true, hold: ENT });
   await p.pick(BUILT4); // a built trip still has to be unlocked, with or without Premium
@@ -1776,4 +1868,1383 @@ test("E-3: a late Premium answer after they've moved on doesn't draw that screen
   assert.deepEqual([line(p), topButton(p), p.root.scrollTop, p.html().endsWith("<!--drawn once-->")], [LINE, UNLOCK, 500, true], "another trip");
   await p.click("save");
   paidNothing(p, "another trip");
+});
+
+// ---- Fix round 1, BF-1: no request can hold anyone, and a save with no clear answer is looked for before it is sent again ----
+// The clock is the test's (wait), calls can hang, and the server keeps trips and paid trips by its real rules.
+const NONE_SAVED = "We couldn't reach payments. Nothing was saved.";
+const JUST_AGAIN = "We couldn't reach payments. Try again.";
+const UNSURE = "Your trip is paid for, but we couldn't check that it was saved. Try again at no charge.";
+const UNSURE_OWNED = "We couldn't check that your trip was saved. Try again.";
+const OVERLAP = /Those dates overlap your trip in Kiwi Guide\. Go back and pick another month\. Your paid trip is kept for it\./;
+const THEIRS = (more) => ({ id: "theirs", title: "Their own trip", startDate: "2020-01-01", endDate: "2020-01-02", days: [{ id: "d", date: "2020-01-01", items: [{ id: "their-item", siteId: "s", slotIndex: 1, durationSlots: 1 }] }], updatedAt: 1, ...more });
+const summer = () => monthsOf("summer", new Date());
+const SUMMER = () => ({ ...CHRIST_QT(), season: "summer", month: summer()[0] });
+const copy = (x) => JSON.parse(JSON.stringify(x));
+const itemIds = (t) => t.days.flatMap((d) => d.items.map((i) => i.id));
+const asks = (p, name) => p.w.asked.filter((x) => x === name).length;
+const noTimers = (p, what) => assert.deepEqual([p.timers.filter((ms) => ms !== 450), p.timers.length <= 1], [[], true], what + ": no timers left running (but BF-9's pause on taps)");
+// what they can press now (a button that's off isn't)
+const pressable = (p) => (p.ud && p.ud.open ? [...p.udHtml().matchAll(/data-u="(\w+)"/g)].map((m) => m[1]).filter((n) => !p.ud.kid(n).off) : []);
+const savedNow = (p) => /Your trip is saved/.test(p.html()) && !(p.ud && p.ud.open);
+// seconds until there is something to press, or the trip is saved
+async function freed(p) {
+  for (let s = 0; s <= 200; s++) { if (pressable(p).length || savedNow(p)) return s; await p.wait(1000); }
+  return Infinity;
+}
+async function clocked(w0, key = BUILT4, answers = CHRIST_QT()) {
+  const p = boot(answers, { clock: true, real: true, ...w0 });
+  await p.signIn();
+  await p.wait(10);
+  await p.pick(key);
+  await p.wait(10);
+  return p;
+}
+async function toForm(p) { await p.click("unlock"); await p.wait(20); if (/Replace it/.test(p.html())) { await p.click("replace"); await p.wait(20); } await p.dlg("pay"); await p.wait(20); assert.ok(p.forms.at(-1).mounted); return p; }
+// paid, with what hangs from here on; the payment shows on the account straight away, unless landed is 0
+async function payNow(p, hangs, landed = 1) { p.w.hangs = copy(hangs || []); /* they are used up */ p.w.paidTrips = landed; p.forms.at(-1).opts.onComplete(); await p.wait(10); }
+async function toMonth(p, m) { await p.go("month"); await p.click("month", m.month + "-" + m.year); await p.pick(BUILT4); await p.wait(10); }
+// however it got there: one payment, one spend, one trip from this unlock (others: trips that were there before), nothing left running
+function ends(p, what, { others = 0, spends = 1, payments = 1, trips = 1 } = {}) {
+  assert.deepEqual({ trips: p.w.trips.length - others, spends: p.w.spends.length, payments: purchases(p), checkouts: p.w.checkouts }, { trips, spends, payments, checkouts: payments }, what);
+  noTimers(p, what);
+}
+// the ways a save can end with no clear answer, and whether it got to the server
+const NO_ANSWER = {
+  "it never gets there": [{ when: "before" }, false],
+  "it gets there, and nothing comes back": [{ when: "after" }, true],
+  "it gets there, and its answer stops part way": [{ when: "body" }, true],
+  "it gets there, and the connection drops": [{ when: "lost" }, true],
+  "it gets there, and a 200 that can't be read comes back": [{ when: "garbled", status: 200 }, true],
+  "it gets there, and a 502 that can't be read comes back": [{ when: "garbled", status: 502 }, true],
+  "a 200 web page comes back instead, and it never gets there": [{ when: "blocked", status: 200 }, false],
+  "a 503 web page comes back instead, and it never gets there": [{ when: "blocked", status: 503 }, false],
+};
+const OUTS = { "Try again": (p) => p.dlg("retry"), "Close, then Unlock": async (p) => { await p.dlg("close"); await p.wait(700); await p.click("unlock"); }, "Back to your trip, then Unlock": async (p) => { await p.dlg("back"); await p.wait(700); await p.click("unlock"); }, "browser Back, then Unlock": async (p) => { await p.move(-1); await p.wait(700); await p.click("unlock"); } };
+
+test("BF-1: the first check: whichever call hangs, and however, gives up after 30 seconds with words that are true; it can be left, and Try again works (a list cut off is never no trips)", async () => {
+  for (const on of ["GET TRIPS", "GET " + ENT, "GET COMMERCE/offers"]) for (const when of ["before", "after", "body"]) {
+    for (const how of ["retry", ...Object.keys(WAYS).filter((x) => !/Back/.test(x)), "later"]) {
+      const what = on + " hangs, " + when + ", then " + how, p = await clocked({ trips: on === "GET TRIPS" ? [THEIRS()] : [] });
+      p.w.hangs = [{ on, when }];
+      await p.click("unlock");
+      await p.wait(29000);
+      assert.deepEqual([!!p.ud, p.text("q-status")], [false, "Checking…"], what + ": still looking at 29 seconds");
+      await p.wait(1500);
+      assert.ok(isPopup(p) && p.udHtml().includes(NONE_SAVED), what);
+      noTimers(p, what);
+      assert.deepEqual([p.w.checkouts, p.w.sent.length], [0, 0], what);
+      if (how === "retry" || how === "later") await p.dlg(how); else await WAYS[how](p);
+      await p.wait(700);
+      if (how !== "retry") { assert.ok(!p.ud.open, what + ": left"); await p.click("unlock"); await p.wait(50); }
+      if (on === "GET TRIPS") assert.match(p.html(), /Your account already has a trip/, what + ": their trip is asked about");
+      else assert.ok(isPage(p) && /Unlock for \$20\.00/.test(p.udHtml()), what);
+      noTimers(p, what);
+    }
+  }
+});
+
+test("BF-1: creating the checkout: a hang gives up after 30 seconds and says nothing about what was charged; every way out works, a checkout nobody saw can't be paid, and trying again ends in one payment", async () => {
+  for (const when of ["before", "after", "body"]) for (const [how, leave] of Object.entries({ "Pay again": null, ...ALL })) {
+    const what = when + ", then " + how, p = await clocked({});
+    await p.click("unlock");
+    await p.wait(20);
+    p.w.hangs = [{ on: "POST COMMERCE/checkout", when }];
+    await p.dlg("pay");
+    await p.wait(29000);
+    assert.deepEqual([pressable(p), p.forms.length], [[], 0], what + ": on its way, and its buttons are off");
+    await p.wait(1500);
+    assert.ok(isPage(p));
+    assert.equal(p.text("u-err"), NONE_SAVED, what);
+    assert.deepEqual(pressable(p), ["back", "pay", "later"], what);
+    noTimers(p, what);
+    if (leave) {
+      await leave(p);
+      await p.wait(700);
+      assert.deepEqual([p.ud.open, step(p), p.hist.i], [false, "reveal", 3], what);
+      await p.click("unlock");
+      await p.wait(20);
+    }
+    await p.dlg("pay");
+    await p.wait(20);
+    assert.deepEqual([p.forms.length, p.forms[0].secret], [1, "cs_" + p.w.checkouts], what + ": one form, for the newest checkout (an unseen one's secret never reached the page)");
+    await payNow(p);
+    await p.wait(5000);
+    assert.ok(savedNow(p), what);
+    assert.deepEqual([p.w.trips.length, p.w.spends.length, purchases(p), p.w.checkouts], [1, 1, 1, when === "before" ? 1 : 2], what);
+    noTimers(p, what);
+  }
+});
+
+test("BF-1: checking for the payment: a look that hangs (the first, the last, every one, or their answers) ends within two and a half minutes, can be left every way, says nothing about what was charged, and one payment saves one trip", async () => {
+  const look = "GET " + ENT;
+  for (const [what, hangs, landed, most] of [
+    ["the first look", [{ on: look, when: "after" }], 1, 35],
+    ["the last look", [{ on: look, when: "after", skip: 29 }], 0, 95],
+    ["every look", [{ on: look, when: "before", times: 99 }], 1, 150],
+    ["every look's answer", [{ on: look, when: "body", times: 99 }], 1, 150],
+  ]) for (const [how, leave] of Object.entries({ Close: (p) => p.dlg("close"), ...WAYS })) {
+    const name = what + ", " + how, p = await toForm(await clocked({}));
+    const before = asks(p, look);
+    await payNow(p, hangs, landed);
+    assert.deepEqual([/Payment received/.test(p.udHtml()), pressable(p)], [true, []], name);
+    const s = await freed(p);
+    assert.ok(s <= most, name + ": " + s + " seconds");
+    if (what === "the first look") { assert.ok(savedNow(p), name); ends(p, name); continue; }
+    assert.ok(isPage(p) && /Your payment went through and will show on your account shortly/.test(p.udHtml()) && !/charged/.test(p.udHtml()), name);
+    assert.equal(asks(p, look) - before, 30, name + ": 30 looks, as ever");
+    assert.ok(p.w.hangs.every((h) => h.times < (what === "the last look" ? 1 : 99)), name + ": and it did hang");
+    noTimers(p, name);
+    await leave(p);
+    await p.wait(700);
+    assert.deepEqual([p.ud.open, step(p), p.hist.i], [false, "reveal", 3], name);
+    p.w.hangs = [];
+    p.w.paidTrips = 1;
+    await p.click("unlock");
+    await p.wait(5000);
+    assert.ok(savedNow(p), name);
+    ends(p, name);
+  }
+});
+
+test("BF-1: a new trip's save with no clear answer, got there or not: says it couldn't be checked; every next try looks first, and one payment makes one trip", async () => {
+  for (const [what, [hang, arrived]] of Object.entries(NO_ANSWER)) for (const [how, again] of Object.entries(OUTS)) {
+    const name = what + ", then " + how, p = await toForm(await clocked({}));
+    await payNow(p, [{ on: "POST TRIPS", ...hang }]);
+    const s = await freed(p);
+    assert.ok(s <= 31, name + ": " + s + " seconds");
+    assert.ok(isPage(p) && p.udHtml().includes(UNSURE), name + ": " + p.udHtml().slice(-260));
+    assert.deepEqual([p.w.trips.length, p.w.spends.length, p.w.paidTrips], [arrived ? 1 : 0, 0, 1], name + ": nothing spent while it isn't known");
+    noTimers(p, name);
+    const first = p.w.sent[0], from = p.w.asked.length;
+    await again(p);
+    await p.wait(5000);
+    assert.ok(savedNow(p), name + ": " + p.udHtml().slice(-260));
+    assert.equal(p.w.asked[from], "GET TRIPS", name + ": it looks before anything else");
+    assert.equal(asks(p, "POST TRIPS"), arrived ? 1 : 2, name + ": never sent again once it's there");
+    if (arrived) assert.deepEqual(itemIds(p.w.trips[0]), itemIds(first.body), name + ": the very trip that was sent");
+    ends(p, name);
+    assert.deepEqual(p.w.events.filter((e) => e[0] === "trip_saved").map((e) => e[1].replaced), [false], name + ": one trip saved, none of theirs replaced");
+  }
+});
+
+test("BF-1: a Replace's save (PUT) with no clear answer: the same, and their trip is replaced once, never added to", async () => {
+  for (const [what, [hang, arrived]] of Object.entries(NO_ANSWER)) for (const [how, again] of Object.entries(OUTS)) {
+    const name = what + ", then " + how, p = await toForm(await clocked({ trips: [THEIRS()] }));
+    await payNow(p, [{ on: "PUT TRIPS/theirs", ...hang }]);
+    await freed(p);
+    assert.ok(isPage(p) && p.udHtml().includes(UNSURE), name);
+    assert.deepEqual([p.w.trips[0].title === "Their own trip", p.w.spends.length], [!arrived, 0], name);
+    noTimers(p, name);
+    const from = p.w.asked.length;
+    await again(p);
+    await p.wait(5000);
+    assert.ok(savedNow(p), name + ": " + p.udHtml().slice(-260));
+    assert.equal(p.w.asked[from], "GET TRIPS", name);
+    assert.deepEqual([p.w.trips.map((t) => t.id), p.w.trips[0].title, asks(p, "PUT TRIPS/theirs"), asks(p, "POST TRIPS")], [["theirs"], "South Island in 4 Days", arrived ? 1 : 2, 0], name);
+    ends(p, name);
+    assert.deepEqual(p.w.events.filter((e) => e[0] === "trip_saved").map((e) => e[1].replaced), [true], name + ": they chose Replace");
+  }
+});
+
+test("BF-1: an owned trip's save with no clear answer: its own words, nothing spent, and the next try looks first", async () => {
+  for (const [what, [hang, arrived]] of Object.entries(NO_ANSWER)) for (const [how, again] of Object.entries(OUTS).slice(0, 2)) {
+    const name = what + ", then " + how, p = await clocked({ premium: true }, HAND);
+    p.w.hangs = [{ on: "POST TRIPS", ...hang }];
+    await p.click("unlock");
+    await freed(p);
+    assert.ok(isPopup(p) && p.udHtml().includes(UNSURE_OWNED) && !/paid|charge|No signal/.test(p.udHtml()), name + ": " + p.udHtml().slice(0, 300));
+    const from = p.w.asked.length;
+    await again(p);
+    await p.wait(5000);
+    assert.ok(savedNow(p), name);
+    assert.deepEqual([p.w.asked[from], asks(p, "POST TRIPS")], ["GET TRIPS", arrived ? 1 : 2], name);
+    ends(p, name, { spends: 0, payments: 0 });
+  }
+});
+
+test("BF-1: a clear answer, good or bad, is handled as ever, with no look: 500, 400, 409, 404 and 401", async () => {
+  for (const [status, body, words] of [[500, {}, /isn't saved yet/], [400, { error: "invalid_days" }, /isn't saved yet/], [409, { error: "date_overlap" }, OVERLAP], [404, { error: "itinerary_not_found" }, /isn't saved yet/]]) {
+    const p = await toForm(await clocked({ answer: { "POST TRIPS": () => res(status, body) } }));
+    await payNow(p, []);
+    await p.wait(5000);
+    assert.match(p.udHtml(), words, status + "");
+    const lists = asks(p, "GET TRIPS");
+    p.w.answer = {};
+    await p.dlg("retry");
+    await p.wait(5000);
+    assert.equal(asks(p, "GET TRIPS"), lists, status + ": no look");
+    assert.ok(savedNow(p));
+    ends(p, status + "");
+  }
+  const q = await toForm(await clocked({ answer: { "POST TRIPS": () => res(401, { error: "unauthorized" }) } }));
+  await payNow(q, []);
+  await q.wait(5000);
+  assert.match(q.html(), /sign in again/i);
+  noTimers(q, "401");
+});
+
+test("BF-1: it arrives after the look, and before the next save's date check: that save is refused, one more look finds it, and nothing is sent again", async () => {
+  const p = await toForm(await clocked({}));
+  await payNow(p, [{ on: "POST TRIPS", when: "before" }]);
+  await freed(p);
+  const first = p.w.sent[0].body;
+  p.w.beforeSave = () => { p.w.trips = [{ ...copy(first), id: "late", updatedAt: 1 }]; };
+  const from = p.w.asked.length;
+  await p.dlg("retry");
+  await p.wait(5000);
+  assert.ok(savedNow(p), p.udHtml().slice(-260));
+  assert.deepEqual(p.w.asked.slice(from), ["GET TRIPS", "POST TRIPS", "GET TRIPS", "POST COMMERCE/trips/spend"]);
+  assert.deepEqual(p.w.trips.map((t) => t.id), ["late"]);
+  ends(p, "found by the second look");
+  // and when that second look fails, nothing more is sent, and it says only what is known
+  const q = await toForm(await clocked({}));
+  await payNow(q, [{ on: "POST TRIPS", when: "before" }]);
+  await freed(q);
+  const sent = q.w.sent[0].body;
+  q.w.beforeSave = () => { q.w.trips = [{ ...copy(sent), id: "late", updatedAt: 1 }]; };
+  q.w.hangs = [{ on: "GET TRIPS", when: "lost", skip: 1 }];
+  await q.dlg("retry");
+  await q.wait(5000);
+  assert.ok(q.udHtml().includes(UNSURE));
+  assert.deepEqual([asks(q, "POST TRIPS"), q.w.spends.length], [2, 0]);
+  await q.dlg("retry");
+  await q.wait(5000);
+  assert.ok(savedNow(q));
+  ends(q, "found by the third");
+});
+
+test("BF-1: the list for the look fails, hangs, is cut off or isn't a whole, proper list: nothing is sent, the words stay true, and it goes on once the list can be read, wherever in it the trip is", async () => {
+  const list = (itineraries) => () => res(200, { data: { itineraries } });
+  const bad = {
+    hangs: { hangs: [{ on: "GET TRIPS", when: "before" }] }, "hangs after it got there": { hangs: [{ on: "GET TRIPS", when: "after" }] },
+    "is cut off": { hangs: [{ on: "GET TRIPS", when: "body" }] }, "drops": { hangs: [{ on: "GET TRIPS", when: "lost" }] },
+    "is a web page (200)": { hangs: [{ on: "GET TRIPS", when: "garbled", status: 200 }] }, "is a web page (503)": { hangs: [{ on: "GET TRIPS", when: "garbled", status: 503 }] },
+    "is a 500": { answer: () => res(500, {}) }, "has no list": { answer: () => res(200, { data: {} }) }, "is null": { answer: () => res(200, null) }, "has something else for a list": { answer: list({ 0: "t" }) },
+    "has a gap": { answer: list([null]) }, "has a trip with no days": { answer: list([{ id: "x", title: "X" }]) }, "has a day with no items": { answer: list([{ id: "x", days: [{ id: "d" }] }]) }, "has an item missing": { answer: list([{ id: "x", days: [{ id: "d", items: [null] }] }]) }, "has a trip with no id": { answer: list([{ days: [] }]) },
+  };
+  for (const [what, b] of Object.entries(bad)) for (const arrived of [true, false]) {
+    const name = what + (arrived ? ", the save there" : ", the save not there"), p = await toForm(await clocked({}));
+    await payNow(p, [{ on: "POST TRIPS", when: arrived ? "after" : "before" }]);
+    await freed(p);
+    const server = copy(p.w.trips), sends = p.w.sent.length;
+    p.w.hangs = copy(b.hangs || []);
+    if (b.answer) p.w.answer = { "GET TRIPS": b.answer };
+    for (let n = 0; n < (b.answer ? 2 : 1); n++) {
+      await p.dlg("retry");
+      const s = await freed(p);
+      assert.ok(s <= 31, name + ": " + s);
+      assert.ok(isPage(p) && p.udHtml().includes(UNSURE), name + ": " + p.udHtml().slice(-200));
+      assert.deepEqual([p.w.sent.length, p.w.spends.length, p.w.trips], [sends, 0, server], name + ": nothing sent");
+      noTimers(p, name);
+    }
+    p.w.hangs = [];
+    p.w.answer = {};
+    // in any order, among other trips
+    const others = [THEIRS({ id: "a" }), THEIRS({ id: "b", startDate: "2021-01-01", endDate: "2021-01-02" })];
+    p.w.trips = arrived ? [others[0], ...p.w.trips, others[1]] : others;
+    await p.dlg("retry");
+    await p.wait(5000);
+    assert.ok(savedNow(p), name);
+    ends(p, name, { others: 2 });
+  }
+  // signed out when it looks: that is a clear answer, handled as ever
+  const q = await toForm(await clocked({}));
+  await payNow(q, [{ on: "POST TRIPS", when: "after" }]);
+  await freed(q);
+  q.w.expired = ["ID"];
+  await q.dlg("retry");
+  await q.wait(100);
+  assert.match(q.html(), /sign in again/i);
+  assert.equal(q.w.sent.length, 1);
+  noTimers(q, "signed out");
+});
+
+test("BF-1: only this save's own ids count: another trip with its name, dates and places is never taken for it, and part of the ids is neither found nor missing, so nothing is sent", async () => {
+  // a lookalike in the way, with other ids: refused, as ever, and left alone
+  const p = await toForm(await clocked({}));
+  await payNow(p, [{ on: "POST TRIPS", when: "before" }]);
+  await freed(p);
+  const twin = { ...copy(p.w.sent[0].body), id: "twin", updatedAt: 1 };
+  twin.days.forEach((d) => d.items.forEach((i, n) => { i.id = "other_" + d.id + n; }));
+  p.w.trips = [copy(twin)];
+  await p.dlg("retry");
+  await p.wait(5000);
+  assert.match(p.udHtml(), OVERLAP);
+  assert.deepEqual([p.w.trips, p.w.spends.length, asks(p, "POST TRIPS"), asks(p, "PUT TRIPS/twin")], [[twin], 0, 2, 0]);
+  noTimers(p, "a lookalike");
+  // the same, spread over two trips
+  const spread = await toForm(await clocked({}));
+  await payNow(spread, [{ on: "POST TRIPS", when: "before" }]);
+  await freed(spread);
+  const [one, two] = [copy(spread.w.sent[0].body), copy(spread.w.sent[0].body)];
+  spread.w.trips = [{ ...one, id: "one", days: one.days.slice(0, 2), startDate: "2021-01-01", endDate: "2021-01-02" }, { ...two, id: "two", days: two.days.slice(2), startDate: "2022-01-01", endDate: "2022-01-02" }];
+  for (const [what, q] of [["spread over two trips", spread]]) {
+    const was = copy(q.w.trips);
+    await q.dlg("retry");
+    await q.wait(5000);
+    assert.ok(q.udHtml().includes(UNSURE), what);
+    assert.deepEqual([q.w.trips, q.w.sent.length, q.w.spends.length], [was, 1, 0], what + ": nothing sent");
+  }
+  // it arrived, and in the app they took a stop out (any one of them): some of the ids are left
+  const n = (await (async () => { const x = await toForm(await clocked({})); await payNow(x, [{ on: "POST TRIPS", when: "after" }]); await freed(x); return itemIds(x.w.trips[0]).length; })());
+  for (const gone of [0, Math.floor(n / 2), n - 1]) for (const month of [false, true]) {
+    const q = await toForm(await clocked({}, BUILT4, SUMMER())), what = "without stop " + gone + (month ? ", another month" : "");
+    await payNow(q, [{ on: "POST TRIPS", when: "after" }]);
+    await freed(q);
+    const out = itemIds(q.w.trips[0])[gone];
+    q.w.trips[0].days.forEach((d) => { d.items = d.items.filter((i) => i.id !== out); });
+    const was = copy(q.w.trips);
+    if (month) { await q.dlg("close"); await q.wait(700); await toMonth(q, summer()[1]); await q.click("unlock"); } else await q.dlg("retry");
+    await q.wait(5000);
+    assert.ok(q.udHtml().includes(UNSURE), what + ": " + q.udHtml().slice(-200));
+    assert.deepEqual([q.w.trips, q.w.sent.length, q.w.spends.length], [was, 1, 0], what + ": nothing sent, and their changes stay");
+    assert.ok(pressable(q).includes("close"), what + ": and it can be left");
+    noTimers(q, what);
+  }
+});
+
+test("BF-1: found, with nothing changed: not sent again. Found, with another month picked: that same trip moves to it. Back to the first month: not sent again", async () => {
+  for (const [what, months, put] of [["the same month", [], 0], ["another month", [1], 1], ["another month and back", [1, 0], 0]]) {
+    const p = await toForm(await clocked({}, BUILT4, SUMMER()));
+    await payNow(p, [{ on: "POST TRIPS", when: "after" }]);
+    await freed(p);
+    const id = p.w.trips[0].id, first = p.w.trips[0].startDate;
+    await p.dlg("close");
+    await p.wait(700);
+    for (const m of months) await toMonth(p, summer()[m]);
+    await p.click("unlock");
+    await p.wait(5000);
+    assert.ok(savedNow(p), what);
+    assert.deepEqual([p.w.trips.map((t) => t.id), asks(p, "POST TRIPS"), asks(p, "PUT TRIPS/" + id), p.w.trips[0].startDate === first], [[id], 1, put, !put], what);
+    ends(p, what);
+    assert.deepEqual(p.w.events.filter((e) => e[0] === "trip_saved").map((e) => e[1].replaced), [false], what);
+  }
+  // that PUT has no clear answer either, then they go back to the first month: still the one trip, in the month they chose last
+  for (const when of ["before", "after"]) for (const back of [false, true]) {
+    const what = "its PUT " + when + (back ? ", then back to the first month" : ""), p = await toForm(await clocked({}, BUILT4, SUMMER()));
+    await payNow(p, [{ on: "POST TRIPS", when: "after" }, { on: "PUT TRIPS/t1", when }]);
+    await freed(p);
+    const first = p.w.trips[0].startDate;
+    await p.dlg("close");
+    await p.wait(700);
+    await toMonth(p, summer()[1]);
+    await p.click("unlock");
+    await freed(p);
+    assert.ok(p.udHtml().includes(UNSURE), what);
+    assert.equal(p.w.spends.length, 0, what);
+    if (back) { await p.dlg("close"); await p.wait(700); await toMonth(p, summer()[0]); await p.click("unlock"); } else await p.dlg("retry");
+    await p.wait(5000);
+    assert.ok(savedNow(p), what + ": " + p.udHtml().slice(-200));
+    assert.deepEqual([p.w.trips.map((t) => t.id), p.w.trips[0].startDate === first, asks(p, "POST TRIPS")], [["t1"], back, 1], what);
+    ends(p, what);
+    assert.deepEqual(p.w.events.filter((e) => e[0] === "trip_saved").map((e) => e[1].replaced), [false], what + ": none of theirs was replaced");
+  }
+  // the trip they chose to replace moves the same way, and still counts as replaced
+  const r = await toForm(await clocked({ trips: [THEIRS()] }, BUILT4, SUMMER()));
+  await payNow(r, [{ on: "PUT TRIPS/theirs", when: "after" }]);
+  await freed(r);
+  const start = r.w.trips[0].startDate;
+  await r.dlg("close");
+  await r.wait(700);
+  await toMonth(r, summer()[1]);
+  await r.click("unlock");
+  await r.wait(5000);
+  assert.ok(savedNow(r), "Replace, another month: " + r.udHtml().slice(-200));
+  assert.deepEqual([r.w.trips.map((t) => t.id), r.w.trips[0].startDate === start, asks(r, "POST TRIPS"), asks(r, "PUT TRIPS/theirs")], [["theirs"], false, 0, 2], "Replace, another month");
+  ends(r, "Replace, another month");
+  assert.deepEqual(r.w.events.filter((e) => e[0] === "trip_saved").map((e) => e[1].replaced), [true], "Replace, another month: theirs was replaced");
+});
+
+test("BF-1: found, but changed in the app since: their changes are never overwritten, in the same month or another, and it counts as saved", async () => {
+  const edits = {
+    "renamed": (t) => { t.title = "Our trip"; },
+    "moved to other dates": (t) => { t.startDate = "2031-01-01"; t.endDate = "2031-01-04"; },
+    "a note on a stop": (t) => { t.days[0].items[0].note = "Book this"; },
+    "a stop moved to another time": (t) => { t.days[0].items[0].slotIndex += 1; },
+    "a stop moved to another day": (t) => { t.days[1].items.push(t.days[0].items.shift()); },
+    "stops in another order": (t) => { t.days[0].items.reverse(); },
+    "a stop added": (t) => { t.days[0].items.push({ id: "added", siteId: "x", siteName: "X", slotIndex: 40, durationSlots: 1 }); },
+    "a day added": (t) => { t.days.push({ id: "day_9", date: "2031-01-05", items: [] }); },
+    "another start town": (t) => { t.startArea = "nelson"; },
+  };
+  for (const [what, edit] of Object.entries(edits)) for (const month of [false, true]) {
+    const name = what + (month ? ", and another month picked here" : ""), p = await toForm(await clocked({}, BUILT4, SUMMER()));
+    await payNow(p, [{ on: "POST TRIPS", when: "after" }]);
+    await freed(p);
+    edit(p.w.trips[0]);
+    const was = copy(p.w.trips);
+    if (month) { await p.dlg("close"); await p.wait(700); await toMonth(p, summer()[1]); await p.click("unlock"); } else await p.dlg("retry");
+    await p.wait(5000);
+    assert.ok(savedNow(p), name + ": " + p.udHtml().slice(-200));
+    assert.deepEqual([p.w.trips, p.w.sent.length], [was, 1], name + ": theirs, untouched");
+    ends(p, name);
+  }
+  // Replace: the PUT got there, and they changed the trip after it; or it didn't, and they changed their own trip since they chose Replace
+  for (const arrived of [true, false]) for (const what of ["renamed", "a note on a stop"]) {
+    const name = "Replace, " + (arrived ? "there" : "not there") + ", " + what, p = await toForm(await clocked({ trips: [THEIRS()] }));
+    await payNow(p, [{ on: "PUT TRIPS/theirs", when: arrived ? "after" : "before" }]);
+    await freed(p);
+    edits[what](p.w.trips[0]);
+    const was = copy(p.w.trips);
+    await p.dlg("retry");
+    await p.wait(5000);
+    assert.deepEqual([p.w.trips, p.w.sent.length], [was, 1], name + ": theirs, untouched");
+    if (arrived) { assert.ok(savedNow(p), name); ends(p, name, { trips: 1 }); } else assert.ok(p.udHtml().includes(UNSURE) && pressable(p).includes("close"), name);
+    noTimers(p, name);
+  }
+});
+
+test("BF-1: two saves in a row with no clear answer, whichever got there: each one's ids are remembered, and it ends with one trip", async () => {
+  for (const a of ["before", "after"]) for (const b of ["before", "after", "body"]) {
+    const what = "first " + a + ", second " + b, p = await toForm(await clocked({}));
+    await payNow(p, [{ on: "POST TRIPS", when: a }]);
+    await freed(p);
+    p.w.hangs = [{ on: "POST TRIPS", when: b }];
+    await p.dlg("retry");
+    await freed(p);
+    if (a === "before") { assert.ok(p.udHtml().includes(UNSURE), what); assert.equal(p.w.sent.length, 2, what); p.w.hangs = []; await p.dlg("retry"); await p.wait(5000); }
+    assert.ok(savedNow(p), what + ": " + p.udHtml().slice(-200));
+    ends(p, what);
+  }
+  // neither had arrived when it looked; then the FIRST one does, before the third try: found by its own ids
+  const p = await toForm(await clocked({}));
+  await payNow(p, [{ on: "POST TRIPS", when: "before", times: 2 }]);
+  await freed(p);
+  await p.dlg("retry");
+  await freed(p);
+  const ids = p.w.sent.map((x) => itemIds(x.body));
+  assert.equal(new Set(ids.flat()).size, ids[0].length * 2, "each save has ids of its own");
+  p.w.trips = [{ ...copy(p.w.sent[0].body), id: "first", updatedAt: 1 }];
+  await p.dlg("retry");
+  await p.wait(5000);
+  assert.ok(savedNow(p));
+  assert.deepEqual([p.w.trips.map((t) => t.id), p.w.sent.length], [["first"], 2]);
+  ends(p, "the first one, late");
+  // a clear refusal in between doesn't make it forget: the first arrives after that, and they've picked another month
+  const q = await toForm(await clocked({}, BUILT4, SUMMER()));
+  await payNow(q, [{ on: "POST TRIPS", when: "before" }]);
+  await freed(q);
+  q.w.saveFails = true;
+  await q.dlg("retry");
+  await q.wait(5000);
+  assert.match(q.udHtml(), /isn't saved yet/);
+  q.w.saveFails = false;
+  q.w.trips = [{ ...copy(q.w.sent[0].body), id: "first", updatedAt: 1 }];
+  await q.dlg("close");
+  await q.wait(700);
+  await toMonth(q, summer()[1]);
+  await q.click("unlock");
+  await q.wait(5000);
+  assert.ok(savedNow(q));
+  assert.deepEqual([q.w.trips.map((t) => t.id), q.w.trips[0].startDate !== q.w.sent[0].body.startDate], [["first"], true]);
+  ends(q, "after a clear refusal");
+});
+
+test("BF-1: what is remembered belongs to that unlock only: another trip, another account, signing back in, and a new unlock never use it", async () => {
+  // another trip, then the first one again: a new unlock each time, which asks as any new one does
+  for (const arrived of [true, false]) {
+    const p = await toForm(await clocked({}));
+    await payNow(p, [{ on: "POST TRIPS", when: arrived ? "after" : "before" }]);
+    await freed(p);
+    await p.dlg("close");
+    await p.wait(700);
+    await p.pick(HAND);
+    await p.wait(10);
+    const from = p.w.asked.length;
+    await p.click("unlock");
+    await p.wait(50);
+    assert.equal(p.w.sent.length, 1, "nothing is sent for the other trip");
+    if (arrived) { assert.match(p.html(), /Your account already has a trip/, "the saved trip is asked about, as any is"); await p.click("replace"); await p.wait(50); }
+    assert.ok(isPage(p) && /Unlock for \$25\.00/.test(p.udHtml()));
+    assert.equal(p.w.asked.slice(from).filter((x) => x === "GET TRIPS").length, 1, "the question's own list, and no look");
+    await p.dlg("later");
+    await p.wait(700);
+    await p.pick(BUILT4);
+    await p.wait(10);
+    await p.click("unlock");
+    await p.wait(50);
+    if (arrived) { assert.match(p.html(), /Your account already has a trip/); await p.click("replace"); await p.wait(50); }
+    assert.ok(/You've paid for a trip that isn't saved yet/.test(p.udHtml()));
+    const lists = asks(p, "GET TRIPS");
+    await p.dlg("go");
+    await p.wait(5000);
+    assert.ok(savedNow(p));
+    assert.equal(asks(p, "GET TRIPS"), lists, "a new unlock's save isn't looked for");
+    ends(p, "another trip, then this one");
+  }
+  // signed out by the look; then B, then A again
+  const p = await toForm(await clocked({}));
+  await payNow(p, [{ on: "POST TRIPS", when: "after" }]);
+  await freed(p);
+  const ofA = p.w.trips;
+  p.w.expired = ["ID"];
+  await p.dlg("retry");
+  await p.wait(100);
+  assert.match(p.html(), /sign in again/i);
+  p.w.expired = [];
+  p.w.login = { idToken: "ID2", localId: "u2" };
+  p.w.trips = []; // B's own
+  await p.signIn();
+  await p.wait(10);
+  await p.pick(BUILT4);
+  await p.wait(10);
+  const from = p.w.asked.length;
+  await p.click("unlock");
+  await p.wait(50);
+  assert.ok(isPage(p) && /Unlock for \$20\.00/.test(p.udHtml()), "B's own price");
+  assert.deepEqual([p.w.asked.slice(from), p.w.sent.length], [["GET TRIPS", "GET " + ENT, "GET COMMERCE/offers"], 1]);
+  await p.dlg("later");
+  await p.wait(700);
+  await p.click("again");
+  await p.wait(10);
+  p.w.login = { idToken: "ID", localId: "u1" };
+  p.w.trips = ofA;
+  await p.answerQuiz("christchurch", "queenstown");
+  await p.signIn();
+  await p.wait(10);
+  await p.pick(BUILT4);
+  await p.wait(10);
+  await p.click("unlock");
+  await p.wait(50);
+  assert.match(p.html(), /Your account already has a trip/, "A's saved trip is asked about");
+  await p.click("keep");
+  await p.wait(50);
+  assert.match(p.html(), /Your trip is unchanged/);
+  assert.deepEqual([p.w.trips, p.w.sent.length, p.w.spends.length], [ofA, 1, 0], "Keep: nothing sent, nothing spent");
+  noTimers(p, "Keep");
+});
+
+test("BF-1: a found save goes on to the spend with the same spend id; a spend with no answer still ends on the saved screen, and is never made twice", async () => {
+  for (const when of ["before", "after", "body", "lost"]) {
+    const p = await toForm(await clocked({}));
+    await payNow(p, [{ on: "POST TRIPS", when: "after" }, { on: "POST COMMERCE/trips/spend", when }]);
+    await freed(p);
+    await p.dlg("retry");
+    const s = await freed(p);
+    assert.ok(savedNow(p) && s <= 31, when + ": " + s);
+    ends(p, when, { spends: when === "before" ? 0 : 1 });
+    assert.equal(asks(p, "POST COMMERCE/trips/spend"), 1, when + ": asked for once");
+    if (when !== "before") assert.deepEqual(p.w.spends, ["uuid-1"], when + ": with the id made when Unlock was pressed");
+  }
+});
+
+test("BF-1c: what's left (accepted): a first save that gets there after the look makes a second trip; still one payment and one spend, nothing is written over, and the one in the month they chose last is the one found", async () => {
+  // both saves pass the server's date check before either is written
+  const p = await toForm(await clocked({}));
+  await payNow(p, [{ on: "POST TRIPS", when: "before" }]);
+  await freed(p);
+  assert.ok(p.udHtml().includes(UNSURE));
+  const first = copy(p.w.sent[0].body);
+  await p.dlg("retry");
+  await p.wait(5000);
+  p.w.trips.push({ ...first, id: "late", updatedAt: 1 });
+  assert.ok(savedNow(p));
+  ends(p, "the same month", { trips: 2 });
+  // another month is picked, its save has no clear answer either, and the first gets there too: two of this unlock's trips
+  for (const order of [[0, 1], [1, 0]]) {
+    const q = await toForm(await clocked({}, BUILT4, SUMMER()));
+    await payNow(q, [{ on: "POST TRIPS", when: "before" }]);
+    await freed(q);
+    await q.dlg("close");
+    await q.wait(700);
+    await toMonth(q, summer()[1]);
+    q.w.hangs = [{ on: "POST TRIPS", when: "after" }];
+    await q.click("unlock");
+    await freed(q);
+    assert.ok(q.udHtml().includes(UNSURE));
+    const both = [{ ...copy(q.w.sent[0].body), id: "late", updatedAt: 1 }, q.w.trips[0]];
+    q.w.trips = order.map((n) => both[n]);
+    const was = copy(q.w.trips);
+    await q.dlg("retry");
+    await q.wait(5000);
+    assert.ok(savedNow(q), "order " + order + ": " + q.udHtml().slice(-200));
+    assert.deepEqual([q.w.trips, q.w.sent.length], [was, 2], "order " + order + ": neither is changed or sent again");
+    ends(q, "another month, order " + order, { trips: 2 });
+  }
+});
+
+test("BF-1: no save is tried again by itself, two presses make one try, and no try starts while an earlier save's timer runs", async () => {
+  const p = await toForm(await clocked({}));
+  await payNow(p, [{ on: "POST TRIPS", when: "before", times: 9 }]);
+  await freed(p);
+  await p.wait(300000);
+  assert.equal(p.w.sent.length, 1, "five minutes later, still one");
+  p.dlg("retry");
+  p.dlg("retry");
+  await p.wait(10000);
+  assert.deepEqual([asks(p, "GET TRIPS"), p.w.sent.length], [2, 2], "one look (and the first check's list), one save");
+  await p.dlg("retry");
+  await p.wait(10000);
+  assert.equal(p.w.sent.length, 2, "not while that one is still out");
+  await p.wait(30000);
+  noTimers(p, "once it has given up");
+  assert.deepEqual(p.w.sent.map((x) => x.limits), [1, 1], "each save went out with its own limit set, and no other");
+});
+
+test("BF-1: every timer ends with its own call, and can't stop a later one; reads stop 90 seconds after their step starts, and a save has its full 30", async () => {
+  // a whole purchase, each call quick: nothing is left set at any point where nothing is running
+  const p = await clocked({});
+  for (const go of [() => p.click("unlock"), () => p.dlg("pay"), async () => { p.w.paidTrips = 1; p.forms[0].opts.onComplete(); }]) { await go(); await p.wait(100); noTimers(p, "between steps"); }
+  assert.ok(savedNow(p));
+  await p.wait(200000);
+  ends(p, "a whole purchase");
+  // 90 seconds of looks that hang: the rest stop at once, though the answer (a fifth of a second away) says it's paid
+  const r = await toForm(await clocked({}));
+  r.w.latency = 200;
+  await payNow(r, [{ on: "GET " + ENT, when: "before", times: 3 }]);
+  await r.wait(93000);
+  const looked = asks(r, "GET " + ENT);
+  await r.wait(20000);
+  assert.ok(asks(r, "GET " + ENT) >= looked + 8, "they go on being made");
+  assert.deepEqual([r.w.sent.length, pressable(r)], [0, []], "and stopped, so nothing is saved on one of them");
+  assert.ok((await freed(r)) < 60);
+  assert.match(r.udHtml(), /will show on your account shortly/);
+  noTimers(r, "90 seconds of looks");
+  // two looks that hang, a third that finds it, then a save: it has its own full 30 seconds, past the 90
+  const q = await toForm(await clocked({}));
+  await payNow(q, [{ on: "GET " + ENT, when: "before", times: 2 }, { on: "POST TRIPS", when: "after" }]);
+  let s = 0;
+  while (!q.w.sent.length && s++ < 100) await q.wait(1000);
+  assert.ok(s > 60 && s < 70, "saved after " + s + " seconds");
+  await q.wait(28500);
+  assert.deepEqual(pressable(q), [], "the save is still out 28 seconds later");
+  await q.wait(2500);
+  assert.ok(q.udHtml().includes(UNSURE));
+  noTimers(q, "a save after the looks");
+});
+
+test("BF-1b: net() passes on every whole answer as it came (the same object, unread), and a body that doesn't all arrive is a failed call", async () => {
+  const src = pub("quiz.js"), at = src.indexOf("  function net() {"), code = src.slice(at, src.indexOf("\n  }\n", at) + 4);
+  const set = new Set();
+  const make = (f) => new Function("fetch", "setTimeout", "clearTimeout", code + "; return net();")(f, (g, ms) => { const x = { g, ms }; set.add(x); return x; }, (x) => set.delete(x));
+  for (const [status, body, type] of [[200, '{"ok":true}', "application/json"], [200, "<html>not json</html>", "text/html"], [200, "", "text/plain"], [204, null, ""], [304, null, ""], [401, '{"error":"unauthorized"}', "application/json"], [409, '{"error":"date_overlap"}', "application/json"], [500, "oops", "text/plain"], [503, "<html>busy</html>", "text/html"], [200, "x".repeat(300000), "text/plain"]]) {
+    const r = new Response(body, { status, headers: { "X-One": "1", ...(type ? { "Content-Type": type } : {}) } });
+    let sent = null;
+    const got = await make(async (url, o) => { sent = { url, o }; return r; })("https://x.test/y", { method: "POST", headers: { A: "b" }, body: "{}" });
+    const what = status + " " + String(body).slice(0, 20);
+    assert.ok(got === r && !got.bodyUsed, what + ": the same answer, not read yet");
+    assert.deepEqual([got.status, got.ok, got.headers.get("X-One"), await got.text()], [status, status >= 200 && status < 300, "1", body || ""], what);
+    const { signal, ...rest } = sent.o;
+    assert.deepEqual([sent.url, rest, signal.aborted, set.size], ["https://x.test/y", { method: "POST", headers: { A: "b" }, body: "{}" }, false, 0], what + ": sent as it was, with a signal, and its timer ended");
+  }
+  // a body that stops part way (and one that never ends, when its time is up), for a read and for a save
+  for (const method of ["GET", "POST"]) for (const never of [false, true]) {
+    const f = make(async (url, o) => new Response(new ReadableStream({ start(c) { c.enqueue(new TextEncoder().encode('{"data":')); if (!never) setImmediate(() => c.error(new Error("cut off"))); else o.signal.addEventListener("abort", () => c.error(new Error("aborted"))); } }), { status: 200 }));
+    const call = f("https://x.test/y", { method });
+    call.catch(() => {});
+    await tick();
+    if (never) { assert.deepEqual([...set].map((x) => x.ms), [30000]); for (const x of set) x.g(); }
+    await assert.rejects(call, method + (never ? " never ends" : " cut off"));
+    assert.equal(set.size, 0, "its timer ended");
+  }
+  // and the page treats a whole answer that isn't JSON as it always has: a list as no trips, anything from payments as a failure
+  const p = await clocked({ answer: { "GET TRIPS": () => raw(200, "<html>") } });
+  await p.click("unlock");
+  await p.wait(50);
+  assert.ok(isPage(p), "a list");
+  for (const name of ["GET " + ENT, "GET COMMERCE/offers"]) {
+    const q = await clocked({ answer: { [name]: () => raw(200, "<html>") } });
+    await q.click("unlock");
+    await q.wait(50);
+    assert.ok(isPopup(q) && q.udHtml().includes(NONE_SAVED), name);
+    noTimers(q, name);
+  }
+});
+
+test("BF-1: the account read behind a hand-checked trip, and signing in, still work: a read that hangs holds nothing up, gives up, and the next draw reads again", async () => {
+  for (const when of ["before", "after", "body"]) {
+    const p = boot(CHRIST_QT(), { clock: true, real: true, premium: true, hangs: [{ on: "GET " + ENT, when }] });
+    await p.signIn();
+    await p.wait(10);
+    assert.equal(step(p), "choice", "signed in");
+    await p.pick(HAND);
+    await p.wait(10);
+    assert.deepEqual([topButton(p), p.timers], [UNLOCK, [30000]], when + ": still reading");
+    await p.click("tv-view", "days", true);
+    assert.equal(openDay(p)[0], "days", "and nothing is held up");
+    await p.wait(30500);
+    assert.equal(topButton(p), UNLOCK, when + ": unread is never taken for Premium");
+    noTimers(p, when);
+    await p.pick(HAND);
+    await p.wait(50);
+    assert.equal(topButton(p), OWNED, when + ": the next draw reads again");
+    noTimers(p, when);
+  }
+});
+
+// what the page says when a trip's first check hangs (the trip is picked first, unless it is the one showing)
+async function saysFor(p, key) {
+  if (key) { await p.pick(key); await p.wait(10); }
+  const trip = key || BUILT4;
+  p.w.hangs = [{ on: "GET " + ENT, when: "before" }, { on: "GET " + ENT, when: "before" }];
+  if (trip === HAND) await p.wait(31000); // its own read of the account goes first
+  await p.click("unlock");
+  if (/Replace it/.test(p.html())) { await p.click("replace"); }
+  await p.wait(31000);
+  const said = (p.udHtml().match(/We couldn't reach payments\.[^<]*/) || ["(" + p.udHtml().slice(0, 200) + ")"])[0];
+  p.w.hangs = [];
+  await p.dlg("later");
+  await p.wait(700);
+  noTimers(p, "after " + trip);
+  return said;
+}
+const signInNext = async (p, login) => { await p.click("again"); await p.wait(10); p.w.login = login; await p.answerQuiz("christchurch", "queenstown"); await p.signIn(); await p.wait(10); };
+const A = { idToken: "ID", localId: "u1" }, B = { idToken: "ID2", localId: "u2" };
+
+test("BF-1d, BF-1f: the page never says what was charged. It says nothing was saved until a payment completes here for this account, then only Try again, whichever trip is showing, with another checkout opened since, and after switching accounts and back", async () => {
+  const p = await clocked({});
+  assert.deepEqual([await saysFor(p, BUILT4), await saysFor(p, HAND)], [NONE_SAVED, NONE_SAVED], "before any payment");
+  await p.pick(BUILT4);
+  await p.wait(10);
+  await toForm(p);
+  await p.dlg("later");
+  await p.wait(700);
+  assert.deepEqual([await saysFor(p, BUILT4), await saysFor(p, HAND)], [NONE_SAVED, NONE_SAVED], "opened, not paid");
+  // paid, and not on the account yet
+  await p.pick(BUILT4);
+  await p.wait(10);
+  await toForm(p);
+  await payNow(p, [], 0);
+  await p.wait(70000);
+  assert.match(p.udHtml(), /will show on your account shortly/);
+  await p.dlg("close");
+  await p.wait(700);
+  assert.deepEqual([await saysFor(p, HAND), await saysFor(p, BUILT4)], [JUST_AGAIN, JUST_AGAIN], "paid, not showing yet");
+  // it shows, and the save is clearly refused
+  p.w.paidTrips = 1;
+  p.w.saveFails = true;
+  await p.pick(BUILT4);
+  await p.wait(10);
+  await p.click("unlock");
+  await p.wait(50);
+  await p.dlg("go");
+  await p.wait(5000);
+  assert.match(p.udHtml(), /paid for but isn't saved yet/);
+  await p.dlg("close");
+  await p.wait(700);
+  assert.equal(await saysFor(p, HAND), JUST_AGAIN, "another trip, its first check");
+  // another trip's checkout hangs; then one is opened and left
+  await p.pick(HAND);
+  await p.wait(10);
+  await p.click("unlock");
+  await p.wait(50);
+  p.w.hangs = [{ on: "POST COMMERCE/checkout", when: "after" }];
+  await p.dlg("pay");
+  await p.wait(31000);
+  assert.equal(p.text("u-err"), JUST_AGAIN, "another trip, its checkout");
+  await p.dlg("pay");
+  await p.wait(50);
+  assert.ok(p.forms.at(-1).mounted);
+  await p.dlg("later");
+  await p.wait(700);
+  assert.deepEqual([await saysFor(p, HAND), await saysFor(p, BUILT4)], [JUST_AGAIN, JUST_AGAIN], "with another checkout opened since");
+  // B, who has paid nothing here, then A again
+  await signInNext(p, B);
+  assert.deepEqual([await saysFor(p, BUILT4), await saysFor(p, HAND)], [NONE_SAVED, NONE_SAVED], "B");
+  await signInNext(p, A);
+  assert.deepEqual([await saysFor(p, HAND), await saysFor(p, BUILT4)], [JUST_AGAIN, JUST_AGAIN], "A again");
+  assert.equal(purchases(p), 1);
+  // a fresh page (a reload, or another device) can't know: still nothing about what was charged
+  const fresh = await clocked({});
+  assert.equal(await saysFor(fresh, BUILT4), NONE_SAVED);
+});
+
+test("BF-1f: after a save with no clear answer, nothing says nothing was saved for that account, with no payment made here: an owned trip, a paid trip there already, and a free one", async () => {
+  for (const [what, hang] of [["it got there", "after"], ["it didn't", "before"]]) {
+    // an owned trip
+    const owned = await clocked({ premium: true }, HAND);
+    owned.w.hangs = [{ on: "POST TRIPS", when: hang }];
+    await owned.click("unlock");
+    await freed(owned);
+    assert.ok(owned.udHtml().includes(UNSURE_OWNED), what);
+    await owned.dlg("close");
+    await owned.wait(700);
+    assert.equal(await saysFor(owned, BUILT4), JUST_AGAIN, "owned, " + what + ": another trip");
+    await signInNext(owned, B);
+    assert.equal(await saysFor(owned, BUILT4), NONE_SAVED, "owned, " + what + ": B");
+    await signInNext(owned, A);
+    assert.equal(await saysFor(owned, BUILT4), JUST_AGAIN, "owned, " + what + ": A again");
+    // a paid trip that was on the account already
+    const paid = await clocked({ paidTrips: 1 });
+    await paid.click("unlock");
+    await paid.wait(20);
+    paid.w.hangs = [{ on: "POST TRIPS", when: hang }];
+    await paid.dlg("go");
+    await freed(paid);
+    assert.ok(paid.udHtml().includes(UNSURE), what);
+    await paid.dlg("close");
+    await paid.wait(700);
+    assert.equal(await saysFor(paid, HAND), JUST_AGAIN, "a paid trip, " + what);
+    assert.equal(purchases(paid), 0);
+  }
+  // a free trip's own save (it doesn't change): no clear answer, after it got there
+  for (const [hang, words] of [[{ when: "lost" }, /No signal, so the trip was not saved/], [{ when: "garbled", status: 502 }, /The trip could not be saved/]]) {
+    const free = await clocked({}, FREE, ANSWERS("christchurch", "christchurch", 2));
+    free.w.hangs = [{ on: "POST TRIPS", ...hang }];
+    await free.click("save");
+    await free.wait(50);
+    assert.equal(free.w.trips.length, 1, hang.when);
+    assert.match(free.html(), words, "its own words, as ever");
+    assert.equal(await saysFor(free, BUILT), JUST_AGAIN, hang.when + ", then a trip to unlock");
+  }
+  // and any save that is clearly refused wasn't saved, so it can say so: a free one, and an owned one
+  const refuse = { "POST TRIPS": () => res(409, { ok: false, error: "date_overlap" }) };
+  const free = await clocked({ answer: refuse }, FREE, ANSWERS("christchurch", "christchurch", 2));
+  await free.click("save");
+  await free.wait(50);
+  assert.match(free.html(), /Those dates overlap your trip/);
+  assert.equal(await saysFor(free, BUILT), NONE_SAVED, "a free trip, refused");
+  const owned = await clocked({ premium: true, answer: refuse }, HAND);
+  await owned.click("unlock");
+  await owned.wait(50);
+  assert.match(owned.udHtml(), /Those dates overlap your trip/);
+  await owned.dlg("close");
+  await owned.wait(700);
+  assert.equal(await saysFor(owned, BUILT4), NONE_SAVED, "an owned trip, refused");
+});
+
+// ---- Fix round 1, BF-2 to BF-8 ----
+const shownTimes = (p) => p.w.events.filter((e) => e[0] === "paywall_shown").length;
+const cardsUp = (p, what) => { assert.deepEqual([step(p), !!(p.ud && p.ud.open)], ["choice", false], what + ": the cards, with nothing over them"); assert.match(p.html(), /Which one sounds like you\?/, what); };
+// from the cards: the trip again, its page, and back to it
+async function worksAgain(p, key, price, what) {
+  await p.pick(key);
+  await p.click("unlock");
+  assert.ok(isPage(p) && p.udHtml().includes("Unlock for " + price), what + ": Unlock works from the trip");
+  const i = p.hist.i;
+  await p.dlg("back");
+  assert.deepEqual([step(p), p.ud.open, p.hist.i], ["reveal", false, i - 1], what + ": and Back to your trip goes back to it");
+}
+
+test("BF-2: Back while it says Checking…: the price opens nothing over the cards, adds nothing to the history and counts nothing as shown", async () => {
+  for (const hold of ["TRIPS", ENT, "COMMERCE/offers"]) for (const n of [-1, -2]) {
+    const what = hold + " " + n, p = await atTrip({});
+    p.w.hold = hold;
+    await p.click("unlock");
+    assert.equal(p.text("q-status"), "Checking…", what);
+    await p.move(n);
+    const list = steps(p), i = p.hist.i, drawn = p.html(), at = step(p);
+    p.w.release();
+    await tick(30);
+    assert.deepEqual([steps(p), p.hist.i, p.html(), step(p), shownTimes(p), p.w.checkouts, !!(p.ud && p.ud.open)], [list, i, drawn, at, 0, 0, false], what);
+    if (n === -1) { cardsUp(p, what); await worksAgain(p, BUILT4, "$20.00", what); }
+  }
+  // Forward to the trip before the price arrives: it opens there
+  const p = await atTrip({ hold: "COMMERCE/offers" });
+  await p.click("unlock");
+  await p.move(-1);
+  await p.move(1);
+  p.w.release();
+  await tick(30);
+  assert.ok(isPage(p) && shownTimes(p) === 1);
+});
+
+test("BF-2: Back behind the couldn't reach payments pop-up, then Try again: the pop-up goes, and no page opens over the cards", async () => {
+  const p = await atTrip({ offersFail: true });
+  await p.click("unlock");
+  assert.ok(isPopup(p));
+  await p.move(-1);
+  p.w.offersFail = false;
+  await p.dlg("retry");
+  await tick(30);
+  cardsUp(p, "Try again");
+  assert.deepEqual([shownTimes(p), steps(p)], [0, TRIP]);
+  await worksAgain(p, BUILT4, "$20.00", "Try again");
+});
+
+test("BF-2: a price that arrives once another trip is showing opens nothing over it, and that trip's Unlock shows its own price", async () => {
+  for (const [from, to, price] of [[BUILT4, HAND, "$25.00"], [HAND, BUILT4, "$20.00"]]) {
+    const p = await atTrip({ offersFail: true }, from);
+    await p.click("unlock");
+    await p.pick(to); // under the pop-up
+    p.w.offersFail = false;
+    p.w.hold = "COMMERCE/offers";
+    await p.dlg("retry");
+    p.w.release();
+    await tick(30);
+    assert.deepEqual([step(p), p.ud.open, shownTimes(p)], ["reveal", false, 0], from + " then " + to);
+    await p.click("unlock");
+    assert.ok(isPage(p) && p.udHtml().includes("Unlock for " + price), to + ": its own price");
+  }
+});
+
+test("BF-2: an owned trip still saves after Back, as before; the two short pop-ups still show; and a 409 re-check with the page open still ends on the page", async () => {
+  const p = await atTrip({ premium: true }, HAND);
+  p.w.hold = ENT;
+  await p.click("unlock");
+  await p.move(-1);
+  p.w.release();
+  await tick(40);
+  assert.match(p.html(), /Your trip is saved/);
+  assert.deepEqual([p.w.saves.length, p.w.checkouts], [1, 0]);
+  const c = await atTrip({ paidTrips: 1, hold: ENT });
+  await c.click("unlock");
+  await c.move(-1);
+  c.w.release();
+  await tick(30);
+  assert.ok(isPopup(c) && /You've paid for a trip/.test(c.udHtml()));
+  for (const n of [-1, -2, -3]) {
+    const q = await atTrip({});
+    await q.click("unlock");
+    q.w.checkoutFails = 409;
+    q.w.premium = true;
+    q.w.hold = "COMMERCE/offers";
+    await q.dlg("pay");
+    q.w.moves = "slow";
+    await q.quick(n); // refused: our step forward is still on its way
+    q.w.checkoutFails = 0;
+    q.w.release();
+    await tick(30);
+    await q.land();
+    assert.ok(isPage(q) && /Unlock for \$15\.00/.test(q.udHtml()), n + "");
+    assert.deepEqual(onPageEntry(q), [4, true]);
+    sameTrip(q, n + "");
+  }
+});
+
+test("BF-3: two quick presses, whichever of Back to your trip, Escape, the browser's Back and the quiz's own arrow they land on, end on the same trip, with nothing left in the history; later presses work", async () => {
+  const press = {
+    "Back to your trip": (p) => p.dlg("back"), Escape: (p) => p.escape(), "a forced Escape": (p) => p.hardEscape(),
+    "browser Back": (p) => p.quick(-1), "the quiz's arrow": async (p) => { p.back.fire("click"); await tick(); },
+  };
+  for (const a of ["Back to your trip", "Escape", "a forced Escape", "browser Back"]) for (const b of ["the quiz's arrow", "browser Back", "Escape"]) for (const slow of [false, true]) {
+    if (b === "Escape" && !/Back/.test(a)) continue; // two Escapes: there is nothing left for the second
+    const what = a + ", then " + b + (slow ? " (our step lands late)" : ""), p = await atTrip({});
+    for (const time of ["", " (the second time)"]) { // it opens twice: each close has its own half second
+      await p.click("unlock");
+      p.later(5000);
+      if (slow) p.w.moves = "slow";
+      await press[a](p);
+      if (p.ud.open || b !== "Escape") await press[b](p);
+      await p.land();
+      p.w.moves = undefined;
+      await tick(20);
+      assert.deepEqual([p.ud.open, p.hist.i], [false, 3], what + time);
+      sameTrip(p, what + time);
+      assert.ok(p.hist.list.length <= 5 && !steps(p).slice(0, 4).some((x) => x.endsWith("*")), what + time + ": nothing left behind, " + steps(p));
+      await p.move(1);
+      assert.deepEqual([p.ud.open, p.hist.i], [false, 3], what + time + ": Forward opens nothing");
+    }
+    // a press of its own, later, does what it always has
+    p.later(600);
+    if (b === "the quiz's arrow") { p.back.fire("click"); await tick(); } else await p.move(-1);
+    assert.equal(step(p), "choice", what + ": a later press");
+    assert.match(p.html(), /Which one sounds like you\?/, what);
+  }
+});
+
+test("BF-3: a second press that comes before the dialog's close event (Chrome handles a tap before that event's task) is part of the same Back", async () => {
+  const first = { "Not now": (p) => p.dlg("later"), "Back to your trip": (p) => p.dlg("back") };
+  const second = { "the quiz's arrow": async (p) => { p.back.fire("click"); await tick(); }, "browser Back": (p) => p.quick(-1) };
+  for (const [a, one] of Object.entries(first)) for (const [b, two] of Object.entries(second)) {
+    const what = a + ", then " + b + ", before the close event", p = await atTrip({});
+    await p.click("unlock");
+    p.later(5000);
+    const closing = one(p); // it closes now; its close event comes on a later tick
+    await two(p);
+    await closing;
+    await p.land();
+    await tick(20);
+    assert.deepEqual([p.ud.open, p.hist.i], [false, 3], what);
+    sameTrip(p, what);
+    p.later(600);
+    if (b === "the quiz's arrow") { p.back.fire("click"); await tick(); } else await p.move(-1);
+    assert.equal(step(p), "choice", what + ": a later press");
+  }
+});
+
+test("BF-3: just after the page closes, anything else they choose still works at once: Start again, Unlock, and a finished save, with Back from it as it was", async () => {
+  for (const [how, leave] of Object.entries(ALL)) {
+    const p = await atTrip({});
+    await p.click("unlock");
+    await (how === "the browser's Back" ? p.quick(-1) : leave(p));
+    await p.click("unlock");
+    assert.ok(isPage(p) && onPageEntry(p)[1], how + ": Unlock");
+    await (how === "the browser's Back" ? p.quick(-1) : leave(p));
+    await p.click("again");
+    await tick(20);
+    assert.match(p.html(), /Where do you start\?/, how + ": Start again");
+    assert.ok(!p.timers.includes(1000), how + ": at once, not after the wait for a lost move");
+  }
+  const p = await atTrip({});
+  await p.click("unlock");
+  await p.dlg("pay");
+  p.w.paidTrips = 1;
+  await p.complete();
+  assert.match(p.html(), /Your trip is saved/);
+  assert.deepEqual([steps(p), p.hist.i, p.timers.includes(1000)], [[...TRIP, "done"], 4, false]);
+  await p.quick(-1);
+  assert.match(p.html(), /Your trip is saved/);
+  assert.deepEqual([steps(p), p.hist.i], [["heard", "account", "choice", "done", "done"], 3]);
+});
+
+test("BF-5: each time the page opens or changes, focus is on its title; a checkout that fails later puts it back on Unlock, unless they've moved it", async () => {
+  const p = await atTrip({});
+  const onTitle = (what) => assert.equal(p.focus, "title", what);
+  await p.click("unlock");
+  onTitle("opened");
+  for (const status of [500, 503]) {
+    p.w.hold = "COMMERCE/checkout";
+    p.w.checkoutFails = status;
+    await p.dlg("pay");
+    assert.deepEqual([p.focus, p.ud.kid("pay").off, p.ud.kid("back").off, p.ud.kid("later").off], ["nothing", true, true, true], "its buttons are off, so it's lost");
+    p.ud.scrollTop = 120;
+    p.w.release();
+    await tick(20);
+    assert.match(p.text("u-err"), /We couldn't reach payments/);
+    assert.deepEqual([p.focus, p.ud.kid("pay").off, p.ud.scrollTop], ["pay", false, 120], "back on Unlock, with no jump");
+  }
+  // they moved it (to Terms) while it was out: it stays
+  p.w.hold = "COMMERCE/checkout";
+  await p.dlg("pay");
+  assert.equal(p.text("u-err"), "", "and the old error goes while it tries again");
+  p.ud.kid("terms").focus();
+  p.w.release();
+  await tick(20);
+  assert.equal(p.focus, "terms");
+  p.w.checkoutFails = 0;
+  await p.dlg("pay");
+  onTitle("the form");
+  await p.dlg("later");
+  await p.click("unlock");
+  onTitle("opened again");
+  await p.dlg("pay");
+  p.w.hold = ENT;
+  p.forms.at(-1).opts.onComplete();
+  await tick();
+  onTitle("saving");
+  await p.hardEscape();
+  onTitle("after a close it couldn't stop");
+  p.w.release();
+  await tick(60);
+  onTitle("the paid wait");
+  const q = await atTrip({ offersFail: true });
+  await q.click("unlock");
+  assert.equal(q.focus, "title", "a pop-up");
+});
+
+test("BF-6: Replace or Keep over a couldn't reach payments pop-up: Keep closes both, and Replace goes on as before", async () => {
+  for (const act of ["keep", "replace"]) {
+    const p = await atTrip({ trips: OLD_TRIP(), hangs: [{ on: "GET TRIPS", when: "lost" }] });
+    await p.click("unlock");
+    assert.ok(isPopup(p) && /We couldn't reach payments/.test(p.udHtml()));
+    await p.dlg("retry");
+    assert.match(p.html(), /Your account already has a trip/);
+    assert.ok(p.ud.open, "the pop-up is still under the question: closing it there would end the unlock");
+    await p.click(act);
+    if (act === "keep") {
+      assert.match(p.html(), /Your trip is unchanged/);
+      assert.equal(p.ud.open, false, "nothing over the final screen");
+      assert.deepEqual([p.w.saves.length, p.w.checkouts, step(p)], [0, 0, "done"]);
+    } else assert.ok(isPage(p) && /Unlock for \$20\.00/.test(p.udHtml()));
+  }
+});
+
+test("BF-7: the pop-ups keep the page's rules: nothing closes one while a step runs, and a close the browser forces is undone, in Try again, Checking and saving a paid trip", async () => {
+  const outs = { Escape: (p) => p.escape(), "a forced Escape": (p) => p.hardEscape(), "a close with no cancel at all": async (p) => { p.ud.close(); await tick(); }, "Not now": (p) => p.dlg("later"), Close: (p) => p.dlg("close") };
+  for (const [how, leave] of Object.entries(outs)) {
+    const p = await atTrip({ offersFail: true });
+    await p.click("unlock");
+    p.w.offersFail = false;
+    p.w.hold = "COMMERCE/offers";
+    await p.dlg("retry");
+    for (let n = 0; n < 3; n++) {
+      await leave(p);
+      assert.ok(isPopup(p) && /We couldn't reach payments/.test(p.udHtml()), how + ": Try again is running");
+      assert.ok(["retry", "later"].every((b) => p.ud.kid(b).off), how + ": its buttons are off");
+    }
+    p.w.release();
+    await tick(20);
+    assert.ok(isPage(p) && /Unlock for \$20\.00/.test(p.udHtml()), how + ": and it goes on to the page");
+    assert.equal(p.text("q-err"), "", how);
+    for (const key of [BUILT4, HAND]) {
+      const q = await atTrip(key === HAND ? { premium: true } : { paidTrips: 1 }, key);
+      q.w.hold = "TRIPS";
+      if (key === HAND) { q.w.hold = null; await tick(20); }
+      if (key === BUILT4) { q.w.hold = null; await q.click("unlock"); q.w.hold = "TRIPS"; await q.dlg("go"); } else { q.w.answer = { "POST TRIPS": () => new Promise((r) => { q.w.release = () => r(res(200, { data: { id: "new" } })); }) }; await q.click("unlock"); await tick(20); }
+      for (let n = 0; n < 3; n++) {
+        await leave(q);
+        assert.ok(isPopup(q) && /Saving your trip…/.test(q.udHtml()), how + ", " + key + ": still saving");
+        assert.equal(q.focus, "title", how);
+      }
+      q.w.release();
+      await tick(40);
+      assert.match(q.html(), /Your trip is saved/, how + ", " + key);
+      assert.equal(q.ud.open, false);
+    }
+  }
+});
+
+test("BF-8: a step that changed without being drawn is drawn once the page has gone: a typed address, and Forward twice onto a closed page's entry", async () => {
+  const p = await atTrip({});
+  await p.click("unlock");
+  p.location.hash = "#" + STEPS.indexOf("pace");
+  await tick(20);
+  assert.deepEqual([p.ud.open, step(p)], [false, "pace"]);
+  await p.timeUp();
+  assert.match(p.html(), /How active\?/, "the typed step");
+  const q = await atTrip({});
+  await q.click("unlock");
+  await q.dlg("later");
+  await q.move(-1);
+  assert.match(q.html(), /Which one sounds like you\?/);
+  await q.move(2);
+  await tick(20);
+  assert.deepEqual([step(q), q.hist.i, q.ud.open], ["reveal", 3, false]);
+  assert.match(q.html(), /Unlock This Trip/, "the trip, not the cards");
+});
+
+test("BF-8: a fresh page after a reload: checkout answers 409 because the first payment is on the account now; the re-check unlocks the trip with no other charge, for a trip and for Premium", async () => {
+  for (const [key, has, price] of [[BUILT4, { paidTrips: 1 }, "$20.00"], [HAND, { premium: true }, "$25.00"]]) for (const trips of [[], OLD_TRIP()]) {
+    const what = key + (trips.length ? ", with a trip already" : "");
+    // before the reload: paid, and it hasn't shown yet
+    const a = await atTrip({ trips }, key);
+    await a.click("unlock");
+    if (trips.length) await a.click("replace");
+    await a.dlg("pay");
+    await a.complete();
+    assert.match(a.udHtml(), /will show on your account shortly/, what);
+    // after it: nothing is remembered here (and nothing was stored), and the payment still hasn't shown, so it's for sale
+    assert.deepEqual(Object.keys(a.store).filter((k) => !/^kg-(quiz|revealed|hint)$/.test(k)), [], what + ": no payment kept in the browser");
+    const p = boot({ ...CHRIST_QT(), pick: key }, { trips, store: a.store });
+    await p.signIn();
+    await p.pick(key);
+    await p.click("unlock");
+    if (trips.length) await p.click("replace");
+    assert.ok(isPage(p) && p.udHtml().includes("Unlock for " + price), what);
+    // it shows between the price and the press, so the server won't sell again
+    Object.assign(p.w, has, { checkoutFails: 409 });
+    await p.dlg("pay");
+    await tick(40);
+    if (key === BUILT4) {
+      assert.ok(isPage(p) && /You've paid for a trip that isn't saved yet\. Unlock this one at no charge\./.test(p.udHtml()), what + ": " + p.udHtml().slice(-300));
+      await p.dlg("go");
+      await tick(40);
+    }
+    assert.match(p.html(), /Your trip is saved/, what);
+    assert.deepEqual([p.forms.length, p.w.checkouts, purchases(p), p.w.saves.map((s) => s.m), p.w.spends.length], [0, 0, 0, [trips.length ? "PUT" : "POST"], key === BUILT4 ? 1 : 0], what + ": saved once, nothing charged here");
+  }
+});
+
+test("BF-8: after the form: the payment has to show before anything is saved, the trip on screen is what's saved, and the spend comes last", async () => {
+  for (const key of [BUILT4, HAND]) {
+    const p = await atTrip({}, key);
+    await p.click("unlock");
+    await p.dlg("pay");
+    const from = p.w.calls.length;
+    p.w.hold = ENT;
+    p.forms[0].opts.onComplete();
+    await tick(30);
+    assert.deepEqual([p.w.calls.slice(from), p.w.sent.length, p.w.spends.length], [["GET " + ENT], 0, 0], "nothing until it shows");
+    p.w[key === HAND ? "premium" : "paidTrips"] = key === HAND ? true : 1;
+    p.w.release();
+    await tick(40);
+    assert.deepEqual(p.w.calls.slice(from), ["GET " + ENT, "POST TRIPS", ...(key === HAND ? [] : ["POST COMMERCE/trips/spend"])]);
+    const t = req("../public/plan/builder.js").buildTrips(data, pack, CHRIST_QT()).find((x) => x.key === key);
+    assert.deepEqual(p.w.sent[0].body.days.map((d) => d.items.map((i) => i.siteId)), t.days.map((d) => d.items.map((i) => i.siteId)), "the trip's own places, day by day");
+    assert.match(p.html(), /Your trip is saved/);
+  }
+});
+
+// ---- Fix round 1, BF-9 to BF-13 (from the review of the sample page) ----
+const OWNED_LINE_3 = "It's included with your Premium. Save it to Trips and change it in the app.";
+const accountReads = (p) => p.w.asked.filter((x) => x.startsWith("GET COMMERCE/entitlements")).length;
+
+test("BF-9: a tap on its way as the page or a pop-up closes reaches nothing under it, whichever way it closes; keys work at once, taps again after 450 ms, and nothing stays blocked", async () => {
+  const ways = { "Not now": (p) => p.dlg("later"), "Back to your trip": (p) => p.dlg("back"), Escape: (p) => p.escape(), "browser Back": (p) => p.quick(-1), "a pop-up's Not now": (p) => p.dlg("later") };
+  for (const [how, leave] of Object.entries(ways)) for (const under of ["Start again", "a day", "the quiz's arrow", "Unlock"]) {
+    const what = how + ", then a tap on " + under, p = await clocked({}, BUILT4);
+    if (how === "a pop-up's Not now") { p.w.hangs = [{ on: "GET TRIPS", when: "before" }]; await p.click("unlock"); await p.wait(31000); assert.ok(isPopup(p), what); }
+    else { await p.click("unlock"); await p.wait(20); assert.ok(isPage(p), what); }
+    await leave(p);
+    const s = step(p), was = view(p), html = p.html();
+    assert.ok(!p.ud.open && p.calm, what + ": closed, and taps on the quiz paused");
+    if (under === "Start again") await p.tap("again"); else if (under === "a day") await p.tap("tv-day", "2"); else if (under === "the quiz's arrow") await p.tapBack(); else await p.tap("unlock");
+    await p.wait(10);
+    assert.deepEqual([step(p), view(p), p.html() === html, !!p.ud.open, p.w.dropped], [s, was, true, false, 1], what + ": nothing under it took the tap");
+    await p.click("tv-view", "days"); // a key (or a screen reader) works at once
+    assert.equal(openDay(p)[0], "days", what + ": a key works at once");
+    await p.wait(440);
+    assert.ok(!p.calm, what + ": nothing stays blocked");
+    await p.tap("tv-view", "trip");
+    assert.equal(openDay(p)[0], "trip", what + ": a tap works again");
+    noTimers(p, what);
+  }
+  // a tap that comes before the dialog's close event (Chrome handles a tap before that event's task)
+  for (const under of ["again", "tv-day"]) {
+    const p = await clocked({}, BUILT4);
+    await p.click("unlock");
+    await p.wait(20);
+    const s = step(p), was = view(p), closing = p.dlg("later");
+    await p.tap(under, under === "tv-day" ? "2" : undefined);
+    await closing;
+    await p.wait(10);
+    assert.deepEqual([step(p), view(p), p.w.dropped], [s, was, 1], under + ", before the close event");
+    await p.wait(500);
+    noTimers(p, under);
+  }
+  // the quiz's arrow by a key, straight after the page closes: it works (only a tap is part of the same Back)
+  const k = await clocked({}, BUILT4);
+  await k.click("unlock");
+  await k.wait(20);
+  await k.dlg("later");
+  await k.keyBack();
+  await k.wait(10);
+  assert.equal(step(k), "choice", "the arrow by a key, at once");
+  await k.wait(500);
+  noTimers(k, "the arrow by a key");
+});
+
+test("BF-10: once an unlock has read the account, its answer counts: a Premium that has gone can't save a hand-checked trip, by its button, or by a save or a Replace sent without one", async () => {
+  const p = await shown(CHRIST_QT(), HAND, { premium: true });
+  await tick(30);
+  assert.deepEqual([line(p), topButton(p)], [OWNED_LINE_3, OWNED], "read: Premium");
+  p.w.premium = false; // refunded, say
+  await p.click("unlock");
+  assert.ok(isPage(p) && /Unlock for \$25\.00/.test(p.udHtml()), "the unlock's own read: no Premium, so the price");
+  assert.deepEqual([line(p), topButton(p)], [LINE, UNLOCK], "and the trip under it says so");
+  await p.dlg("later");
+  await tick(20);
+  assert.deepEqual([line(p), topButton(p)], [LINE, UNLOCK], "after Not now");
+  await p.click("save");
+  await tick(20);
+  assert.ok(isPage(p), "a save sent without its button opens the price");
+  await p.dlg("later");
+  await tick(20);
+  await p.click("replace");
+  await tick(20);
+  await p.dlg("later");
+  await tick(20);
+  assert.deepEqual([p.w.saves.length, p.w.checkouts, p.w.spends.length], [0, 0, 0], "nothing saved");
+  // and back: Premium again (bought in the app, say): the unlock reads it, and saves it as owned
+  p.w.premium = true;
+  await p.click("unlock");
+  await tick(30);
+  assert.deepEqual([p.w.saves.length, p.w.checkouts], [1, 0], "Premium again: saved, nothing bought");
+});
+
+test("BF-10: an older read of the account that answers after the unlock's own read changes nothing", async () => {
+  for (const was of [true, false]) {
+    const q = await shown(CHRIST_QT(), HAND, { premium: was, hold: ENT });
+    const old = q.w.held[0];
+    q.w.hold = null;
+    q.w.premium = false;
+    await q.click("unlock"); // its own read: no Premium
+    assert.ok(isPage(q) && /Unlock for \$25\.00/.test(q.udHtml()));
+    q.w.premium = true; // the older read says Premium
+    old.go();
+    await tick(30);
+    assert.deepEqual([line(q), topButton(q)], [LINE, UNLOCK], "Premium " + was + ": the older answer isn't used");
+    q.w.premium = false;
+    await q.dlg("later");
+    await tick(20);
+    await q.click("save");
+    await tick(20);
+    assert.deepEqual([q.w.saves.length, isPage(q)], [0, true], "Premium " + was + ": a save opens the price");
+  }
+});
+
+test("BF-11: a late Premium answer changes only the line's words and the button, found by the line's own id, and an owned trip drawn later says the same", async () => {
+  const p = await shown(CHRIST_QT(), HAND, { premium: true, hold: ENT });
+  p.root.innerHTML = p.root.innerHTML.replace('<p class="q-kicker">', '<p class="q-lead">Why this trip?</p><p class="q-kicker">'); // another line of that class, above it
+  p.root.scrollTop = 300;
+  p.w.release();
+  await tick(30);
+  assert.deepEqual([line(p), topButton(p), p.html().includes('<p class="q-lead">Why this trip?</p>')], [OWNED_LINE_3, OWNED, true], "only its own line");
+  assert.equal(p.root.scrollTop, 344, "taller words and a taller button: the trip stays where it was on the screen");
+  await p.move(-1);
+  await p.pick(HAND);
+  assert.deepEqual([line(p), topButton(p)], [OWNED_LINE_3, OWNED], "drawn again, owned: the same words");
+});
+
+test("BF-12: when the page or a pop-up closes, focus goes back to Unlock, with no scroll, while it's there", async () => {
+  const ways = { "Not now": (p) => p.dlg("later"), "Back to your trip": (p) => p.dlg("back"), Escape: (p) => p.escape(), "browser Back": (p) => p.move(-1) };
+  for (const [how, leave] of Object.entries(ways)) {
+    const p = await atTrip({});
+    await p.click("unlock");
+    assert.equal(p.focus, "title", how + ": the page's title first");
+    await leave(p);
+    await tick(20);
+    assert.deepEqual([p.ud.open, p.focus], [false, "unlock"], how);
+  }
+  const q = await atTrip({ offersFail: true });
+  await q.click("unlock");
+  assert.ok(isPopup(q));
+  await q.dlg("later");
+  await tick(20);
+  assert.equal(q.focus, "unlock", "a pop-up");
+  // saved: the saved screen draws its own focus, and Unlock has gone
+  const s = await atTrip({ paidTrips: 1 });
+  await s.click("unlock");
+  await s.dlg("go");
+  await tick(30);
+  assert.ok(/Your trip is saved/.test(s.html()) && s.focus !== "unlock", "saved");
+});
+
+// (that a different account's sign-in clears the earlier one's question and trip: quiz.test.js, the account screen; no way to it
+// through the page was found, as Keep holds the saved screen and Start again, a 401 and a reload start acct again)
+test("BF-12: a Replace sent without its button, with no question asked of this account, sends nothing and throws nothing", async () => {
+  for (const key of [FREE, BUILT]) {
+    const p = boot(CHCH(2), { trips: OLD_TRIP() });
+    await p.signIn();
+    await p.pick(key);
+    await p.click("replace");
+    await tick(20);
+    assert.deepEqual([p.w.saves.length, p.w.calls.filter((c) => /PUT/.test(JSON.stringify(c))).length], [0, 0], key);
+    assert.doesNotMatch(p.html(), /id="q-err" role="alert">[^<]/, key + ": and no error, as nothing went wrong");
+  }
+});
+
+test("BF-12: steps waiting for the page's move check they still apply, and one can't stop the rest: Back, then Start again, ends on the first question", async () => {
+  const p = await atTrip({});
+  await p.click("unlock");
+  p.w.moves = "slow"; // the step off the page's entry lands late, so the presses wait for it
+  await p.dlg("later");
+  p.later(600);
+  await p.keyBack(); // the quiz's ‹ Back
+  await p.click("again"); // Start again: the answers go
+  await p.land();
+  p.w.moves = undefined;
+  await tick(30);
+  assert.match(p.html(), /Where do you start\?/, "Start again ran: " + p.html().slice(0, 120));
+  assert.equal(step(p), "start");
+});
+
+test("BF-12: two presses of the quiz's arrow that both wait for the page's move go back one step, from where they were pressed", async () => {
+  const p = await atTrip({});
+  await p.click("unlock");
+  p.w.moves = "slow";
+  await p.dlg("later");
+  p.later(600);
+  await p.keyBack();
+  await p.keyBack();
+  await p.land();
+  p.w.moves = undefined;
+  await tick(30);
+  assert.equal(step(p), "choice", "one step: both were pressed on the trip");
+});
+
+test("BF-13: a built or a free trip makes no account read; a hand-checked one makes one", async () => {
+  for (const [key, answers, n] of [[BUILT4, CHRIST_QT(), 0], [FREE, CHCH(2), 0], [BUILT, CHCH(2), 0], [HAND, CHRIST_QT(), 1]]) {
+    const p = await shown(answers, key, {});
+    await tick(30);
+    await p.click("tv-view", "days");
+    await p.click("tv-view", "trip");
+    assert.equal(accountReads(p), n, key);
+  }
+});
+
+test("BF-13: back from the cards to the same trip, the open view and day stay; another trip opens on Trip", async () => {
+  const p = await shown(CHRIST_QT(), BUILT4, {});
+  await p.click("tv-view", "days");
+  await p.click("tv-tab", "2");
+  assert.deepEqual(openDay(p), ["days", "2"]);
+  await p.move(-1);
+  assert.equal(step(p), "choice");
+  await p.pick(BUILT4);
+  assert.deepEqual(openDay(p), ["days", "2"], "the same trip: as it was");
+  await p.move(-1);
+  await p.pick(HAND);
+  assert.equal(openDay(p)[0], "trip", "another trip: on Trip");
 });

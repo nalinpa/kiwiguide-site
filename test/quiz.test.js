@@ -516,7 +516,7 @@ test("account screen: the owner's framing, sign-in only (no save), then the trip
   assert.ok(!acc.includes("thisTrip") && !acc.includes("session") && !acc.includes("q-dialog"), "no trip, no Saving to, no dialog");
   assert.ok(!src.includes("Save your trip"));
   // every sign-in ends in afterSignIn: the session, sign_up for a new account, the cards
-  assert.match(src, /function afterSignIn\(s, by, optIn\) \{\s*abortUnlock\(\);[^\n]*\s*session = s; acctEnt = null;\s*if \(s\.isNew\) \{\s*track\("sign_up", \{ method: by \}\);\s*saveEmailOptIn\(fetch\.bind\(window\), s\.idToken, s\.uid, optIn\)\.catch\(function \(\) \{\}\);[^\n]*\s*\}\s*go\(S\.choice\);\s*\}/);
+  assert.match(src, /function afterSignIn\(s, by, optIn\) \{\s*abortUnlock\(\);[^\n]*\s*session = s; acctEnt = null;\s*acct\.note = ""; acct\.existing = null;[^\n]*\s*if \(s\.isNew\) \{\s*track\("sign_up", \{ method: by \}\);\s*saveEmailOptIn\(fetch\.bind\(window\), s\.idToken, s\.uid, optIn\)\.catch\(function \(\) \{\}\);[^\n]*\s*\}\s*go\(S\.choice\);\s*\}/);
   assert.match(src, /\}, function \(s\) \{ afterSignIn\(s, "email", acct\.optIn\); \}\);/);
   assert.match(src, /\}, function \(s\) \{ afterSignIn\(s, by, optIn\); \}\);/);
   assert.equal((src.match(/track\("sign_up"/g) || []).length, 1);
@@ -744,10 +744,11 @@ test("the whole trip shows before it's unlocked: the view and its taps never ask
   assert.match(screen("reveal", "done"), /var lock = locked\(t\)/);
   assert.match(fn("showOwned"), /locked\(t\)/);
   assert.match(fn("doSave"), /if \(locked\(thisTrip\(\)\)\) return startUnlock\(\);/);
-  assert.match(fn("doReplace"), /if \(locked\(thisTrip\(\)\)\) return;/);
+  assert.match(fn("doReplace"), /if \(locked\(thisTrip\(\)\) \|\| !acct\.existing\) return;/);
   assert.equal((pageSrc.match(/\blocked\(/g) || []).length, 5, "locked itself, and those four");
   // the owner's line; nothing left of the old view
-  assert.ok(screen("reveal", "done").includes("<p class=\"q-lead\">Here\\'s your whole trip. Unlock it to save it to Trips and change it in the app.</p>"));
+  assert.ok(screen("reveal", "done").includes("(lock ? '<p class=\"q-lead\" id=\"q-unlock-line\">' + UNLOCK_LINE.locked + '</p>"));
+  assert.ok(pageSrc.includes("locked: \"Here's your whole trip. Unlock it to save it to Trips and change it in the app.\""), "its words");
   const css = readFileSync(new URL("../public/styles.css", import.meta.url), "utf8");
   assert.doesNotMatch(src + css, /\btaste|tv-?locked|see every day/i);
   // from 1024px the day shows beside the list, so the switch and the tabs are hidden: its rows open the days
@@ -771,7 +772,7 @@ test("unlock: the has-trip question first (Keep ends the unlock), then the offer
   assert.equal((pageSrc.match(/saveFlow\(/g) || []).length, 1);
   assert.equal((pageSrc.match(/replaceTrip\(/g) || []).length, 1);
   assert.equal((pageSrc.match(/saveTrip\(/g) || []).length, 0);
-  assert.match(fn("doReplace"), /if \(locked\(thisTrip\(\)\)\) return;/, "a stale Replace on a locked trip does nothing");
+  assert.match(fn("doReplace"), /if \(locked\(thisTrip\(\)\) \|\| !acct\.existing\) return;/, "a stale Replace on a locked trip does nothing");
 });
 
 test("unlock: while the key is the placeholder the button says payments aren't set up and opens no checkout", () => {
@@ -841,15 +842,20 @@ test("what's included: {N} is counted from the site's own trip list, never typed
 });
 
 test("after the form: wait for the grant, save, spend; a failure after paying says so and retries without a checkout; Escape can't abandon a paid unlock", () => {
-  assert.match(fn("runFinish"), /unlockFinish\(net\(\), session\.idToken, PAY, u, newBody\(u\.trip\)\)/);
+  // (that nothing is saved before the payment shows, what is saved and the order: pagewire.test.js, "after the form")
+  assert.match(fn("runFinish"), /runU\(function \(\) \{ return finishU\(u\); \}, afterUnlock\);/);
+  assert.match(fn("finishU"), /var call = net\(\), body = newBody\(u\.trip\);\s*function send\(\) \{ return unlockFinish\(watched\(call, u, body\), session\.idToken, PAY, u, body\); \}/);
+  assert.equal((pageSrc.match(/unlockFinish\(/g) || []).length, 1, "and nowhere else");
   const fail = fn("uFail");
   assert.match(fail, /grant_pending/);
   assert.match(fail, /u\.again = /);
   for (const line of [
     "Your payment went through and will show on your account shortly.",
     "Your trip is paid for but isn't saved yet. Try again and it will be saved at no charge.",
-    "We couldn't reach payments. Nothing was charged and nothing was saved.",
   ]) assert.ok(pageSrc.includes(line), line);
+  // (which of the two shows when: pagewire.test.js, "BF-1d, BF-1f" and "BF-1f")
+  assert.match(fail, /: "We couldn't reach payments\. " \+ \(cantSay\[u\.uid\] \? "Try again\." : "Nothing was saved\."\);/);
+  for (const file of ["quiz.js", "account.js", "pay.js", "index.html"]) assert.doesNotMatch(readFileSync(new URL("../public/plan/" + file, import.meta.url), "utf8"), /(nothing|not|n't|never)\s+(was\s+|been\s+|be\s+)?charged/i, file + " never says what was charged");
   assert.match(fn("onUCancel"), /e\.preventDefault\(\);/);
   assert.match(fn("onUCancel"), /if \(u && u\.paidOnce && !u\.failed\)/);
 });
@@ -860,7 +866,7 @@ test("W12: an owned trip shows Save and open in the app; unread or unreadable en
   // the account is read once the trip shows; only an answer that says premium makes it owned (an error or no answer leaves it locked)
   const read = fn("readEnt");
   // (only for the session that asked, and only what it changes: pagewire.test.js, "account read" and "a late Premium answer")
-  assert.match(read, /getEntitlements\(net\(\), s\.idToken\)\.then\(function \(e\) \{ if \(session !== s\) return; acctEnt = e; if \(e\.premium\) showOwned\(\); \}, function \(\) \{ \/\* unread: still locked \*\/ \}\)/);
+  assert.match(read, /getEntitlements\(net\(\), s\.idToken\)\.then\(function \(e\) \{ if \(session !== s \|\| acctEnt\) return; acctEnt = e; if \(e\.premium\) showOwned\(\); \}, function \(\) \{ \/\* unread: still locked \*\/ \}\)/);
   assert.doesNotMatch(fn("showOwned"), /render\(|paintTrip\(|innerHTML|focus\(/, "it draws nothing again and moves no focus");
   assert.match(renderSrc, /if \(name === "reveal"\) readEnt\(\);/);
   const reveal = screen("reveal", "done");

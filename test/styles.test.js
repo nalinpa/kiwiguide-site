@@ -99,6 +99,59 @@ test("the paywall page: a 44px Not now without a border, a Terms link 44px tall,
   assert.doesNotMatch(css, /\.q-price/, "no separate price line");
 });
 
+// the rules inside one media query, written exactly as given
+function inside(query) {
+  const at = css.indexOf("@media " + query + " {");
+  if (at < 0) return "";
+  let i = css.indexOf("{", at) + 1;
+  const from = i;
+  for (let depth = 1; depth; i++) depth += css[i] === "{" ? 1 : css[i] === "}" ? -1 : 0;
+  return css.slice(from, i - 1);
+}
+// a font-size in px, worked out: root is 1rem, high the screen's height (min, max, sums, rem, px and vh)
+const px = (size, root, high) => Function("min", "max", "return " + size.replace(/([\d.]+)rem/g, (m, n) => "(" + n * root + ")").replace(/([\d.]+)vh/g, (m, n) => "(" + (n * high) / 100 + ")").replace(/([\d.]+)px/g, "$1"))(Math.min, Math.max);
+
+test("BF-4: on short screens the bar's words are capped; on tall ones they grow fully with the text size, and at normal text they never change", () => {
+  const short = inside("(max-height: 30rem)");
+  for (const [sel, rem, cap] of [[".q-up", 1, 20], [".q-pay-bar .q-error", 0.875, 18], [".q-pay-bar .q-cta", 1.125, 20], [".q-pay-bar .q-again", 1, 18], [".q-pay-bar .q-once", 0.8125, 16]]) {
+    const size = (decl(short, sel).match(/font-size:\s*([^;]+);/) || [])[1];
+    assert.ok(size, sel + " has a size of its own here");
+    const at = (root, high) => Math.round(px(size, root, high) * 10) / 10;
+    for (const high of [250, 256, 280, 331, 460]) assert.equal(at(32, high), cap, sel + " at 200%, " + high + " high: capped");
+    for (const high of [660, 667, 800, 844, 900, 1180]) assert.equal(at(32, high), rem * 32, sel + " at 200%, " + high + " high: full size");
+    for (const high of [480, 568, 600]) assert.ok(at(32, high) >= at(32, high - 20) && at(32, high) > cap && at(32, high) <= rem * 32, sel + " at 200%, " + high + " high: in between");
+    for (const high of [200, 256, 331, 460, 480]) assert.equal(at(16, high), rem * 16, sel + " at normal text, " + high + " high");
+    for (const high of [460, 660, 900]) assert.ok(at(24, high) <= rem * 24, sel + " at 150%");
+  }
+});
+
+test("the compact bar on short screens: Unlock and Not now side by side, 44px, with the caption under both; stacked when large text needs the width and there is the height; and the page still scrolls", () => {
+  const short = inside("(max-height: 30rem)");
+  assert.match(decl(short, ".q-pay-bar .q-actions"), /display:\s*grid;\s*grid-template-columns:\s*1fr auto;/);
+  assert.match(decl(short, ".q-pay-bar .q-once"), /grid-row:\s*2;\s*grid-column:\s*1 \/ -1;/);
+  assert.match(decl(short, ".q-pay-bar .q-cta"), /min-height:\s*44px;/);
+  assert.match(decl(short, ".q-pay-bar"), /padding-block:\s*6px 0;/);
+  assert.match(decl(short, ".q-top"), /padding-block:\s*0;/);
+  // the caption is taken out of its second row too, so it stays right under Unlock
+  const tall = inside("(max-height: 30rem) and (max-width: 20rem) and (min-height: 500px)");
+  assert.match(decl(tall, ".q-pay-bar .q-actions"), /grid-template-columns:\s*1fr;/);
+  assert.match(decl(tall, ".q-pay-bar .q-once"), /grid-row:\s*auto;/);
+  assert.ok(css.indexOf("(max-width: 20rem) and (min-height: 500px)") > css.indexOf("@media (max-height: 30rem) {"), "after the rule it changes");
+  // no rule, in any media query, fixes a height or stops the page scrolling
+  for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    if (/\.q-pay-bar/.test(m[1])) { assert.doesNotMatch(m[2], /(^|[;\s])height:/, m[1].trim()); for (const h of m[2].matchAll(/min-height:\s*([\d.]+)px/g)) assert.ok(+h[1] <= 56, m[1].trim() + ": " + h[0]); }
+    if (/\.q-(page|pay)\b(?!-)/.test(m[1]) && !/::backdrop/.test(m[1])) assert.doesNotMatch(m[2], /overflow(-y)?:\s*(hidden|clip|visible)/, m[1].trim());
+  }
+});
+
 test("dark mode: the open row on wide screens has the app's edge, not only its fill", () => {
   assert.match(decl(media(1024), '.tv-row[aria-current="true"]'), /box-shadow:\s*inset 0 0 0 1px var\(--tv-selEdgeDark\)/);
+});
+
+test("BF-9: while the page closes, taps on the quiz's header and screen wait (quiz.js calm); the page's own dialog and the keys never do", () => {
+  const rule = css.replace(/\/\*[^]*?\*\//g, "").match(/([^{}]*)\{\s*pointer-events:\s*none;\s*\}/g) || [];
+  assert.deepEqual(rule.map((r) => r.trim()), ["body.q-calm > .q-head, body.q-calm > .q-main { pointer-events: none; }"], "only the header and the quiz, and only while calm");
+  const page = readFileSync(new URL("../public/plan/index.html", import.meta.url), "utf8");
+  assert.match(page, /<body class="quiz">\s*<header class="q-head">[^]*<\/header>\s*<main id="q" class="q-main">/, "both are the body's own children (the dialog is added to the body, beside them)");
+  assert.match(page, /\/styles\.css\?v=36"/, "a new version of the stylesheet");
 });

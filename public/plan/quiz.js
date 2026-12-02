@@ -380,13 +380,23 @@ function includedFor(offer, n) {
     .map(function (x) { return { name: x.name, line: x.line.replace("{N}", n) }; });
 }
 
+// The app is for iPhone and iPad only (F-1): is this an Android phone or tablet? From what the browser says it is (and Chromium's
+// hints, as an Android browser can say it's Linux), with no request. One that says nothing, or hides what it is, isn't Android.
+// An iPad that says it's a Mac says Macintosh, so it isn't either.
+function onAndroid(nav) {
+  try {
+    var ua = nav && nav.userAgent, hints = nav && nav.userAgentData;
+    return /Android/i.test(typeof ua === "string" ? ua : "") || (!!hints && hints.platform === "Android");
+  } catch (e) { return false; }
+}
+
 function stepFromHash(hash) {
   var n = parseInt(String(hash).replace("#", ""), 10);
   return n >= 0 && n < STEPS.length ? n : 0;
 }
 
 if (typeof module !== "undefined") {
-  module.exports = { STEPS: STEPS, TOWNS: TOWNS, BANDS: BANDS, MIN_DAYS: MIN_DAYS, minDays: minDays, leastFrom: leastFrom, endsFor: endsFor, finishCards: finishCards, PACES: PACES, WHO: WHO, AGES: AGES, HEARD: HEARD, LONG_DRIVES: LONG_DRIVES, longDrive: longDrive, backStep: backStep, deckStart: deckStart, cardsFor: cardsFor, deckAnswers: deckAnswers, deckYes: deckYes, deckAnswer: deckAnswer, deckKey: deckKey, ACTIVITIES: ACTIVITIES, monthsOf: monthsOf, startDateFor: startDateFor, seasonOf: seasonOf, seasonLine: seasonLine, stepFromHash: stepFromHash, tripPhotos: tripPhotos, stopPhoto: stopPhoto, SEP: SEP, dots: dots, firstOpenStep: firstOpenStep, cleanState: cleanState, activitiesFor: activitiesFor, answersFor: answersFor, revealState: revealState, breakLine: breakLine, measureParams: measureParams, driveLine: driveLine, summaryLine: summaryLine, retryLoad: retryLoad, waitScreen: waitScreen, includedFor: includedFor };
+  module.exports = { STEPS: STEPS, TOWNS: TOWNS, BANDS: BANDS, MIN_DAYS: MIN_DAYS, minDays: minDays, leastFrom: leastFrom, endsFor: endsFor, finishCards: finishCards, PACES: PACES, WHO: WHO, AGES: AGES, HEARD: HEARD, LONG_DRIVES: LONG_DRIVES, longDrive: longDrive, backStep: backStep, deckStart: deckStart, cardsFor: cardsFor, deckAnswers: deckAnswers, deckYes: deckYes, deckAnswer: deckAnswer, deckKey: deckKey, ACTIVITIES: ACTIVITIES, monthsOf: monthsOf, startDateFor: startDateFor, seasonOf: seasonOf, seasonLine: seasonLine, stepFromHash: stepFromHash, tripPhotos: tripPhotos, stopPhoto: stopPhoto, SEP: SEP, dots: dots, firstOpenStep: firstOpenStep, cleanState: cleanState, activitiesFor: activitiesFor, answersFor: answersFor, revealState: revealState, breakLine: breakLine, measureParams: measureParams, driveLine: driveLine, summaryLine: summaryLine, retryLoad: retryLoad, waitScreen: waitScreen, includedFor: includedFor, onAndroid: onAndroid };
 }
 
 // ---- the page ----
@@ -539,17 +549,18 @@ if (typeof document !== "undefined") (function () {
   }
   // That answer (or an unlock's own read of the account, BF-10) can come while the trip is being read, so only what it changes is
   // changed, on a hand-checked trip's screen: its button (the same one, so it keeps the focus), and the words of the line above it.
-  // The trip moves by the difference in their height, so the scroll does too: what is being read stays where it is. Any other
-  // screen is drawn right when it is next shown.
+  // What is being read stays where it is (F-6): scrolled past the line's start, the trip moves by the difference in their height, so
+  // the scroll does too; at the top, or with the line still in view, the scroll stays, so the title and all above the line stay put.
+  // Any other screen is drawn right when it is next shown.
   function showOwned() {
     var t = thisTrip(), b = root.querySelector('[data-act="unlock"]'), line = document.getElementById("q-unlock-line"), el = document.getElementById("tv");
     if (!b || !line || !t || t.kind !== "suggested" || t.free) return; // only a hand-checked trip's screen has both
     var lock = locked(t), words = lock ? UNLOCK_LINE.locked : UNLOCK_LINE.owned;
     if (line.textContent === words) return;
-    var y = el.getBoundingClientRect().top;
+    var y = el.getBoundingClientRect().top, past = line.getBoundingClientRect().top < root.getBoundingClientRect().top;
     line.textContent = words;
     if (!acct.error) b.textContent = lock ? "Unlock This Trip" : "Save and open in the app"; // else it says Try again, as reveal() has it
-    root.scrollTop += el.getBoundingClientRect().top - y;
+    if (past) root.scrollTop += el.getBoundingClientRect().top - y;
   }
   function paintTrip() {
     var el = document.getElementById("tv"), t = thisTrip(), P = load.pack, start = startDateFor(st, new Date());
@@ -607,6 +618,8 @@ if (typeof document !== "undefined") (function () {
   function whenLabel() {
     return st.month ? MONTH_NAMES[st.month.month] + " " + st.month.year : st.season && st.season !== "unsure" ? labelOf(SEASONS, st.season) : "";
   }
+  // F-1: on Android, the paywall (first, under its title) and the done page say the app is for iPhone and iPad. A warning: paying works the same
+  var ANDROID = onAndroid(window.navigator) ? "<b>Kiwi Guide isn't available on Android.</b> To use your trip, you'll need an iPhone or iPad." : "";
 
   var screens = {
     start: function () {
@@ -705,7 +718,7 @@ if (typeof document !== "undefined") (function () {
         choice("Yes", "Add the good places to eat", "food", "yes", st.food === true) + choice("No", "Just the places to see", "food", "no", st.food === false);
     },
     heard: function () {
-      return '<p class="q-kicker">Last one</p><h1 tabindex="-1">How did you hear about us?</h1>' +
+      return '<p class="q-kicker">Almost there</p><h1 tabindex="-1">How did you hear about us?</h1>' +
         HEARD.map(function (h) { return choice(h.label, "", "heard", h.id, st.heard === h.id); }).join("") +
         '<button type="button" class="q-cta q-next" data-act="heard" data-val="skip">Skip</button>';
     },
@@ -758,16 +771,17 @@ if (typeof document !== "undefined") (function () {
       var d = savedInfo();
       return '<div class="q-done"><div class="q-tick"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>' +
         '<h1 tabindex="-1">' + (d.kept ? "Your trip is unchanged" : "Your trip is saved") + '</h1><p class="q-lead">' + esc(d.kept ? "Not saved. Your account kept " + d.title + "." : d.title) + "</p>" +
-        '<ol class="q-steps"><li><b>1</b><span>Get Kiwi Guide<a class="badge" href="' + APP + '"><img src="/img/app-store-badge-black.svg" alt="Download Kiwi Guide on the App Store" width="162" height="54"></a></span></li>' +
+        '<ol class="q-steps"><li><b>1</b><span>Get Kiwi Guide' + (ANDROID ? '<span class="q-warn">' + ANDROID + "</span>" : "<small>For iPhone and iPad</small>") +
+        '<a class="badge" href="' + APP + '"><img src="/img/app-store-badge-black.svg" alt="Download Kiwi Guide on the App Store" width="162" height="54"></a></span></li>' +
         "<li><b>2</b><span>Sign in with " + esc(d.email) + ", and open Trips.</span></li></ol>" +
         '<button type="button" class="q-again" data-act="again">Start again</button></div>';
     },
     // The account before any trip shows (owner, 2026-11-26): sign in only; the trip's Save button saves it
     account: function () {
-      var kicker = '<p class="q-kicker">Last step</p>';
       var mode = acct.mode;
+      var kicker = mode === "forgot" ? "" : '<p class="q-kicker">Next, your trip</p>';
       var title = mode === "forgot" ? "Reset your password" : mode === "signin" ? "Sign in and we'll build your trip" : "Create your free account and we'll build your trip";
-      var lead = mode === "forgot" ? "We will email you a link to choose a new password." : mode === "signin" ? "Use your Kiwi Guide account." : "It'll be waiting in the Kiwi Guide app when you sign in.";
+      var lead = mode === "forgot" ? "We will email you a link to choose a new password." : mode === "signin" ? "Use your Kiwi Guide account." : "You'll see every day of your trip next.";
       var dby = ' aria-describedby="q-err"';
       var box = mode === "create" ? '<label class="q-optin"><input type="checkbox" id="q-optin"' + (acct.optIn ? " checked" : "") + "><span>Email me now and then to ask for feedback and share Kiwi Guide news</span></label>" : "";
       var google = mode === "forgot" ? "" : box + (APPLE_ON ? '<button type="button" class="q-apple" data-act="apple">' + A_MARK + "<span>Continue with Apple</span></button>" : "") +
@@ -912,6 +926,7 @@ if (typeof document !== "undefined") (function () {
     backBtn.hidden = name === "start" || name === "done";
     document.body.classList.toggle("q-photo", !!root.querySelector(".q-brk:not(.q-brk-card)"));
     if (notice) { root.insertAdjacentHTML("afterbegin", '<p class="q-error" role="alert">' + esc(notice) + "</p>"); notice = ""; }
+    fitCards();
     root.scrollTop = 0;
     window.scrollTo(0, 0);
     var h = root.querySelector("h1");
@@ -923,6 +938,17 @@ if (typeof document !== "undefined") (function () {
     var dlg = document.getElementById("q-dialog");
     if (dlg) { dlg.showModal(); document.getElementById("q-keep").focus(); }
   }
+
+  // F-4: an answer card grows to fill the screen, to 96px at most (styles.css), but one whose words need more is let out to fit them
+  // (.q-fit). Each is measured let out, then the rest are put back. Again when the window changes, or the web fonts arrive.
+  function fitCards() {
+    var all = Array.prototype.slice.call(root.querySelectorAll(".q-btn"));
+    all.forEach(function (b) { b.classList.add("q-fit"); });
+    var tall = all.map(function (b) { return b.offsetHeight > 96; });
+    all.forEach(function (b, i) { b.classList.toggle("q-fit", tall[i]); });
+  }
+  window.addEventListener("resize", fitCards);
+  if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", fitCards);
 
   // The days picker: the number, the slider and the chips move together.
   function setDays(n) {
@@ -1167,7 +1193,7 @@ if (typeof document !== "undefined") (function () {
     return '<div class="q-actions q-stack">' + primary + secondary + "</div>";
   }
   var LATER = '<button type="button" class="q-again" data-u="later">Not now</button>';
-  var ONCE = '<p class="q-once">One payment. No subscription. <a href="/terms/" target="_blank" rel="noopener">Terms</a></p>'; // under the page's button
+  var ONCE = '<p class="q-once">One payment. No subscription. For iPhone and iPad. <a href="/terms/" target="_blank" rel="noopener">Terms</a></p>'; // under the page's button
   var TOP = '<div class="q-top"><button type="button" class="q-up" data-u="back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Back to your trip</button></div>';
 
   // fn is one network step (one at a time, with every other button off); a failure ends in uFail, never a stuck dialog.
@@ -1220,7 +1246,7 @@ if (typeof document !== "undefined") (function () {
   function showPrice() {
     var u = unlock, o = u.offer;
     if (!u.shown) { u.shown = true; track("paywall_shown"); }
-    showU('<h2 id="u-h">Unlock This Trip</h2><p>' + esc(o.offer === "premium" ? WORDS.premium : o.bundle ? WORDS.bundle : WORDS.trip) + "</p>" + includedList(o),
+    showU('<h2 id="u-h">Unlock This Trip</h2>' + (ANDROID && '<p class="q-warn">' + ANDROID + "</p>") + "<p>" + esc(o.offer === "premium" ? WORDS.premium : o.bundle ? WORDS.bundle : WORDS.trip) + "</p>" + includedList(o),
       '<div class="q-pay-bar"><p class="q-error" id="u-err" role="alert"></p>' +
       buttons('<button type="button" class="q-cta" data-u="pay">Unlock for ' + esc(priceLabel(u.offer.priceCents, u.offer.currency)) + "</button>" + ONCE, LATER) + "</div>");
   }
@@ -1350,9 +1376,10 @@ if (typeof document !== "undefined") (function () {
         else { u.found = u.found || !u.replace; u.replace = true; u.existing = hit.trip; } // another month: that same trip moves to it
         return true;
       }
-      // part of it is there (they've taken stops out), or the trip they chose to replace isn't as it was when they chose
+      // part of it is there (they've taken stops out), or the trip they chose to replace isn't as it was when they chose, or has gone:
+      // it can't go on as it was chosen, so nothing is sent, and Try again starts afresh (uFail, F-7)
       var now = u.replace && list.filter(function (trip) { return trip.id === u.existing.id; })[0];
-      if (some || (now && content(now) !== content(u.existing))) throw unsure();
+      if (some || (u.replace && (!now || content(now) !== content(u.existing)))) throw { status: 0, error: "changed" };
       return false;
     }, function (err) { throw err && err.status === 401 ? err : unsure(); });
   }
@@ -1406,9 +1433,22 @@ if (typeof document !== "undefined") (function () {
       if (pay && (on === ud || !ud.contains(on))) pay.focus({ preventScroll: true });
       return;
     }
-    u.again = u.stage === "finish" ? runFinish : runPrepare;
+    // a save that can't go on as it was chosen (the trip they chose to replace has changed or gone, or only part of a lost save is
+    // there): Try again starts afresh (F-7). Any other: it tries again as it was
+    u.again = u.stage !== "finish" ? runPrepare : err && (err.error === "changed" || (err.status === 404 && u.replace)) ? afresh : runFinish;
     var close = u.stage === "finish" ? '<button type="button" class="q-again" data-u="close">Close</button>' : LATER;
     showU('<h2 id="u-h">Unlock This Trip</h2><p class="q-error" id="u-err" role="alert">' + esc(text) + "</p>" + buttons('<button type="button" class="q-cta" data-u="retry">Try again</button>', close));
+  }
+
+  // F-7: this trip's unlock started afresh, as Unlock after a reload would start it: their trips and the account are read again, and
+  // Replace or Keep is asked again if they have a trip. It keeps the trip and the spend id (account.js newUnlock, given that id), so a
+  // paid trip left on the account pays for it and is spent once. What the last one sent is its own: the new one asks about what is there now.
+  // On the page, it says Checking… (the question can then come up over it); a pop-up keeps its own Try again and Close, as a retry does.
+  function afresh() {
+    var u = unlock;
+    unlock = Object.assign(newUnlock(u.trip, function () { return u.spendId; }), { uid: u.uid, lost: [] });
+    if (pageOpen()) working("Checking…");
+    runPrepare();
   }
 
   // A payment on this account has been taken and its grant hasn't shown: nothing is bought or mounted until it does. Try again reads the account.
@@ -1439,6 +1479,7 @@ if (typeof document !== "undefined") (function () {
   function onUCancel(e) {
     var u = unlock;
     if (u && g.busy()) { e.preventDefault(); return; }
+    if (u && document.getElementById("q-dialog")) { e.preventDefault(); return; } // the question over it (asked afresh, F-7) is answered first
     if (u && u.paidOnce && !u.failed) { e.preventDefault(); return; }
     if (u && u.stage === "finish" && !u.failed) { e.preventDefault(); return; }
     if (u && !u.paidOnce && u.stage !== "finish") abortUnlock();

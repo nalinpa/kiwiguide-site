@@ -153,5 +153,24 @@ test("BF-9: while the page closes, taps on the quiz's header and screen wait (qu
   assert.deepEqual(rule.map((r) => r.trim()), ["body.q-calm > .q-head, body.q-calm > .q-main { pointer-events: none; }"], "only the header and the quiz, and only while calm");
   const page = readFileSync(new URL("../public/plan/index.html", import.meta.url), "utf8");
   assert.match(page, /<body class="quiz">\s*<header class="q-head">[^]*<\/header>\s*<main id="q" class="q-main">/, "both are the body's own children (the dialog is added to the body, beside them)");
-  assert.match(page, /\/styles\.css\?v=36"/, "a new version of the stylesheet");
+  assert.match(page, /\/styles\.css\?v=37"/, "a new version of the stylesheet");
+});
+
+test("F-4: an answer card still grows to fill the screen, to 96px at most, from 56px; one let out (quiz.js fitCards) is as tall as its words; in the iPad grid every card is", () => {
+  const card = decl(base(), ".q-btn");
+  assert.match(card, /flex:\s*1 0 auto;/, "it still grows to fill the screen");
+  assert.match(card, /max-height:\s*96px;/, "to 96px at most");
+  assert.match(card, /min-height:\s*56px;/, "from 56px: a card that fits keeps today's size");
+  assert.match(card, /padding:\s*14px 18px;/, "the normal padding");
+  assert.match(decl(base(), ".q-btn.q-fit"), /max-height:\s*none;\s*flex-grow:\s*0;/, "let out: its words' height, no more");
+  assert.match(decl(media(768), ".q-main:has(> .q-btn) > .q-btn"), /min-height:\s*auto;\s*max-height:\s*none;/, "the grid: a row is as tall as its card's words, also when the screen is short");
+  // nothing else caps it, or cuts its words off
+  for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) if (/\.q-btn\b/.test(m[1]) && !/::/.test(m[1])) assert.doesNotMatch(m[2], /(^|[;\s])height:|overflow:\s*(hidden|clip)|max-height:(?!\s*(96px|none);)/, m[1].trim());
+});
+
+test("F-1: the done page's first step: the number is the step's own, so the notice's bold words and the For iPhone and iPad line under Get Kiwi Guide aren't drawn as numbers or columns", () => {
+  assert.match(decl(base(), ".q-steps li > b"), /border-radius:\s*50%;/, "the number");
+  assert.match(decl(base(), ".q-steps li > span"), /flex-direction:\s*column;/, "the step's words");
+  assert.doesNotMatch(css, /\.q-steps (b|span) \{/, "nothing inside a step is taken for its number or its column");
+  assert.match(decl(base(), ".q-steps small"), /color:\s*var\(--muted\);/);
 });

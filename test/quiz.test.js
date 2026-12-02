@@ -509,10 +509,11 @@ test("picking a trip shows it, one trip shows on its own; nothing saves until Sa
 
 test("account screen: the owner's framing, sign-in only (no save), then the trip cards", () => {
   const acc = screen("account", "nothing");
-  assert.ok(acc.includes(`'<p class="q-kicker">Last step</p>'`));
+  // (F-2, F-3: the kicker and the line under the title, mode by mode: pagewire.test.js)
+  assert.ok(acc.includes(`'<p class="q-kicker">Next, your trip</p>'`));
   assert.ok(acc.includes(`"Create your free account and we'll build your trip"`));
   assert.ok(acc.includes(`"Sign in and we'll build your trip"`));
-  assert.ok(acc.includes(`"It'll be waiting in the Kiwi Guide app when you sign in."`));
+  assert.ok(acc.includes(`"You'll see every day of your trip next."`));
   assert.ok(!acc.includes("thisTrip") && !acc.includes("session") && !acc.includes("q-dialog"), "no trip, no Saving to, no dialog");
   assert.ok(!src.includes("Save your trip"));
   // every sign-in ends in afterSignIn: the session, sign_up for a new account, the cards
@@ -750,7 +751,7 @@ test("the whole trip shows before it's unlocked: the view and its taps never ask
   assert.ok(screen("reveal", "done").includes("(lock ? '<p class=\"q-lead\" id=\"q-unlock-line\">' + UNLOCK_LINE.locked + '</p>"));
   assert.ok(pageSrc.includes("locked: \"Here's your whole trip. Unlock it to save it to Trips and change it in the app.\""), "its words");
   const css = readFileSync(new URL("../public/styles.css", import.meta.url), "utf8");
-  assert.doesNotMatch(src + css, /\btaste|tv-?locked|see every day/i);
+  assert.doesNotMatch(src + css, /\btaste|tv-?locked|to see every day/i); // (F-2's "You'll see every day of your trip next." is the sign-up's)
   // from 1024px the day shows beside the list, so the switch and the tabs are hidden: its rows open the days
   assert.match(css, /\.tv-switch, \.tv-tabs, \.tv-body > \.tv-i \{ display: none; \}/);
 });
@@ -875,4 +876,48 @@ test("W12: an owned trip shows Save and open in the app; unread or unreadable en
   // the click still goes through the unlock, which reads the account again before saving: no checkout, no spend (account.test)
   assert.match(pageSrc, /function afterSignIn[^]*?acctEnt = null;/);
   assert.match(pageSrc, /function finish\(email, title, kept\) \{[^]*?acctEnt = null;/);
+});
+
+// F-1: the app is for iPhone and iPad only; Android phones and tablets are told before they pay. Real browsers' own words.
+test("F-1: onAndroid says yes for Android phones and tablets, and no for iPhone, iPad (also one that says it's a Mac), Mac, Windows, and a browser that says nothing or hides what it is", () => {
+  const yes = {
+    "Chrome, Android phone": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36",
+    "Samsung Internet, Android phone": "Mozilla/5.0 (Linux; Android 14; SM-S928B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/26.0 Chrome/122.0.0.0 Mobile Safari/537.36",
+    "Firefox, Android phone": "Mozilla/5.0 (Android 14; Mobile; rv:133.0) Gecko/133.0 Firefox/133.0",
+    "a Pixel's own Chrome": "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.6778.81 Mobile Safari/537.36",
+    "Chrome, Android tablet": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    "Firefox, Android tablet": "Mozilla/5.0 (Android 14; Tablet; rv:133.0) Gecko/133.0 Firefox/133.0",
+    "Samsung Internet, Galaxy Tab": "Mozilla/5.0 (Linux; Android 14; SM-X710) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/26.0 Chrome/122.0.0.0 Safari/537.36",
+  };
+  const no = {
+    "Safari, iPhone": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1",
+    "Chrome, iPhone": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/131.0.6778.73 Mobile/15E148 Safari/604.1",
+    "Safari, iPad": "Mozilla/5.0 (iPad; CPU OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1",
+    "Safari, an iPad that says it's a Mac": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15",
+    "Chrome, Mac": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    "Chrome, Windows": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    "Edge, Windows": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0",
+    "Firefox, Windows": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:133.0) Gecko/20100101 Firefox/133.0",
+    "Firefox, Linux": "Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0",
+  };
+  for (const [what, ua] of Object.entries(yes)) assert.equal(Q.onAndroid({ userAgent: ua }), true, what);
+  for (const [what, ua] of Object.entries(no)) assert.equal(Q.onAndroid({ userAgent: ua }), false, what);
+  // what Chromium's hints say counts too (an Android browser can say it's Linux); the Mac and Windows ones are no
+  assert.equal(Q.onAndroid({ userAgent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36", userAgentData: { platform: "Android", mobile: false } }), true, "hints: Android");
+  assert.equal(Q.onAndroid({ userAgent: no["Chrome, Mac"], userAgentData: { platform: "macOS" } }), false);
+  assert.equal(Q.onAndroid({ userAgent: no["Chrome, Windows"], userAgentData: { platform: "Windows" } }), false);
+  // a browser that says nothing, or hides what it is: no, and no error
+  const hidden = [undefined, null, {}, { userAgent: "" }, { userAgent: null }, { userAgent: 42 }, { userAgentData: null }, { userAgentData: {} },
+    { get userAgent() { throw new Error("hidden"); } }, { userAgent: no["Chrome, Windows"], get userAgentData() { throw new Error("hidden"); } }, Object.create(null)];
+  hidden.forEach((nav, n) => assert.equal(Q.onAndroid(nav), false, "says nothing, or hides it: " + n));
+  // one small function: no request, no event
+  const body = src.slice(src.indexOf("function onAndroid("), src.indexOf("\n}\n", src.indexOf("function onAndroid(")));
+  assert.doesNotMatch(body, /fetch|track|XMLHttpRequest|sendBeacon/);
+});
+
+test("F-1: the terms say Premium and trips are used in the app, only for iPhone and iPad, right after what's sold; the terms are dated 2 December 2026, and the privacy policy keeps its own date", () => {
+  const page = (p) => readFileSync(new URL("../public/" + p + "/index.html", import.meta.url), "utf8");
+  assert.match(page("terms"), /<h1>Terms of service<\/h1>\s*<p class="small">Last updated 2 December 2026<\/p>/);
+  assert.match(page("terms"), /<h3>2\. Paid Features<\/h3>\s*<p>Kiwi Guide sells three things[^<]*<\/p>\s*<p>You use Premium and your trips in the Kiwi Guide app, which is only for iPhone and iPad\. There's no Android app\.<\/p>\s*<p>Prices on kiwiguide\.app/);
+  assert.match(page("privacy"), /<p class="small">Last updated 1 December 2026<\/p>/);
 });

@@ -550,7 +550,7 @@ test("W15: two accounts in one tab: the second's payment and grant leave the fir
   assert.deepEqual([p.w.checkouts, p.forms.length, purchases(p)], [2, 2, 2], "no third checkout; two payments, two purchases");
 });
 
-test("W15: a remembered session that won't open never says nothing was charged", async () => {
+test("W15 (Part H, fix round 1, M4): a second Unlock's form that won't open says so in the owner's words, and never what was charged", async () => {
   const p = boot(CHRIST_QT());
   await p.signIn();
   await p.pick(BUILT4);
@@ -560,8 +560,8 @@ test("W15: a remembered session that won't open never says nothing was charged",
   await p.click("unlock");
   p.w.stripeFails = true; // the form can't open
   await p.dlg("pay");
-  assert.ok(!/Nothing was charged/.test(p.udHtml() + p.text("u-err")));
-  assert.match(p.text("u-err"), /payment already made will show on your account shortly/);
+  assert.ok(!/charged/.test(p.udHtml() + p.text("u-err")));
+  assert.equal(p.text("u-err"), "The payment form didn't open. Try again.");
 });
 
 // ---- W16: the same trip means the trip as shown ----
@@ -3830,7 +3830,7 @@ test("L-1: after 8 seconds of either wait its words become Still loading…, and
   noTimers(q, "a checkout that never answered");
 });
 
-test("L-1: when the form can't open, the box goes and the error it always had shows: Stripe.js fails (at the paywall, then again on the tap), or Stripe's form fails", async () => {
+test("L-1: when the form can't open, the box goes and its error shows (Part H, fix round 1: in the owner's words): Stripe.js fails (at the paywall, then again on the tap), or Stripe's form fails", async () => {
   for (const [what, w0] of [["Stripe.js", { holdStripeJs: true, stripeJsFails: 2 }], ["Stripe's form", { holdForm: true, stripeFails: true }]]) {
     const p = await atTrip({ holdFrame: true, ...w0 });
     await p.click("unlock");
@@ -3841,7 +3841,7 @@ test("L-1: when the form can't open, the box goes and the error it always had sh
     if (what === "Stripe.js") p.w.stripeJsGo(); else p.w.releaseForm();
     await tick(20);
     assert.equal(loadingBox(p), null, what + ": the box has gone");
-    assert.match(p.text("u-err"), /^The payment form would not open\./, what);
+    assert.equal(p.text("u-err"), "The payment form didn't open. Try again.", what);
     assert.deepEqual([p.forms.filter((f) => f.mounted).length, p.timers], [0, []], what + ": no form, no timer left");
   }
 });
@@ -4534,7 +4534,7 @@ test("H-3: refunded before Try again: the server sells again (200), so the page 
     await sv.pay(p, { webhook: true });
     assert.equal(said(p), "saved", what);
     assert.deepEqual(ledger(sv), { charged: 1, refunded: 1, saved: 1, spent: 1, payable: 0 }, what);
-    assert.deepEqual([evCount(p, "purchase"), evCount(p, "begin_checkout")], [2, 1], what + ": two payments; one unlock");
+    assert.deepEqual([evCount(p, "purchase"), evCount(p, "begin_checkout")], [2, 2], what + ": two payments; the 200 starts a fresh unlock, which counts its own (fix round 1)");
   }
 });
 
@@ -4653,8 +4653,10 @@ test("H-3: two tabs on one account: the payment one tab waits for is used by the
   assert.deepEqual([said(b), said(a)], ["saved", WAIT]);
   await a.dlg("retry");
   await tick(200);
-  assert.deepEqual([said(a), said(b)], ["the price, $15.00", "saved"], "a: it was used, so the price (Premium came with it: the trip alone); no form");
-  assert.deepEqual([a.forms.length, ledger(sv)], [1, { charged: 1, refunded: 0, saved: 1, spent: 1, payable: 1 }]);
+  assert.match(a.html(), /Your account already has a trip/, "a: it was used, so a fresh unlock: their trips read again, and Replace or Keep asked before any price (fix round 1)");
+  assert.deepEqual([said(a), said(b)], ["Checking…", "saved"]);
+  await a.click("keep");
+  assert.deepEqual([a.forms.length, ledger(sv)], [1, { charged: 1, refunded: 0, saved: 1, spent: 1, payable: 1 }], "Keep charges nothing");
   // refunded; the other tab opens a form; Try again here (200) means that form can't be paid any more
   sv = service();
   const c = await sv.tab(), d = await sv.tab();
@@ -4791,7 +4793,7 @@ test("H-1: whatever fails, on a fresh page (a reload, or another device) after a
     "checkout: 500": (sv) => { sv.answer = () => res(500, { ok: false, error: "internal" }); },
     "checkout: the connection drops": lost("POST COMMERCE/checkout"),
   };
-  const SAYS = [/^We couldn't reach payments\. Nothing was saved\.$/, /^the price, \$\d+\.00: (We couldn't reach payments\. Nothing was saved\.|Your payment went through and will show on your account shortly\. Try again to check again\.)$/];
+  const SAYS = [/^We couldn't reach payments\. Nothing was saved\.$/, /^the price, \$\d+\.00: (We couldn't reach payments\. Nothing was saved\.|A payment on this account is still being confirmed\. Try again in a minute\.)$/]; // (fix round 1, M5)
   for (const paidFor of [BUILT4, HAND]) for (const unlocks of [BUILT4, HAND]) for (const [what, fail] of Object.entries(FAILS)) {
     const name = "paid for " + (paidFor === HAND ? "Premium" : "a trip") + ", then " + (unlocks === HAND ? "a hand-checked trip" : "a built trip") + " on a fresh page, " + what;
     const sv = service(), first = await sv.tab(A, paidFor);
@@ -4822,4 +4824,60 @@ test("H-3: Unlock on the trip, with the paid wait closed, says Checking… while
     assert.equal(p.text("q-status"), "", what);
     assert.equal(said(p), what === "409" ? "saved" : WAIT, what);
   }
+});
+
+// ---- Part H, fix round 1 ----
+test("H-3 fix round 1 (I1, the review's PROBE-4): after a 200 the unlock looks again: another tab used the payment and saved the trip, so Try again reads their trips, says Checking… while it does (M2), and asks Replace or Keep before any price; Keep charges nothing", async () => {
+  for (const choice of ["keep", "replace"]) {
+    const sv = service(), a = await sv.tab(), b = await sv.tab();
+    await paidWait(sv, a);
+    await b.click("unlock");
+    await b.dlg("pay");
+    assert.equal(said(b), CREDIT);
+    await b.dlg("go");
+    assert.equal(said(b), "saved");
+    a.w.hold = "TRIPS";
+    await a.dlg("retry");
+    await tick(60);
+    assert.deepEqual([said(a), a.w.held.length], ["Checking…", 1], choice + ": the wait's words go, and their trips are read again");
+    a.w.release();
+    await tick(200);
+    assert.match(a.html(), /Your account already has a trip/, choice + ": asked first");
+    assert.doesNotMatch(a.udHtml(), /data-u="pay"|\$/, choice + ": no price yet");
+    await a.click(choice);
+    await tick(200);
+    if (choice === "keep") assert.ok(!a.ud.open && !/data-u="pay"/.test(a.udHtml()), "Keep: nothing to pay");
+    else assert.equal(said(a), "the price, $15.00", "Replace: only now the price, for the trip they chose to replace");
+    assert.deepEqual([a.forms.length, ledger(sv)], [1, { charged: 1, refunded: 0, saved: 1, spent: 1, payable: 1 }], choice + ": nothing more charged, saved or spent");
+  }
+});
+
+test("H-3 fix round 1 (M3, the review's PROBE-2): a 200 given to the wait shown on another trip's unlock: that payment is forgotten, that trip's own price shows with no form, and paying saves it once", async () => {
+  const sv = service(), p = await sv.tab();
+  await paidWait(sv, p);
+  await p.dlg("close");
+  await p.pick(HAND);
+  await p.click("unlock");
+  assert.equal(said(p), WAIT);
+  sv.refund(1);
+  await p.dlg("retry");
+  await tick(200);
+  assert.deepEqual([said(p), sv.asked, p.forms.length], ["the price, $25.00", ["ID trip", "ID trip"], 1], "asked with the payment's own offer, then this trip's price");
+  await p.dlg("pay");
+  assert.equal(await sv.pay(p, { webhook: true }), true);
+  assert.equal(said(p), "saved");
+  assert.deepEqual(ledger(sv), { charged: 1, refunded: 1, saved: 1, spent: 0, payable: 0 }, "a hand-checked trip never spends");
+});
+
+test("H fix round 1 (M5): a pay tap answered 503 grant_pending says a payment is still being confirmed, in the paywall's error line, and the price button comes back as it was; nothing is charged, and the next tap asks again", async () => {
+  const sv = service(), p = await sv.tab();
+  await p.click("unlock");
+  sv.answer = () => res(503, { ok: false, error: "grant_pending" });
+  await p.dlg("pay");
+  await tick(20);
+  assert.deepEqual([p.text("u-err"), payButton(p), isPage(p), p.forms.length], ["A payment on this account is still being confirmed. Try again in a minute.", { words: "Unlock for $20.00", working: false, off: false }, true, 0]);
+  assert.equal(said(p), "the price, $20.00: A payment on this account is still being confirmed. Try again in a minute.");
+  await p.dlg("pay");
+  await tick(20);
+  assert.deepEqual([said(p), sv.asked, ledger(sv)], ["the form", ["ID trip", "ID trip"], { charged: 0, refunded: 0, saved: 0, spent: 0, payable: 1 }]);
 });

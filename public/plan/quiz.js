@@ -1503,7 +1503,7 @@ if (typeof document !== "undefined") (function () {
       c.mount("#u-checkout");
       // Stripe.js (dahlia) gives this form no ready signal (onComplete is its only event): its frame loading in the box is the sign
       document.getElementById("u-checkout").addEventListener("load", drawn, true);
-    }).catch(function () { drawn(); if (unlock === u) uErr("The payment form would not open. A payment already made will show on your account shortly. Close this and try again."); });
+    }).catch(function () { drawn(); if (unlock === u) uErr("The payment form didn't open. Try again."); }); // (a new session each time, H-2: nothing can have been paid in it)
   }
   // The form says the payment completed: that alone saves nothing. The grant has to show first (unlockFinish waits for it).
   function onPaid(u, rec) {
@@ -1630,7 +1630,8 @@ if (typeof document !== "undefined") (function () {
     if (u.stage === "finish" && err && (err.error === "changed" || (err.status === 404 && u.replace))) return afresh();
     u.failed = true;
     var late = u.paidOnce || (u.offer && u.offer.kind === "credit");
-    var text = err && err.error === "grant_pending" ? "Your payment went through and will show on your account shortly. Try again to check again."
+    var text = err && err.error === "grant_pending" ? (u.stage === "checkout" ? "A payment on this account is still being confirmed. Try again in a minute." // a pay tap's answer: a payment from elsewhere, perhaps another device's (fix round 1, M5)
+      : "Your payment went through and will show on your account shortly. Try again to check again.")
       : u.stage === "finish" && u.lost.length && err && err.status === 0 ? (late ? "Your trip is paid for, but we couldn't check that it was saved. Try again at no charge." : "We couldn't check that your trip was saved. Try again.")
       : u.stage === "finish" ? (late ? (err && err.status === 409 && err.error === "date_overlap" ? saveErrorMessage(409, "date_overlap") + " Your paid trip is kept for it." : "Your trip is paid for but isn't saved yet. Try again and it will be saved at no charge.") : saveErrorMessage(err && err.status, err && err.error))
       : "We couldn't reach payments. " + (cantSay[u.uid] ? "Try again." : "Nothing was saved.");
@@ -1650,7 +1651,7 @@ if (typeof document !== "undefined") (function () {
   // paid trip left on the account pays for it, with no no-charge screen to leave by (fresh: runPrepare), and is spent once. What the
   // last one sent is its own: the new one asks about what is there now. It only reads and asks; a save follows only when there's no
   // trip to replace, or on Replace. Checking… meanwhile: on the page under "Back to your trip", in a pop-up with Close, so nothing
-  // left behind the question (Back from it goes to the cards) is stuck without a way to close it.
+  // left behind the question (Back from it goes to the cards) is stuck without a way to close it. (Also after Try again's 200: again.)
   function afresh() {
     var u = unlock;
     unlock = Object.assign(newUnlock(u.trip, function () { return u.spendId; }), { uid: u.uid, lost: [], fresh: true });
@@ -1671,7 +1672,9 @@ if (typeof document !== "undefined") (function () {
   // own), and the server settles it before anything else can answer. Straight to createCheckout: account.js would hand back the paid
   // session without asking. 409: it's on the account now, so on as before (the account read again, then the save and spend). 200: it
   // no longer stops a purchase (refunded, used, or another account's): it's forgotten here, the session made for the answer is never
-  // opened (their next pay tap replaces it), and the account is read again, so they see the price and choose. Anything else: the wait.
+  // opened (their next pay tap replaces it), and this trip's unlock starts afresh (F-7), because another tab or device may have used
+  // that payment to save a trip: their trips and the account are read again, Replace or Keep is asked again if they have a trip, and
+  // they see the price and choose. Anything else: the wait.
   function again(u) {
     var p = pendingNow(), next = u.again;
     if (!p || !p.completed || !(next === runPrepare || (next === runFinish && !u.cleared))) return next();
@@ -1683,8 +1686,8 @@ if (typeof document !== "undefined") (function () {
     }, function (a) {
       if (a === 409) return next();
       if (a !== 200) return showPaidWait(u, next);
-      dropPending(p); u.session = null; u.paidOnce = false;
-      runPrepare();
+      dropPending(p);
+      afresh();
     });
     var sb = document.getElementById("q-status");
     if (sb && g.busy()) sb.textContent = "Checking…"; // (the trip's own line, as runPrepare's: Unlock asks with the page closed)

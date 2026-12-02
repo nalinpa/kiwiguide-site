@@ -153,7 +153,7 @@ test("BF-9: while the page closes, taps on the quiz's header and screen wait (qu
   assert.deepEqual(rule.map((r) => r.trim()), ["body.q-calm > .q-head, body.q-calm > .q-main { pointer-events: none; }"], "only the header and the quiz, and only while calm");
   const page = readFileSync(new URL("../public/plan/index.html", import.meta.url), "utf8");
   assert.match(page, /<body class="quiz">\s*<header class="q-head">[^]*<\/header>\s*<main id="q" class="q-main">/, "both are the body's own children (the dialog is added to the body, beside them)");
-  assert.match(page, /\/styles\.css\?v=41"/, "a new version of the stylesheet");
+  assert.match(page, /\/styles\.css\?v=42"/, "a new version of the stylesheet"); // (Part C bumped it)
 });
 
 test("F-4: an answer card still grows to fill the screen, to 96px at most, from 56px; one let out (quiz.js fitCards) is as tall as its words; in the iPad grid every card is", () => {
@@ -181,7 +181,7 @@ test("F-1, fix round 1: on very short screens (480px or less, in px so larger te
   assert.equal(short.trim().split("}").filter((r) => r.trim()).length, 1, "only that rule");
   assert.doesNotMatch(base(), /\.q-devices\s*\{/, "on other screens it shows");
   const page = readFileSync(new URL("../public/plan/index.html", import.meta.url), "utf8");
-  assert.match(page, /\/styles\.css\?v=41"/, "a new version of the stylesheet");
+  assert.match(page, /\/styles\.css\?v=42"/, "a new version of the stylesheet"); // (Part C bumped it)
 });
 
 test("G-2 to G-4: Why this trip's boxes, the paywall's trip and How it works: framed, not only coloured; their words wrap and grow with the text", () => {
@@ -229,5 +229,26 @@ test("L-1: the box in the form's place while it loads is in the page's flow, bes
   assert.match(decl(short, ".q-loading"), /flex-direction:\s*row;\s*align-items:\s*flex-start;[^}]*font-size:\s*min\(1\.0625rem, max\(18px, 18px \+ \(100vh - 460px\) \* 0\.05\)\);/);
   assert.match(decl(short, ".q-loading::before"), /width:\s*1\.25em;\s*height:\s*1\.25em;/, "a spinner the size of the words");
   const page = readFileSync(new URL("../public/plan/index.html", import.meta.url), "utf8");
-  assert.match(page, /\/styles\.css\?v=41"/, "a new version of the stylesheet");
+  assert.match(page, /\/styles\.css\?v=42"/, "a new version of the stylesheet"); // (Part C bumped it)
+});
+
+test("C-4: the calendar: seven columns sharing the width (a 320px screen fits them, at 200% text too), days and month buttons 44px tall at least, the trip's days a band with edges and its ends framed and filled (not only a colour), a focus ring; nothing inline", () => {
+  const grid = decl(base(), ".q-cal-grid");
+  assert.match(grid, /width:\s*100%;\s*table-layout:\s*fixed;/, "seven columns that share the width, whatever their words");
+  const day = decl(base(), ".q-day");
+  assert.match(day, /width:\s*100%;\s*min-height:\s*44px;\s*padding:\s*0;/, "a day fills its column, 44px tall at least, no padding to push it wider");
+  assert.doesNotMatch(day, /font-size:\s*\d+px|(^|[;\s])height:|white-space/, "its number grows with the text");
+  assert.match(day, /font-size:\s*min\(1em, 8\.5vw\);/, "until two digits would be wider than a column on a 320px screen (at 200% text, 34px digits are 43px wide: the column is 41)");
+  assert.match(decl(base(), ".q-cal-go"), /width:\s*44px;\s*height:\s*44px;/, "Previous and Next month");
+  assert.match(decl(base(), ".q-cal"), /max-width:\s*[\d.]+rem;/, "a readable width on a wide screen, growing with the text");
+  // the trip: an edge above and below each day in it, its first and last framed all round and filled
+  assert.match(decl(base(), ".q-day.q-in"), /border-color:\s*var\(--tv-selected\) transparent;[^}]*background:\s*var\(--tv-selFill\);/);
+  assert.match(decl(base(), ".q-day.q-first, .q-day.q-last"), /border-color:\s*var\(--tv-selected\);\s*background:\s*var\(--tv-selected\);\s*color:\s*var\(--paper\);\s*font-weight:\s*800;/);
+  assert.match(decl(base(), ".q-day"), /border:\s*2px solid transparent;/, "every day has the frame's room, so a pick moves nothing");
+  assert.match(decl(base(), '.q-day[aria-disabled="true"]'), /cursor:\s*default;/);
+  assert.match(decl(base(), ".q-day:focus-visible, .q-cal-go:focus-visible"), /outline:\s*3px solid var\(--kiwi\);/);
+  assert.match(decl(base(), ".q-cal h2"), /max-width:\s*none;/, "not the site's 22ch heading");
+  // the content security policy allows no inline styles: none in the quiz's markup
+  assert.doesNotMatch(readFileSync(new URL("../public/plan/quiz.js", import.meta.url), "utf8"), /style="/);
+  assert.match(readFileSync(new URL("../public/plan/index.html", import.meta.url), "utf8"), /\/styles\.css\?v=42"/, "a new version of the stylesheet");
 });

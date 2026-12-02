@@ -14,7 +14,7 @@ var TOWNS = [
   { id: "invercargill", out: "Fly out of Invercargill", name: "Invercargill", sub: "The far south: Bluff, the Catlins and Fiordland.", fact: "Friendly and unhurried and your way in to Bluff, the Catlins and the ferry across to Stewart Island.", img: PHOTO + "a2f24963-ec1c-4a10-a50c-31733b302595.webp", more: true },
 ];
 
-var STEPS = ["start", "band", "days", "finish", "break1", "season", "month", "pace", "drive", "who", "age", "vibe", "break2", "into", "food", "heard", "account", "choice", "reveal", "done"];
+var STEPS = ["start", "band", "days", "finish", "break1", "season", "month", "dates", "pace", "drive", "who", "age", "vibe", "break2", "into", "food", "heard", "account", "choice", "reveal", "done"];
 
 // "How long have you got?", the first quiz's rough lengths: each opens the days picker on its top number (2 to 21 days).
 var BANDS = [
@@ -158,6 +158,8 @@ function iso(y, m, d) {
   return dt.getFullYear() + "-" + String(dt.getMonth() + 1).padStart(2, "0") + "-" + String(dt.getDate()).padStart(2, "0");
 }
 function startDateFor(answer, today) {
+  var d = pickedDate(answer, today);
+  if (d) return d; // the first day they picked (C-3)
   var m = answer.month;
   if (!m && answer.season) m = monthsOf(answer.season, today)[0];
   if (!m) { // no season: three months from today (the owner, 2026-11-23), the same day or, in a shorter month, its last
@@ -167,6 +169,55 @@ function startDateFor(answer, today) {
   if (m.year === today.getFullYear() && m.month === today.getMonth()) return iso(today.getFullYear(), today.getMonth(), today.getDate() + 1);
   return iso(m.year, m.month, 1);
 }
+
+// ---- The first day of the trip (Part C, owner 2026-12-02): picked on a calendar after the month, or "unsure" ("I don't know my
+// dates yet"); none with a season of Not sure yet. Calendar dates ("YYYY-MM-DD") throughout, counted in UTC, so no clock change or
+// time zone moves a day; only "today" is the visitor's own (isoDay). Months are "YYYY-MM". The app's calendar is drawn from these.
+// ponytail: four-digit years only (Next month has no end, but 9999 is 95,000 presses away)
+function pad2(n) { return String(n).padStart(2, "0"); }
+function isoDay(t) { return iso(t.getFullYear(), t.getMonth(), t.getDate()); } // a moment's day where the visitor is
+function plusDays(d, n) { var p = d.split("-"), t = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] + n)); return t.getUTCFullYear() + "-" + pad2(t.getUTCMonth() + 1) + "-" + pad2(t.getUTCDate()); }
+function dateOk(d) { return typeof d === "string" && /^\d{4}-\d\d-\d\d$/.test(d) && plusDays(d, 0) === d; } // a real date: 2027-02-30 isn't
+function firstPick(today) { return plusDays(isoDay(today), 1); } // tomorrow: the first day that can be picked
+// The date picked, while it's still to come: it stays good until its day is over where the visitor is. None with Not sure yet.
+function pickedDate(st, today) { return st.season && st.season !== "unsure" && dateOk(st.date) && st.date >= isoDay(today) ? st.date : null; }
+// Which month, year and season the trip is in (C-3): the date picked's, else the month chosen (month and year null for Not sure
+// which month) in the season chosen; null when not sure of the season. What follows when they travel asks this, not the answers,
+// which stay as chosen.
+function whenOf(st, today) {
+  var d = pickedDate(st, today), m = d ? +d.slice(5, 7) - 1 : null;
+  if (d) return { month: m, year: +d.slice(0, 4), season: seasonOf(m), date: d };
+  if (!st.season || st.season === "unsure") return null;
+  return { month: st.month ? st.month.month : null, year: st.month ? st.month.year : null, season: st.season, date: null };
+}
+function monthAdd(ym, n) { var m = +ym.slice(5, 7) - 1 + n, y = +ym.slice(0, 4) + Math.floor(m / 12); return y + "-" + pad2(((m % 12) + 12) % 12 + 1); }
+function monthName(ym) { return MONTH_NAMES[+ym.slice(5, 7) - 1] + " " + +ym.slice(0, 4); }
+function dayName(d) { return ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][new Date(d + "T00:00:00Z").getUTCDay()] + " " + +d.slice(8) + " " + monthName(d.slice(0, 7)); }
+// The calendar opens on the date picked's month, else the month chosen, else the season's first coming one; never before
+// tomorrow's month (an earlier one has no day left to pick).
+function calOpens(st, today) {
+  var m = st.month || monthsOf(st.season, today)[0], at = dateOk(st.date) ? st.date.slice(0, 7) : m ? m.year + "-" + pad2(m.month + 1) : "", min = firstPick(today).slice(0, 7);
+  return at > min ? at : min;
+}
+// A month's weeks, Monday first: rows of seven days, "" before its 1st and after its last.
+function monthGrid(ym) {
+  var y = +ym.slice(0, 4), m = +ym.slice(5, 7) - 1, cells = [], weeks = [], i;
+  for (i = (new Date(Date.UTC(y, m, 1)).getUTCDay() + 6) % 7; i > 0; i--) cells.push("");
+  for (i = 1; i <= new Date(Date.UTC(y, m + 1, 0)).getUTCDate(); i++) cells.push(ym + "-" + pad2(i));
+  while (cells.length % 7) cells.push("");
+  for (i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
+  return weeks;
+}
+// A trip of this many days from its first: its first and last days; and where a day is in it ("first", "in", "last" or "").
+function tripRange(first, days) { return { first: first, last: plusDays(first, days - 1) }; }
+function dayIn(d, first, days) { var r = first && tripRange(first, days); return !r || d < r.first || d > r.last ? "" : d === r.first ? "first" : d === r.last ? "last" : "in"; }
+// The months shown: the one in view, and the next one too while the trip is in it (it runs into it, or a day there was picked).
+function calMonths(view, first, days) {
+  var next = monthAdd(view, 1);
+  return first && tripRange(first, days).last.slice(0, 7) >= next && first.slice(0, 7) <= next ? [view, next] : [view];
+}
+// After a pick: the view stays, unless the trip would run on past the month below, when its own month comes into view.
+function viewFor(view, first, days) { return tripRange(first, days).last.slice(0, 7) > monthAdd(view, 1) ? first.slice(0, 7) : view; }
 
 // One separator everywhere: a dot with a space each side. Every screen is written with " · " and its dots swapped on render (see dots),
 // because Overpass draws its middle dot (U+00B7) off to the left, so it reads as "·a"; U+2219 is centred.
@@ -193,20 +244,20 @@ function tripPhotos(list) {
 // Every middle dot in a screen becomes the centred one (the font's own sits off to the left).
 function dots(html) { return html.split("·").join(SEP.trim()); }
 
-function blankState() { return { start: null, end: null, band: null, days: null, season: null, month: null, pace: null, drive: null, who: null, age: null, vibes: null, into: null, food: null, activities: null, heard: null, pick: null }; }
+function blankState() { return { start: null, end: null, band: null, days: null, season: null, month: null, date: null, pace: null, drive: null, who: null, age: null, vibes: null, into: null, food: null, activities: null, heard: null, pick: null }; }
 function oneOf(list, v) { return list.some(function (x) { return x.id === v; }); }
 function someOf(list, v) { return Array.isArray(v) && v.every(function (x) { return oneOf(list, x); }); }
 
 // The answers in the order they're asked, each with the step that asks it. (The month is optional: "Not sure which month".)
-var ASKED = [["start", "start"], ["band", "band"], ["days", "days"], ["end", "finish"], ["season", "season"], ["pace", "pace"], ["drive", "drive"], ["who", "who"], ["age", "age"], ["vibes", "vibe"], ["into", "into"], ["activities", "into"], ["food", "food"], ["heard", "heard"], ["pick", "choice"]];
-// The earliest step whose answer is missing, so a reload or a typed hash can't land past it.
+var ASKED = [["start", "start"], ["band", "band"], ["days", "days"], ["end", "finish"], ["season", "season"], ["date", "dates"], ["pace", "pace"], ["drive", "drive"], ["who", "who"], ["age", "age"], ["vibes", "vibe"], ["into", "into"], ["activities", "into"], ["food", "food"], ["heard", "heard"], ["pick", "choice"]];
+// The earliest step whose answer is missing, so a reload or a typed hash can't land past it. Not sure yet asks no month or date.
 function firstOpenStep(st, step) {
   for (var i = 0; i < ASKED.length; i++) {
-    var at = STEPS.indexOf(ASKED[i][1]);
+    var at = STEPS.indexOf(ASKED[i][1]), v = st[ASKED[i][0]];
     if (step <= at) break;
-    if (st[ASKED[i][0]] === null || st[ASKED[i][0]] === undefined) return at;
+    if ((v === null || v === undefined) && !(ASKED[i][0] === "date" && st.season === "unsure")) return at;
   }
-  if (STEPS[step] === "month" && st.season === "unsure") return STEPS.indexOf("season");
+  if ((STEPS[step] === "month" || STEPS[step] === "dates") && st.season === "unsure") return STEPS.indexOf("season");
   return step;
 }
 
@@ -226,9 +277,13 @@ function cleanState(saved, today) {
   out.end = s.end;
   if (s.season !== "unsure" && !oneOf(SEASONS, s.season)) return out;
   out.season = s.season;
-  var m = s.month;
+  // the first day (C-2): kept while it's still to come (it decides when, so a month gone by meanwhile is cleared, not everything
+  // after it), or "unsure". Without one (a quiz from before the calendar, a bad value, one that has passed) the calendar is asked
+  // again, keeping the answers after it; the trip picked goes only with a date that has passed.
+  var m = s.month, picked = pickedDate(s, today), passed = !picked && s.season !== "unsure" && dateOk(s.date);
   if (m && s.season !== "unsure" && monthsOf(s.season, today).some(function (x) { return x.month === m.month && x.year === m.year; })) out.month = { month: m.month, year: m.year };
-  else if (m) return out;
+  else if (m && !picked) return out;
+  if (picked || (s.date === "unsure" && s.season !== "unsure")) out.date = s.date;
   if (!oneOf(PACES, s.pace)) return out;
   out.pace = s.pace;
   if (!oneOf(DRIVES, s.drive)) return out;
@@ -247,7 +302,7 @@ function cleanState(saved, today) {
   out.food = s.food;
   if (s.heard !== "skip" && !oneOf(HEARD, s.heard)) return out;
   out.heard = s.heard;
-  if (typeof s.pick === "string") out.pick = s.pick; // checked against the trips once they're built
+  if (typeof s.pick === "string" && !passed) out.pick = s.pick; // checked against the trips once they're built
   return out;
 }
 
@@ -294,11 +349,12 @@ function breakLine(n, st) {
 }
 
 // Back never lands on a photo break: from the screen after one it goes to the question before it. Nor on the driving
-// question when the way in skipped it (longDrive; owner, 2026-11-27). st: the answers so far.
+// question when the way in skipped it (longDrive; owner, 2026-11-27), nor on the calendar after Not sure yet. st: the answers so far.
 function backStep(step, st) {
   var p = Math.max(0, step - 1);
   if (/^break/.test(STEPS[p])) p = p - 1;
   if (st && STEPS[p] === "drive" && longDrive(st.start, st.end, st.days)) p = p - 1;
+  if (st && STEPS[p] === "dates" && st.season === "unsure") p = STEPS.indexOf("season");
   return p;
 }
 
@@ -430,7 +486,7 @@ function stepFromHash(hash) {
 }
 
 if (typeof module !== "undefined") {
-  module.exports = { STEPS: STEPS, TOWNS: TOWNS, BANDS: BANDS, MIN_DAYS: MIN_DAYS, minDays: minDays, leastFrom: leastFrom, endsFor: endsFor, finishCards: finishCards, PACES: PACES, WHO: WHO, AGES: AGES, HEARD: HEARD, LONG_DRIVES: LONG_DRIVES, longDrive: longDrive, backStep: backStep, deckStart: deckStart, cardsFor: cardsFor, deckAnswers: deckAnswers, deckYes: deckYes, deckAnswer: deckAnswer, deckKey: deckKey, ACTIVITIES: ACTIVITIES, monthsOf: monthsOf, startDateFor: startDateFor, seasonOf: seasonOf, seasonLine: seasonLine, stepFromHash: stepFromHash, tripPhotos: tripPhotos, stopPhoto: stopPhoto, SEP: SEP, dots: dots, firstOpenStep: firstOpenStep, cleanState: cleanState, activitiesFor: activitiesFor, answersFor: answersFor, revealState: revealState, breakLine: breakLine, measureParams: measureParams, driveLine: driveLine, whyBoxes: whyBoxes, summaryLine: summaryLine, retryLoad: retryLoad, waitScreen: waitScreen, includedFor: includedFor, onAndroid: onAndroid };
+  module.exports = { STEPS: STEPS, TOWNS: TOWNS, BANDS: BANDS, MIN_DAYS: MIN_DAYS, minDays: minDays, leastFrom: leastFrom, endsFor: endsFor, finishCards: finishCards, PACES: PACES, WHO: WHO, AGES: AGES, HEARD: HEARD, LONG_DRIVES: LONG_DRIVES, longDrive: longDrive, backStep: backStep, deckStart: deckStart, cardsFor: cardsFor, deckAnswers: deckAnswers, deckYes: deckYes, deckAnswer: deckAnswer, deckKey: deckKey, ACTIVITIES: ACTIVITIES, monthsOf: monthsOf, startDateFor: startDateFor, seasonOf: seasonOf, seasonLine: seasonLine, stepFromHash: stepFromHash, tripPhotos: tripPhotos, stopPhoto: stopPhoto, SEP: SEP, dots: dots, firstOpenStep: firstOpenStep, cleanState: cleanState, activitiesFor: activitiesFor, answersFor: answersFor, revealState: revealState, breakLine: breakLine, measureParams: measureParams, driveLine: driveLine, whyBoxes: whyBoxes, summaryLine: summaryLine, retryLoad: retryLoad, waitScreen: waitScreen, includedFor: includedFor, onAndroid: onAndroid, isoDay: isoDay, plusDays: plusDays, dateOk: dateOk, firstPick: firstPick, pickedDate: pickedDate, whenOf: whenOf, monthAdd: monthAdd, monthName: monthName, dayName: dayName, calOpens: calOpens, monthGrid: monthGrid, tripRange: tripRange, dayIn: dayIn, calMonths: calMonths, viewFor: viewFor };
 }
 
 // ---- the page ----
@@ -440,7 +496,7 @@ if (typeof document !== "undefined") (function () {
   var root = document.getElementById("q");
   var bar = document.getElementById("bar");
   var backBtn = document.getElementById("back");
-  var PROGRESS = { start: 5, band: 10, days: 15, finish: 20, break1: 25, season: 30, month: 36, pace: 42, drive: 48, who: 53, age: 58, vibe: 63, break2: 67, into: 74, food: 86, heard: 91, account: 93, choice: 95, reveal: 97, done: 100 };
+  var PROGRESS = { start: 5, band: 10, days: 15, finish: 20, break1: 25, season: 30, month: 36, dates: 39, pace: 42, drive: 48, who: 53, age: 58, vibe: 63, break2: 67, into: 74, food: 86, heard: 91, account: 93, choice: 95, reveal: 97, done: 100 };
   var S = {}; STEPS.forEach(function (n, i) { S[n] = i; });
   var NEEDS_DATA = { into: 1, choice: 1, reveal: 1 };
   var CHIPS = [3, 5, 7, 10, 12, 14, 17, 21];
@@ -637,7 +693,6 @@ if (typeof document !== "undefined") (function () {
     // the trip (never shown once saved): to the cards, or past them with one trip, which would only show again
     if (name === "reveal") { var o = options(); return typeof o !== "string" && o.length === 1 ? prevStep(S.choice) : S.choice; }
     if (name === "choice" && session) return S.heard; // signed in: the account step would only send the visitor back here
-    if (name === "pace") return st.season && st.season !== "unsure" ? S.month : S.season;
     return backStep(step, st);
   }
 
@@ -654,8 +709,11 @@ if (typeof document !== "undefined") (function () {
     return '<div class="q-brk' + (b.card ? " q-brk-card" : "") + '"><img src="' + esc(b.img) + '" alt=""><div class="q-brk-text"><h1 class="q-brk-line" tabindex="-1">' + esc(b.head || b.line) + "</h1>" + (b.body ? '<p class="q-brk-body">' + esc(b.body) + "</p>" : "") +
       (b.credit ? "<small>" + esc(b.credit) + "</small>" : "") + '<button type="button" class="q-cta q-next" data-act="next">Next</button></div></div>';
   }
-  function whenLabel() {
-    return st.month ? MONTH_NAMES[st.month.month] + " " + st.month.year : st.season && st.season !== "unsure" ? labelOf(SEASONS, st.season) : "";
+  // When they're going, in the trip page's words (the paywall's trip too, G-3): trip t's dates when a day was picked (C-3), else the
+  // month chosen, else the season; "" when not sure
+  function whenLabel(t) {
+    var w = whenOf(st, new Date());
+    return !w ? "" : w.date ? tripDates(w.date, tripRange(w.date, t.days.length).last) : w.month !== null ? MONTH_NAMES[w.month] + " " + w.year : labelOf(SEASONS, w.season);
   }
   // F-1: on Android, the paywall (first, under its title) and the done page say the app is for iPhone and iPad. A warning: paying works the same
   var ANDROID = onAndroid(window.navigator) ? "<b>Kiwi Guide isn't available on Android.</b> To use your trip, you'll need an iPhone or iPad." : "";
@@ -718,10 +776,20 @@ if (typeof document !== "undefined") (function () {
         monthsOf(s.id, new Date()).map(function (m) { return choice(MONTH_NAMES[m.month] + " " + m.year, "", "month", m.month + "-" + m.year, st.month && st.month.month === m.month); }).join("") +
         choice("Not sure which month", "", "month", "");
     },
+    // C-4: when the trip starts. The months are drawn into #q-cal-months by paintCal; nothing is saved until Continue.
+    dates: function () {
+      var c = calParts(), arrow = function (d) { return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + d + '"/></svg>'; };
+      return '<p class="q-kicker">' + esc(fromTo()) + " · " + days(st.days) + '</p><h1 tabindex="-1">When does your trip start?</h1>' +
+        '<div class="q-cal"><div class="q-cal-nav"><button type="button" class="q-cal-go" id="q-cal-prev" data-act="cal-month" data-val="-1" aria-label="Previous month" aria-disabled="' + c.atFirst + '">' + arrow("M15 18l-6-6 6-6") + "</button>" +
+        '<h2 id="q-cal-title" aria-live="polite">' + c.title + '</h2><button type="button" class="q-cal-go" data-act="cal-month" data-val="1" aria-label="Next month">' + arrow("M9 18l6-6-6-6") + "</button></div>" +
+        '<div id="q-cal-months"></div></div><p class="q-cal-sum" id="q-cal-sum" role="status">' + c.sum + "</p>" +
+        '<div class="q-actions q-stack"><button type="button" class="q-cta" id="q-cal-go" data-act="dates"' + (c.ready ? "" : " disabled") + ">Continue</button>" +
+        '<button type="button" class="q-again q-unsure" data-act="dates" data-val="unsure">I don\'t know my dates yet<small>Set your dates later in the app.</small></button></div>';
+    },
     pace: function () {
-      var w = whenLabel(), s = st.season && st.season !== "unsure" ? labelOf(SEASONS, st.season) : "";
-      var kicker = st.month ? "Nice. " + s + " in " + MONTH_NAMES[st.month.month] + "." : s ? "Nice. " + s + "." : "Noted.";
-      return '<p class="q-kicker">' + esc(w ? kicker : "Noted.") + '</p><h1 tabindex="-1">How active?</h1>' +
+      var w = whenOf(st, new Date()), s = w ? labelOf(SEASONS, w.season) : "";
+      var kicker = !w ? "Noted." : w.month !== null ? "Nice. " + s + " in " + MONTH_NAMES[w.month] + "." : "Nice. " + s + "."; // the date's month and season, when picked (C-3)
+      return '<p class="q-kicker">' + esc(kicker) + '</p><h1 tabindex="-1">How active?</h1>' +
         PACES.map(function (p) { return choice(p.label, p.hint, "pace", p.id, st.pace === p.id); }).join("");
     },
     drive: function () {
@@ -774,7 +842,7 @@ if (typeof document !== "undefined") (function () {
     // The trip, with one button: Save and open in the app (owner, 2026-11-26), or Unlock This Trip for a locked one
     // (which shows whole too). Never saved here: render sends a saved one to done.
     reveal: function () {
-      var t = thisTrip(), w = whenLabel(), sline = seasonLine(st.season), acts = st.activities, dialog = "";
+      var t = thisTrip(), w = whenLabel(t), sline = seasonLine((whenOf(st, new Date()) || {}).season), acts = st.activities, dialog = "";
       // the account has a trip of its own: Replace or Keep
       if (session && acct.note === "has-trip") {
         var x = acct.existing, dt = tripDates(x.startDate, x.endDate);
@@ -869,8 +937,9 @@ if (typeof document !== "undefined") (function () {
       var deal = cards(), ids = deal.map(function (c) { return c.id; }), key = ids.join();
       if (!deck || deck.key !== key) deck = Object.assign(deckStart(ids, deckYes(deal, st)), { key: key });
     }
-    draft = name === "days" ? st.days || Math.max(bandOf(st.band).days, least()) : PICK_KEY[name] ? (st[PICK_KEY[name]] || []).slice() : null;
+    draft = name === "days" ? st.days || Math.max(bandOf(st.band).days, least()) : name === "dates" ? calStart() : PICK_KEY[name] ? (st[PICK_KEY[name]] || []).slice() : null;
     root.innerHTML = dots(screens[STEPS[step]]());
+    if (name === "dates") paintCal();
     // tripview.js lost on the way (one dropped request): say so; the screen still finishes (Save still works)
     if (name === "reveal") try { paintTrip(); } catch (e) { document.getElementById("tv").innerHTML = '<p class="q-error">Your days would not show. Reload the page to see them.</p>'; }
     painted(name);
@@ -1023,8 +1092,13 @@ if (typeof document !== "undefined") (function () {
     else if (act === "next" && /^break/.test(STEPS[step])) location.replace("#" + (step + 1));
     else if (act === "yes") decide(true);
     else if (act === "no") decide(false);
-    else if (act === "season") { answered("season", v); st.season = v; st.month = null; st.pick = null; save(); go(v === "unsure" ? S.pace : S.month); }
-    else if (act === "month") { answered("month", v || "none"); var p = v ? v.split("-") : null; st.month = p ? { month: +p[0], year: +p[1] } : null; st.pick = null; save(); go(S.pace); }
+    // another season or month clears the date; the same one again keeps it (C-2)
+    else if (act === "season") { answered("season", v); if (st.season !== v) st.month = st.date = null; st.season = v; st.pick = null; save(); go(v === "unsure" ? S.pace : S.month); }
+    else if (act === "month") { answered("month", v || "none"); var p = v ? v.split("-") : null; if (v !== (st.month ? st.month.month + "-" + st.month.year : "")) st.date = null; st.month = p ? { month: +p[0], year: +p[1] } : null; st.pick = null; save(); go(S.dates); }
+    else if (act === "day") calPick(v);
+    else if (act === "cal-month") calView(+v);
+    // Continue (the day picked; off until there is one), or I don't know my dates yet. A new date clears the trip picked, as a month does.
+    else if (act === "dates") { var dd = v === "unsure" ? v : draft && draft.date; if (dd) { answered("dates", v === "unsure" ? "none" : "picked"); if (st.date !== dd) st.pick = null; st.date = dd; save(); go(S.pace); } }
     else if (act === "pace") { answered("pace", v); st.pace = v; st.pick = null; var far = longDrive(st.start, st.end, st.days); if (far) st.drive = 360; save(); go(far ? S.who : S.drive); }
     else if (act === "drive") { answered("drive", v); st.drive = +v; st.pick = null; save(); go(S.who); }
     else if (act === "who") { answered("who", v); st.who = v; save(); go(S.age); }
@@ -1066,6 +1140,69 @@ if (typeof document !== "undefined") (function () {
     else if (act === "reload") { load = retryLoad(load); render(); }
     else if (act === "replace") doReplace();
     else if (act === "keep") keepIt();
+  });
+
+  // ---- The calendar (C-4). draft: { view: "YYYY-MM", date, focus } until Continue. One tab stop for the days (the day last moved to,
+  // else the date picked, else the month's first that can be picked); the arrow keys move it, Enter and Space are the day's own button.
+  // paintCal draws the months in place: the month's name only when it changes, and the dates only when a day is picked, as both
+  // are said (aria-live, role="status"); focus goes to the day it's given, drawn anew.
+  var DAY_SAYS = { first: ", first day of your trip", "in": ", in your trip", last: ", last day of your trip" };
+  function calStart() {
+    var today = new Date(), d = dateOk(st.date) && st.date >= firstPick(today) ? st.date : null;
+    return { view: calOpens(st, today), date: d, focus: d };
+  }
+  function calParts() {
+    var c = draft, first = firstPick(new Date()), shown = calMonths(c.view, c.date, st.days);
+    var tab = [c.focus, c.date].filter(function (d) { return d && shown.indexOf(d.slice(0, 7)) >= 0; })[0] || (c.view + "-01" > first ? c.view + "-01" : first);
+    return {
+      title: monthName(c.view), atFirst: c.view <= first.slice(0, 7), ready: !!c.date,
+      // "14–23 Feb 2027 · 10 days" (the year, and both across New Year: tripDates), then the towns, not the days' own
+      sum: "<b>" + (c.date ? tripDates(c.date, tripRange(c.date, st.days).last) + " · " : "") + days(st.days) + "</b><span>" + esc(town(st.start).name + (st.end === st.start ? "" : " → " + town(st.end).name)) + "</span>",
+      months: shown.map(function (ym, i) {
+        return (i ? '<h2 id="q-cal-t' + ym + '">' + monthName(ym) + "</h2>" : "") + '<table class="q-cal-grid" role="grid" data-month="' + ym + '" aria-labelledby="' + (i ? "q-cal-t" + ym : "q-cal-title") + '">' +
+          '<thead aria-hidden="true"><tr>' + "MTWTFSS".split("").map(function (l) { return "<th>" + l + "</th>"; }).join("") + "</tr></thead><tbody>" +
+          monthGrid(ym).map(function (w) {
+            return "<tr>" + w.map(function (d) {
+              var at = d && dayIn(d, c.date, st.days);
+              return "<td>" + (!d ? "" : '<button type="button" class="q-day' + (at ? " q-" + at : "") + '" data-act="day" data-val="' + d + '" tabindex="' + (d === tab ? 0 : -1) + '"' +
+                (d < first ? ' aria-disabled="true"' : "") + ' aria-label="' + dayName(d) + (DAY_SAYS[at] || "") + '">' + +d.slice(8) + "</button>") + "</td>";
+            }).join("") + "</tr>";
+          }).join("") + "</tbody></table>";
+      }).join(""),
+    };
+  }
+  function paintCal(focus, said) {
+    var c = calParts(), t = document.getElementById("q-cal-title");
+    if (t.textContent !== c.title) t.textContent = c.title;
+    document.getElementById("q-cal-months").innerHTML = c.months;
+    document.getElementById("q-cal-prev").setAttribute("aria-disabled", c.atFirst);
+    document.getElementById("q-cal-go").disabled = !c.ready;
+    if (said) document.getElementById("q-cal-sum").innerHTML = dots(c.sum);
+    if (focus) root.querySelector('[data-act="day"][data-val="' + focus + '"]').focus();
+  }
+  // A tap picks the trip's first day (never one before tomorrow); the view stays, unless the trip runs on past the month below.
+  function calPick(d) {
+    if (!dateOk(d) || d < firstPick(new Date())) return;
+    draft.date = draft.focus = d;
+    draft.view = viewFor(draft.view, d, st.days);
+    paintCal(d, true);
+  }
+  function calView(n) { // Previous and Next month: never before tomorrow's; no end
+    var min = firstPick(new Date()).slice(0, 7), ym = monthAdd(draft.view, n);
+    draft.view = ym < min ? min : ym;
+    paintCal();
+  }
+  function calMove(d) { // an arrow key: to that day, or tomorrow at the earliest, bringing its month into view
+    var first = firstPick(new Date());
+    draft.focus = d = d < first ? first : d;
+    if (calMonths(draft.view, draft.date, st.days).indexOf(d.slice(0, 7)) < 0) draft.view = d.slice(0, 7);
+    paintCal(d);
+  }
+  root.addEventListener("keydown", function (e) {
+    var b = e.target.closest && e.target.closest('[data-act="day"]'), n = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key];
+    if (!b || !n || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault(); // (the page doesn't scroll)
+    calMove(plusDays(b.getAttribute("data-val"), n));
   });
 
   // The page's own error is shown in #q-err; field is the input at fault.
@@ -1296,7 +1433,7 @@ if (typeof document !== "undefined") (function () {
   // G-3: their trip, the one this unlock is for, under the title (and the Android notice): its name, then its start and finish, its
   // days and when, in the trip page's words. Text only. G-4: How it works, after What's included (both only while selling).
   function showPrice() {
-    var u = unlock, o = u.offer, t = u.trip, w = whenLabel();
+    var u = unlock, o = u.offer, t = u.trip, w = whenLabel(t);
     if (!u.shown) { u.shown = true; track("paywall_shown"); }
     if (STRIPE_KEY !== "pk_test_REPLACE_BEFORE_PREVIEW") loadStripe().catch(function () { /* the pay tap asks again */ }); // L-2: the form's script, while they read (none while payments aren't set up)
     showU('<h2 id="u-h">Unlock This Trip</h2>' + (ANDROID && '<p class="q-warn">' + ANDROID + "</p>") +
@@ -1691,7 +1828,8 @@ if (typeof document !== "undefined") (function () {
   });
 
   // Back from Google or Apple (and not already saved): the sign-in finishes once the answers through How did you hear are in.
-  var googlePending = gfrag && !savedInfo(), answersIn = firstOpenStep(st, S.account) === S.account;
+  // (a date not asked yet, as in a quiz from before the calendar, doesn't count: the sign-in finishes, then render asks it first)
+  var googlePending = gfrag && !savedInfo(), answersIn = firstOpenStep(Object.assign({}, st, { date: st.date || "unsure" }), S.account) === S.account;
   if (googlePending && !answersIn && !(gret && gret.error === "access_denied")) notice = "Your answers were lost on the way back from " + (gsaved && gsaved.provider === "apple" ? "Apple" : "Google") + ". Answer the questions again.";
   if (st.start) loadData();
   if (onEntry().page) move(-1); // reloaded with the page open: off its entry first

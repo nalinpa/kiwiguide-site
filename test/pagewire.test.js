@@ -96,7 +96,8 @@ function boot(answers, w0 = {}) {
 
   const els = {};
   const listeners = (o) => (o.l = {});
-  const mk = (id) => { const o = { id, innerHTML: "", textContent: "", value: "", className: "", style: {}, hidden: false, disabled: false, open: false, parentNode: { hidden: false, setAttribute() {} }, classList: { toggle() {} }, setAttribute() {}, removeAttribute() {}, getAttribute() { return null; }, focus() {}, remove() { o.removed = true; }, appendChild() {}, insertAdjacentHTML() {}, querySelector() { return null; }, querySelectorAll() { return []; }, closest() { return null; }, getBoundingClientRect: () => ({ top: 0 }), scrollIntoView() {}, scrollTop: 0, scrollLeft: 0 };
+  // (Part C: an element keeps the attributes the page sets on it, so the calendar's Previous month can be read)
+  const mk = (id) => { const o = { id, innerHTML: "", textContent: "", value: "", className: "", style: {}, hidden: false, disabled: false, open: false, parentNode: { hidden: false, setAttribute() {} }, classList: { toggle() {} }, attrs: {}, setAttribute(n, v) { o.attrs[n] = String(v); }, removeAttribute(n) { delete o.attrs[n]; }, getAttribute(n) { return n in o.attrs ? o.attrs[n] : null; }, focus() {}, remove() { o.removed = true; }, appendChild() {}, insertAdjacentHTML() {}, querySelector() { return null; }, querySelectorAll() { return []; }, closest() { return null; }, getBoundingClientRect: () => ({ top: 0 }), scrollIntoView() {}, scrollTop: 0, scrollLeft: 0 };
     listeners(o);
     o.addEventListener = (t, f) => { (o.l[t] = o.l[t] || []).push(f); };
     o.fire = (t, e) => (o.l[t] || []).forEach((f) => f(e));
@@ -116,6 +117,9 @@ function boot(answers, w0 = {}) {
     const el = { focus() {}, textContent: "", parentNode: {}, offsetLeft: 0, offsetWidth: 0, clientWidth: 0, getBoundingClientRect: () => ({ top: 0 }), scrollIntoView() {} };
     if (s === ".q-lead") return firstLead.test(root.innerHTML) ? { ...el, remove() { root.innerHTML = root.innerHTML.replace(firstLead, ""); }, set textContent(v) { root.innerHTML = root.innerHTML.replace(firstLead, (m) => m.replace(/>[^<]*</, ">" + v + "<")); } } : null;
     if (s === '[data-act="unlock"]') return label.test(root.innerHTML) ? Object.defineProperty({ ...el, ...unlockFocus }, "textContent", { set(v) { root.innerHTML = root.innerHTML.replace(label, (m, a) => a + v); } }) : null;
+    // Part C: a day on the calendar takes focus (named for its date), if it's drawn
+    const day = /^\[data-act="day"\]\[data-val="([\d-]+)"\]$/.exec(s);
+    if (day) return (document.getElementById("q-cal-months") || { innerHTML: "" }).innerHTML.includes('data-val="' + day[1] + '"') ? { ...el, focus() { document.activeElement = { name: "day " + day[1] }; } } : null;
     return el;
   };
   body.appendChild = (d) => { dialogs.push(d); };
@@ -570,7 +574,7 @@ test("W16: an unlock left open, the visitor changes an answer, the same key show
 test("W16: paid, the save fails with the overlap answer, the visitor picks another month, Unlock: saved against the paid trip, no checkout, one spend", async () => {
   const months = monthsOf("summer", new Date());
   const first = startDateFor({ season: "summer", month: months[0] }, new Date());
-  const p = boot({ ...CHRIST_QT(), season: "summer", month: months[0] }, { paidTrips: 1, overlapMonth: first.slice(0, 7) });
+  const p = boot({ ...CHRIST_QT(), season: "summer", month: months[0], date: "unsure" }, { paidTrips: 1, overlapMonth: first.slice(0, 7) });
   await p.signIn();
   await p.pick(BUILT4);
   await p.click("unlock");
@@ -579,6 +583,7 @@ test("W16: paid, the save fails with the overlap answer, the visitor picks anoth
   await p.dlg("close");
   await p.go("month");
   await p.click("month", months[1].month + "-" + months[1].year);
+  await p.click("dates", "unsure"); // (Part C: the calendar comes after the month, and a new month clears its answer)
   await p.pick(BUILT4);
   await p.click("unlock");
   assert.equal(p.w.saves.length, 2);
@@ -1535,7 +1540,7 @@ async function browse(p, days, each) {
 
 test("E-1: a trip still to unlock shows exactly what the same trip shows free: the switch, every tab, every day and the activity lines, on a phone and a wide screen", async () => {
   const rest = (p) => p.html().replace(/<p class="q-lead"[^>]*>[^<]*<\/p>/, "").replace(/data-act="(save|unlock)">[^<]*</, "><");
-  for (const [key, answers, days] of [[HAND, CHRIST_QT(), 4], [HAND21, CHCH(21, { activities: ["hot-pools", "stargazing"] }), 21], ["two-days-in-christchurch", CHCH(2), 2], ["south-island-in-7-days-from-christchurch", { ...ANSWERS("christchurch", "queenstown", 7), season: "summer", activities: ["hot-pools", "stargazing"] }, 7]]) {
+  for (const [key, answers, days] of [[HAND, CHRIST_QT(), 4], [HAND21, CHCH(21, { activities: ["hot-pools", "stargazing"] }), 21], ["two-days-in-christchurch", CHCH(2), 2], ["south-island-in-7-days-from-christchurch", { ...ANSWERS("christchurch", "queenstown", 7), season: "summer", date: "unsure", activities: ["hot-pools", "stargazing"] }, 7]]) {
     for (const wide of [false, true]) {
       const what = key + (wide ? ", wide" : ", phone");
       const all = { ...data, templates: data.templates.map((t) => ({ ...t, free: false })) };
@@ -1899,7 +1904,7 @@ const UNSURE_OWNED = "We couldn't check that your trip was saved. Try again.";
 const OVERLAP = /Those dates overlap your trip in Kiwi Guide\. Go back and pick another month\. Your paid trip is kept for it\./;
 const THEIRS = (more) => ({ id: "theirs", title: "Their own trip", startDate: "2020-01-01", endDate: "2020-01-02", days: [{ id: "d", date: "2020-01-01", items: [{ id: "their-item", siteId: "s", slotIndex: 1, durationSlots: 1 }] }], updatedAt: 1, ...more });
 const summer = () => monthsOf("summer", new Date());
-const SUMMER = () => ({ ...CHRIST_QT(), season: "summer", month: summer()[0] });
+const SUMMER = () => ({ ...CHRIST_QT(), season: "summer", month: summer()[0], date: "unsure" }); // (Part C: I don't know my dates yet, so the month decides)
 const copy = (x) => JSON.parse(JSON.stringify(x));
 const itemIds = (t) => t.days.flatMap((d) => d.items.map((i) => i.id));
 const asks = (p, name) => p.w.asked.filter((x) => x === name).length;
@@ -1923,7 +1928,7 @@ async function clocked(w0, key = BUILT4, answers = CHRIST_QT()) {
 async function toForm(p) { await p.click("unlock"); await p.wait(20); if (/Replace it/.test(p.html())) { await p.click("replace"); await p.wait(20); } await p.dlg("pay"); await p.wait(20); assert.ok(p.forms.at(-1).mounted); return p; }
 // paid, with what hangs from here on; the payment shows on the account straight away, unless landed is 0
 async function payNow(p, hangs, landed = 1) { p.w.hangs = copy(hangs || []); /* they are used up */ p.w.paidTrips = landed; p.forms.at(-1).opts.onComplete(); await p.wait(10); }
-async function toMonth(p, m) { await p.go("month"); await p.click("month", m.month + "-" + m.year); await p.pick(BUILT4); await p.wait(10); }
+async function toMonth(p, m) { await p.go("month"); await p.click("month", m.month + "-" + m.year); await p.click("dates", "unsure"); await p.pick(BUILT4); await p.wait(10); } // (Part C: then the calendar)
 // however it got there: one payment, one spend, one trip from this unlock (others: trips that were there before), nothing left running
 function ends(p, what, { others = 0, spends = 1, payments = 1, trips = 1 } = {}) {
   assert.deepEqual({ trips: p.w.trips.length - others, spends: p.w.spends.length, payments: purchases(p), checkouts: p.w.checkouts }, { trips, spends, payments, checkouts: payments }, what);
@@ -3634,7 +3639,7 @@ test("G-3: their trip on the paywall: its name, start and finish, days and when 
     ["a built loop", ANSWERS("christchurch", "christchurch", 2), BUILT, "Christchurch and back", "2 days"],
     ["a hand-checked trip in a month", SUMMER(), HAND, "Christchurch → Queenstown", "4 days ∙ " + month],
     ["a built trip in a month", SUMMER(), BUILT4, "Christchurch → Queenstown", "4 days ∙ " + month],
-    ["a built trip in a season", { ...CHRIST_QT(), season: "autumn" }, BUILT4, "Christchurch → Queenstown", "4 days ∙ Autumn"],
+    ["a built trip in a season", { ...CHRIST_QT(), season: "autumn", date: "unsure" }, BUILT4, "Christchurch → Queenstown", "4 days ∙ Autumn"],
     ["on Android", CHRIST_QT(), BUILT4, "Christchurch → Queenstown", "4 days", { nav: { userAgent: UA_ANDROID } }],
   ]) {
     const p = boot(answers, w0);
@@ -3916,4 +3921,380 @@ test("L-1: a form left behind (Not now while it loaded, then Unlock and pay agai
   p.w.frameLoad();
   await tick();
   assert.deepEqual([loadingBox(p), p.forms.length, p.forms[0].mounted], [null, 1, true]);
+});
+
+// ---- Part C: when the trip starts (the calendar) ----
+const Z = req("../public/plan/quiz.js"), { tripDates } = req("../public/plan/account.js");
+// the quiz answered to the calendar, in the summer's second coming month (always a month that has days to pick)
+const CAL = (more) => ({ ...CHRIST_QT(), season: "summer", month: summer()[1], date: null, ...more });
+const ymOf = (m) => m.year + "-" + String(m.month + 1).padStart(2, "0");
+const lastOf = (ym) => new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5), 0)).getUTCDate();
+const quiz = (p) => JSON.parse(p.store["kg-quiz"]);
+// the calendar as drawn: its months, each day's button, its class and label, the tab stop, Continue and Previous month
+const grid = (p) => p.el("q-cal-months").innerHTML;
+const months = (p) => [...grid(p).matchAll(/data-month="([\d-]+)"/g)].map((m) => m[1]);
+const dayB = (p, d) => (grid(p).match(new RegExp('<button [^>]*data-val="' + d + '"[^>]*>\\d+</button>')) || [])[0] || null;
+const attrOf = (h, n) => (h && (h.match(new RegExp(" " + n + '="([^"]*)"')) || [])[1]) || null;
+const cls = (p, d) => attrOf(dayB(p, d), "class");
+const lab = (p, d) => attrOf(dayB(p, d), "aria-label");
+const stops = (p) => [...grid(p).matchAll(/<button [^>]*data-val="([\d-]+)"[^>]*tabindex="0"/g)].map((m) => m[1]);
+const contOff = (p) => p.el("q-cal-go").disabled;
+const prevOff = (p) => p.el("q-cal-prev").getAttribute("aria-disabled");
+const calSum = (p) => (p.el("q-cal-sum").innerHTML || (p.html().match(/id="q-cal-sum"[^>]*>(.*?)<\/p>/) || [])[1] || "").replace(/<\/b>/g, " / ").replace(/<[^>]*>/g, "");
+const tripWhen = (p) => (p.html().match(/<span class="q-nb">([^<]*)\.<\/span>/) || [])[1]; // the trip page's own words for its days and when
+// a key pressed on a day
+async function keyOn(p, d, key, mods = {}) {
+  const e = { key, ...mods, target: { closest: (s) => (s === '[data-act="day"]' ? { getAttribute: (n) => (n === "data-val" ? d : "day") } : null) }, prevented: false, preventDefault() { e.prevented = true; } };
+  p.root.fire("keydown", e);
+  await tick();
+  return e;
+}
+
+test("C-1: the calendar comes straight after the month, whatever its answer; Not sure yet skips both; Back from How active? goes to it, or to the season when they were skipped; its progress is 39", async () => {
+  const p = boot({ ...CHRIST_QT(), season: null, pace: null, drive: null, who: null, age: null, vibes: null, into: null, activities: null, food: null, heard: null });
+  await tick();
+  assert.equal(step(p), "season");
+  await p.click("season", "summer");
+  const m = summer()[1];
+  await p.click("month", m.month + "-" + m.year);
+  assert.equal(step(p), "dates", "after a month");
+  assert.equal(p.el("bar").style.width, "39%");
+  await p.tapBack();
+  assert.equal(step(p), "month");
+  await p.click("month", ""); // Not sure which month
+  assert.equal(step(p), "dates", "after Not sure which month too");
+  await p.click("dates", "unsure");
+  assert.equal(step(p), "pace");
+  await p.tapBack();
+  assert.equal(step(p), "dates", "Back from How active?");
+  await p.tapBack();
+  assert.equal(step(p), "month");
+  await p.tapBack();
+  assert.equal(step(p), "season");
+  await p.click("season", "unsure");
+  assert.equal(step(p), "pace", "Not sure yet: no month, no calendar");
+  await p.tapBack();
+  assert.equal(step(p), "season", "and Back skips them too");
+  await p.go("dates");
+  assert.equal(step(p), "season", "a typed # can't land on the calendar it skipped");
+  await p.go("month");
+  assert.equal(step(p), "season");
+});
+
+test("C-2: another season or month clears the date, the same one keeps it; the days changed keep it (its trip grows or shrinks); every change of the date clears the trip picked, the same date keeps it", async () => {
+  const ym = ymOf(summer()[1]), d = ym + "-14", e = ym + "-20";
+  let p = boot(CAL({ date: d, pick: BUILT4 }));
+  await tick();
+  await p.go("season");
+  await p.click("season", "summer");
+  assert.deepEqual([quiz(p).date, quiz(p).month], [d, summer()[1]], "the same season: the date and month kept");
+  assert.equal(step(p), "month");
+  await p.click("month", summer()[1].month + "-" + summer()[1].year);
+  assert.equal(quiz(p).date, d, "the same month: kept");
+  assert.equal(step(p), "dates");
+  assert.deepEqual([cls(p, d), stops(p), contOff(p)], ["q-day q-first", [d], false], "and shown picked");
+  // the same date again keeps the trip picked; another clears it
+  p = boot(CAL({ date: d, pick: BUILT4 }));
+  await tick();
+  await p.go("dates");
+  await p.click("dates");
+  assert.deepEqual([step(p), quiz(p).date, quiz(p).pick], ["pace", d, BUILT4], "the same date: the trip picked stays");
+  await p.go("dates");
+  await p.click("day", e);
+  await p.click("dates");
+  assert.deepEqual([quiz(p).date, quiz(p).pick], [e, null], "another date: the trip is picked again");
+  p = boot(CAL({ date: d, pick: BUILT4 }));
+  await tick();
+  await p.go("dates");
+  await p.click("dates", "unsure");
+  assert.deepEqual([quiz(p).date, quiz(p).pick], ["unsure", null], "I don't know my dates yet, after a date: a change too");
+  // another month, Not sure which month, another season, Not sure yet: the date goes
+  for (const [what, act, val] of [["another month", "month", summer()[2].month + "-" + summer()[2].year], ["Not sure which month", "month", ""], ["another season", "season", "autumn"], ["Not sure yet", "season", "unsure"]]) {
+    p = boot(CAL({ date: d }));
+    await tick();
+    await p.go(act);
+    await p.click(act, val);
+    assert.equal(quiz(p).date, null, what);
+  }
+  // the days changed: the date stays, and its trip is as long as the new days
+  p = boot(CAL({ date: d, pick: BUILT4 }));
+  await tick();
+  await p.go("days");
+  await p.click("setdays", "10");
+  await p.click("days");
+  assert.deepEqual([quiz(p).date, quiz(p).days, quiz(p).pick], [d, 10, null]);
+  await p.go("dates");
+  assert.equal(step(p), "dates");
+  assert.equal(cls(p, Z.plusDays(d, 9)), "q-day q-last");
+  assert.match(p.html(), /<p class="q-kicker">Christchurch to Queenstown ∙ 10 days<\/p>/);
+});
+
+// (which saved quiz keeps the trip picked is cleanState's, in calendar.test.js: answering the calendar changes the date, which clears it)
+test("C-2: a saved quiz from before the calendar, with a bad date, or one that has passed lands on the calendar from every later step (a reload, an old tab, a typed #, a saved trip's done page), keeping every other answer", async () => {
+  const ym = ymOf(summer()[1]);
+  const before = CAL({ pick: BUILT4 });
+  delete before.date;
+  const cases = { "from before the calendar": before, "a bad date": CAL({ date: ym + "-32", pick: BUILT4 }), "a date that has passed": CAL({ date: "2020-02-02", pick: BUILT4 }) };
+  for (const [what, answers] of Object.entries(cases)) {
+    for (const s of STEPS.slice(STEPS.indexOf("dates") + 1)) {
+      const p = boot(answers, { hist: { list: [{ hash: "#" + STEPS.indexOf(s), state: null }], i: 0 }, store: { "kg-saved": JSON.stringify({ email: "a@b.nz", title: "T", pick: BUILT4 }) } });
+      await tick(20);
+      assert.deepEqual([step(p), contOff(p), grid(p).includes("q-first")], ["dates", true, false], what + ", at " + s + ": asked, with nothing picked");
+      await p.go(s);
+      assert.equal(step(p), "dates", what + ": a typed # to " + s + " can't skip it");
+      await p.click("dates", "unsure");
+      assert.equal(step(p), "pace", what);
+      const q = quiz(p);
+      assert.deepEqual([q.date, q.pick, q.pace, q.drive, q.who, q.age, q.vibes, q.into, q.activities, q.food, q.heard], ["unsure", null, "some", 240, "couple", "30-44", ["relax"], [], [], true, "google"], what + ", at " + s + ": nothing else lost");
+    }
+  }
+});
+
+test("C-2, C-3: a date more than a year away survives a reload, and the trip is saved with it", async () => {
+  const far = new Date().getFullYear() + 2 + "-03-10";
+  const answers = CHCH(2, { season: "summer", month: summer()[0], date: far });
+  const p = boot(answers);
+  await tick();
+  assert.equal(step(p), "account", "nothing to ask again");
+  assert.deepEqual([quiz(p).date, quiz(p).month], [far, summer()[0]], "and the month stays as chosen");
+  await p.signIn();
+  await p.pick("two-days-in-christchurch");
+  assert.equal(tripWhen(p), "2 days ∙ " + tripDates(far, Z.plusDays(far, 1)));
+  await p.click("save");
+  assert.deepEqual(p.w.saves.map((s) => [s.start, s.ok]), [[far, true]]);
+});
+
+test("C-3: the date picked is the trip's: the saved trip starts on it, and the trip page, the paywall's trip, the season tip, How active?'s line and the activities offered all follow it, not the month chosen", async () => {
+  const july = summer()[1].year + "-07-20", jan = ymOf(summer()[1]) + "-10";
+  // a place off this route that's tagged for skiing, so skiing can be offered (June to October)
+  const ski = Object.keys(data.places).find((k) => data.places[k].area === "golden-bay");
+  const withSki = { ...data, places: { ...data.places, [ski]: { ...data.places[ski], activities: [...data.places[ski].activities, "skiing"] } } };
+  for (const [date, when, tip, kicker, skiing] of [[july, tripDates(july, Z.plusDays(july, 3)), /Winter: /, "Nice. Winter in July.", true], [jan, tripDates(jan, Z.plusDays(jan, 3)), /Summer: /, "Nice. Summer in " + ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][+jan.slice(5, 7) - 1] + ".", false]]) {
+    const what = date, p = boot(CAL({ date, activities: ["skiing"] }), { paidTrips: 1, data: withSki });
+    await p.signIn();
+    await p.pick(BUILT4);
+    assert.equal(tripWhen(p), "4 days ∙ " + when, what + ": the trip page");
+    assert.match(p.html().match(/<p class="q-season">([^<]*)<\/p>/)[1], tip, what + ": the season tip");
+    assert.equal(/Nothing for skiing on this route\./.test(p.html()), skiing, what + ": skiing is offered only for a June to October start");
+    assert.match(p.tv.innerHTML, new RegExp(">Day 1<small>" + new Date(date + "T00:00:00").toLocaleDateString("en-NZ", { day: "numeric", month: "short" }) + "</small>"), what + ": the day tabs");
+    // the paywall's trip: the trip page's own words (Part G's rule)
+    const q = boot(CAL({ date }));
+    await q.signIn();
+    await q.pick(BUILT4);
+    await q.click("unlock");
+    assert.ok(isPage(q) && q.udHtml().includes(payTrip(built(CAL(), BUILT4).label, "Christchurch → Queenstown ∙ " + tripWhen(q))), what + ": " + q.udHtml().slice(0, 300));
+    assert.ok(q.udHtml().includes(when), what + ": with its dates");
+    // How active?'s line
+    await p.go("pace");
+    assert.match(p.html(), new RegExp('^<p class="q-kicker">' + kicker + "</p>"), what);
+    // saved with it (a paid trip left on the account: no checkout)
+    await p.go("reveal");
+    await p.click("unlock");
+    await p.dlg("go");
+    assert.deepEqual(p.w.saves.map((s) => [s.start, s.ok]), [[date, true]], what + ": the saved trip's first day");
+    assert.deepEqual([p.w.checkouts, p.w.spends.length], [0, 1]);
+  }
+  // I don't know my dates yet: the month, as before
+  const p = boot(CAL({ date: "unsure" }));
+  await p.signIn();
+  await p.pick(BUILT4);
+  assert.equal(tripWhen(p), "4 days ∙ " + ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][summer()[1].month] + " " + summer()[1].year);
+});
+
+test("C-4: the calendar page: its line and heading, the month it opens on, one tab stop, Continue off until a day is picked; one tap picks the whole trip, its ends marked, and says its dates; another tap moves it; nothing is saved until Continue", async () => {
+  const ym = ymOf(summer()[1]), first = Z.firstPick(new Date());
+  const p = boot(CAL());
+  await tick();
+  assert.equal(step(p), "dates");
+  assert.match(p.html(), /^<p class="q-kicker">Christchurch to Queenstown ∙ 4 days<\/p><h1 tabindex="-1">When does your trip start\?<\/h1>/);
+  assert.deepEqual([months(p), p.el("q-cal-title").textContent], [[ym], Z.monthName(ym)], "the month they chose");
+  assert.deepEqual([stops(p), contOff(p)], [[ym + "-01" > first ? ym + "-01" : first], true], "one tab stop; Continue off");
+  assert.match(p.html(), /<button type="button" class="q-cta" id="q-cal-go" data-act="dates" disabled>Continue<\/button>/);
+  assert.match(p.html(), /<button type="button" class="q-again q-unsure" data-act="dates" data-val="unsure">I don't know my dates yet<small>Set your dates later in the app\.<\/small><\/button>/);
+  assert.equal(calSum(p), "4 days / Christchurch → Queenstown", "no dates yet: the days and the towns");
+  assert.ok(grid(p).includes('<thead aria-hidden="true"><tr><th>M</th><th>T</th><th>W</th><th>T</th><th>F</th><th>S</th><th>S</th></tr></thead>'), "Monday first");
+  const d = ym + "-14", last = Z.plusDays(d, 3);
+  await p.click("day", d);
+  assert.deepEqual([-1, 0, 1, 2, 3, 4].map((i) => cls(p, Z.plusDays(d, i))), ["q-day", "q-day q-first", "q-day q-in", "q-day q-in", "q-day q-last", "q-day"]);
+  assert.deepEqual([-1, 0, 1, 3].map((i) => lab(p, Z.plusDays(d, i))), [Z.dayName(Z.plusDays(d, -1)), Z.dayName(d) + ", first day of your trip", Z.dayName(Z.plusDays(d, 1)) + ", in your trip", Z.dayName(last) + ", last day of your trip"]);
+  assert.equal(calSum(p), tripDates(d, last) + " ∙ 4 days / Christchurch → Queenstown");
+  assert.deepEqual([stops(p), contOff(p), p.focus], [[d], false, "day " + d], "picked: its tab stop, Continue on, focus on the day drawn again");
+  assert.equal(quiz(p).date, null, "nothing saved yet");
+  const e = ym + "-20";
+  await p.click("day", e);
+  assert.deepEqual([cls(p, d), cls(p, e), cls(p, Z.plusDays(e, 3))], ["q-day", "q-day q-first", "q-day q-last"], "another tap moves it");
+  assert.equal(calSum(p), tripDates(e, Z.plusDays(e, 3)) + " ∙ 4 days / Christchurch → Queenstown");
+  // the months: Next has no end, Previous stops at tomorrow's month, and neither saves
+  for (let i = 0; i < 30; i++) await p.click("cal-month", "1");
+  assert.deepEqual([months(p), p.el("q-cal-title").textContent, prevOff(p)], [[Z.monthAdd(ym, 30)], Z.monthName(Z.monthAdd(ym, 30)), "false"]);
+  for (let i = 0; i < 60; i++) await p.click("cal-month", "-1");
+  const firstM = first.slice(0, 7), below = (d) => (d.slice(0, 7) === Z.monthAdd(firstM, 1) ? [firstM, d.slice(0, 7)] : [firstM]); // (the month below shows while the trip is in it)
+  assert.deepEqual([months(p), prevOff(p)], [below(e), "true"], "back to tomorrow's month, and no further");
+  assert.equal(quiz(p).date, null);
+  // in tomorrow's month: the days before it can't be picked, and say so; a tap on one does nothing
+  const today = Z.isoDay(new Date());
+  for (const day of Z.monthGrid(first.slice(0, 7)).flat().filter(Boolean)) assert.equal(attrOf(dayB(p, day), "aria-disabled"), day < first ? "true" : null, day);
+  if (today.slice(0, 7) === first.slice(0, 7)) {
+    await p.click("day", today);
+    assert.equal(cls(p, today), "q-day");
+    assert.equal(calSum(p), tripDates(e, Z.plusDays(e, 3)) + " ∙ 4 days / Christchurch → Queenstown", "still the day picked before");
+  }
+  await p.click("day", first);
+  assert.equal(cls(p, first), "q-day q-first", "tomorrow can be");
+});
+
+test("C-4: a trip that runs into the next month shows that month below it; a pick there stays put; one that runs on past it brings its first month up, so the whole trip shows; 2 and 21 days", async () => {
+  const ym = ymOf(summer()[1]), next = Z.monthAdd(ym, 1), after = Z.monthAdd(ym, 2), n = lastOf(ym);
+  const p = boot(CAL());
+  await tick();
+  const d = ym + "-" + (n - 1);
+  await p.click("day", d);
+  assert.deepEqual(months(p), [ym, next]);
+  assert.deepEqual([1, 2, 3].map((i) => cls(p, next + "-0" + i)), ["q-day q-in", "q-day q-last", "q-day"]);
+  assert.match(grid(p), new RegExp('<h2 id="q-cal-t' + next + '">' + Z.monthName(next) + "</h2>"), "its own heading");
+  assert.equal(p.el("q-cal-title").textContent, Z.monthName(ym), "the month in view stays");
+  assert.equal(calSum(p), tripDates(d, Z.plusDays(d, 3)) + " ∙ 4 days / Christchurch → Queenstown");
+  const e = next + "-10";
+  await p.click("day", e);
+  assert.deepEqual([months(p), p.focus], [[ym, next], "day " + e], "picked in the month below: it stays where it was");
+  const f = next + "-" + (lastOf(next) - 1);
+  await p.click("day", f);
+  assert.deepEqual([months(p), p.el("q-cal-title").textContent, p.focus], [[next, after], Z.monthName(next), "day " + f], "runs on past it: its first month comes up");
+  // 2 days, back where they started: one town
+  const q = boot(CHCH(2, { season: "summer", month: summer()[1], date: null }));
+  await tick();
+  assert.match(q.html(), /^<p class="q-kicker">From Christchurch and back ∙ 2 days<\/p>/);
+  await q.click("day", d);
+  assert.deepEqual([cls(q, d), cls(q, Z.plusDays(d, 1)), months(q)], ["q-day q-first", "q-day q-last", [ym]]);
+  assert.equal(calSum(q), tripDates(d, Z.plusDays(d, 1)) + " ∙ 2 days / Christchurch");
+  // 21 days: every one of them marked, across two months
+  const r = boot(CHCH(21, { band: "long", season: "summer", month: summer()[1], date: null }));
+  await tick();
+  const g = ym + "-20";
+  await r.click("day", g);
+  const marks = Array.from({ length: 23 }, (_, i) => cls(r, Z.plusDays(g, i - 1)));
+  assert.deepEqual([marks[0], marks[1], marks.slice(2, 21).every((c) => c === "q-day q-in"), marks[21], marks[22]], ["q-day", "q-day q-first", true, "q-day q-last", "q-day"]);
+  assert.deepEqual(months(r), [ym, next]);
+  assert.equal(calSum(r), tripDates(g, Z.plusDays(g, 20)) + " ∙ 21 days / Christchurch");
+});
+
+test("C-4: the arrow keys move the one tab stop by a day or a week, across months (which says so), never before tomorrow; focus follows it through each redraw; Enter and Space are the day's own button; moving isn't picking", async () => {
+  const ym = ymOf(summer()[1]), n = lastOf(ym), next = Z.monthAdd(ym, 1), first = Z.firstPick(new Date());
+  const p = boot(CAL({ date: ym + "-10" }));
+  await tick();
+  await p.go("dates");
+  assert.deepEqual(stops(p), [ym + "-10"], "the tab stop is the date picked");
+  for (const [from, key, to] of [["-10", "ArrowRight", "-11"], ["-11", "ArrowDown", "-18"], ["-18", "ArrowLeft", "-17"], ["-17", "ArrowUp", "-10"]]) {
+    const e = await keyOn(p, ym + from, key);
+    assert.deepEqual([e.prevented, stops(p), p.focus], [true, [ym + to], "day " + ym + to], key);
+  }
+  assert.equal(cls(p, ym + "-10"), "q-day q-first", "moving isn't picking");
+  assert.equal(quiz(p).date, ym + "-10");
+  // across the month's end: the next month comes into view, and its name is said
+  await keyOn(p, ym + "-" + n, "ArrowRight");
+  assert.deepEqual([months(p), p.el("q-cal-title").textContent, stops(p), p.focus], [[next], Z.monthName(next), [next + "-01"], "day " + next + "-01"]);
+  await keyOn(p, next + "-03", "ArrowUp");
+  assert.deepEqual([months(p), p.focus], [[ym], "day " + Z.plusDays(next + "-03", -7)], "and back");
+  // modifiers and other keys are the browser's (Enter and Space press the button: a click)
+  for (const [key, mods] of [["Enter"], [" "], ["Tab"], ["Home"], ["a"], ["ArrowRight", { ctrlKey: true }], ["ArrowRight", { altKey: true }], ["ArrowRight", { metaKey: true }], ["ArrowDown", { shiftKey: true }]]) {
+    const before = grid(p), e = await keyOn(p, ym + "-12", key, mods);
+    assert.deepEqual([e.prevented, grid(p)], [false, before], JSON.stringify([key, mods]));
+  }
+  // never before tomorrow
+  for (let i = 0; i < 70; i++) await keyOn(p, stops(p)[0], "ArrowUp");
+  const firstM = first.slice(0, 7);
+  assert.deepEqual([stops(p), p.focus, months(p)], [[first], "day " + first, (ym === Z.monthAdd(firstM, 1) ? [firstM, ym] : [firstM])], "(the month below while the trip picked is in it)");
+  await keyOn(p, first, "ArrowLeft");
+  assert.deepEqual([stops(p), p.focus], [[first], "day " + first]);
+  // a tab stop that has gone out of view: the date picked if it's in the month shown, else that month's first day
+  await p.click("cal-month", "1");
+  const shownM = Z.monthAdd(first.slice(0, 7), 1);
+  assert.deepEqual(stops(p), [(ym + "-10").startsWith(shownM) ? ym + "-10" : shownM + "-01"]);
+});
+
+test("C-4: Continue saves the day picked and goes on to How active?; I don't know my dates yet saves that; the event says picked or none and never the date; Back shows what was saved", async () => {
+  const ym = ymOf(summer()[1]), d = ym + "-14";
+  const p = boot(CAL());
+  await tick();
+  await p.click("dates"); // Continue, off: nothing
+  assert.deepEqual([step(p), quiz(p).date, p.w.events.filter((e) => e[1] && e[1].step === "dates")], ["dates", null, []]);
+  await p.click("day", d);
+  await p.click("dates");
+  assert.deepEqual([step(p), quiz(p).date], ["pace", d]);
+  assert.deepEqual(p.w.events.filter((e) => e[1] && e[1].step === "dates"), [["quiz_step", { step: "dates", answer: "picked" }]]);
+  await p.tapBack();
+  assert.deepEqual([step(p), cls(p, d), stops(p), contOff(p), months(p)], ["dates", "q-day q-first", [d], false, [ym]]);
+  await p.click("dates", "unsure");
+  assert.deepEqual([step(p), quiz(p).date], ["pace", "unsure"]);
+  assert.deepEqual(p.w.events.filter((e) => e[1] && e[1].step === "dates").map((e) => e[1].answer), ["picked", "none"]);
+  await p.tapBack();
+  assert.deepEqual([stops(p).length, contOff(p), months(p), grid(p).includes("q-first")], [1, true, [ym], false], "not sure: nothing picked, the month they chose");
+  // the date is never sent to analytics, whole or in part
+  const sent = JSON.stringify(p.w.events);
+  for (const x of [d, d.slice(5)]) assert.ok(!sent.includes(x), x);
+});
+
+test("C-2: back from Google or Apple with every answer but the date (a quiz from before the calendar): signed in, no 'answers were lost', and the calendar question first", async () => {
+  const jwt = (nonce) => "h." + Buffer.from(JSON.stringify({ nonce })).toString("base64url") + ".s";
+  const hash = Buffer.from(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("N"))).toString("hex");
+  for (const [by, token, saved] of [["google", jwt("N"), {}], ["apple", jwt(hash), { provider: "apple" }]]) {
+    const old = CAL();
+    delete old.date;
+    const p = boot(old, { hist: { list: [{ hash: "#id_token=" + token + "&state=S", state: null }], i: 0 }, store: { "kg-google": JSON.stringify({ state: "S", nonce: "N", ...saved }) } });
+    await tick(60);
+    assert.equal(step(p), "dates", by);
+    assert.doesNotMatch(p.html(), /were lost/, by);
+    assert.ok(p.w.asked.some((x) => /signInWithIdp/.test(x)), by + ": signed in");
+    await p.click("dates", "unsure");
+    await p.go("choice");
+    assert.equal(step(p), "choice", by + ": still signed in, on to the trips");
+  }
+});
+
+test("C-6: the date changed after paying: the payment stays the account's, and the same trip is saved once, with the new date: no second checkout, one spend; a new date that changes the trip uses the paid trip at no charge", async () => {
+  const ym = ymOf(summer()[1]), d1 = ym + "-10", d2 = ym + "-20";
+  const p = boot(CAL({ date: d1 }), { saveFails: true });
+  await p.signIn();
+  await p.pick(BUILT4);
+  await p.click("unlock");
+  await p.dlg("pay");
+  p.w.paidTrips = 1; // the payment shows on the account
+  await p.complete();
+  assert.match(p.udHtml(), /paid for but isn't saved yet/);
+  await p.dlg("close");
+  p.w.saveFails = false;
+  await p.go("dates");
+  await p.click("day", d2);
+  await p.click("dates");
+  assert.equal(quiz(p).pick, null, "a new date: the trip is picked again");
+  await p.pick(BUILT4);
+  assert.equal(tripWhen(p), "4 days ∙ " + tripDates(d2, Z.plusDays(d2, 3)));
+  await p.click("unlock");
+  assert.deepEqual(p.w.saves.map((s) => [s.start, s.ok]), [[d1, false], [d2, true]], "the paid trip, saved with its new date");
+  assert.deepEqual([p.w.checkouts, p.w.spends.length, purchases(p)], [1, 1, 1]);
+  assert.match(p.html(), /Your trip is saved/);
+  // a date that changes what the trip is (skiing comes in for July): another trip, so a new unlock, which uses the paid trip at no charge
+  const ski = Object.keys(data.places).find((k) => data.places[k].area === "golden-bay");
+  const withSki = { ...data, places: { ...data.places, [ski]: { ...data.places[ski], activities: [...data.places[ski].activities, "skiing"] } } };
+  const q = boot(CAL({ date: d1, activities: ["skiing"] }), { saveFails: true, data: withSki });
+  await q.signIn();
+  await q.pick(BUILT4);
+  await q.click("unlock");
+  await q.dlg("pay");
+  q.w.paidTrips = 1;
+  await q.complete();
+  await q.dlg("close");
+  q.w.saveFails = false;
+  const july = (+ym.slice(5) <= 7 ? +ym.slice(0, 4) : +ym.slice(0, 4) + 1) + "-07-20"; // the first one after the month chosen
+  await q.go("dates");
+  for (let i = 0; i < 12 && !dayB(q, july); i++) await q.click("cal-month", "1");
+  await q.click("day", july);
+  await q.click("dates");
+  await q.pick(BUILT4);
+  assert.match(q.html(), /Nothing for skiing on this route\./, "skiing is in it now");
+  await q.click("unlock");
+  assert.match(q.udHtml(), /You've paid for a trip that isn't saved yet/, "the paid trip, offered for this one");
+  await q.dlg("go");
+  assert.deepEqual(q.w.saves.map((s) => [s.start, s.ok]), [[d1, false], [july, true]]);
+  assert.deepEqual([q.w.checkouts, q.w.spends.length, purchases(q)], [1, 1, 1]);
 });

@@ -8,11 +8,11 @@ const { monthsOf, startDateFor, stepFromHash, seasonOf, seasonLine, STEPS } = Q;
 const data = JSON.parse(readFileSync(new URL("../public/plan/builder-data.json", import.meta.url), "utf8"));
 const NOV20 = new Date(2026, 10, 20);
 const at = (name) => STEPS.indexOf(name);
-const full = { start: "dunedin", end: "dunedin", band: "fortnight", days: 12, season: "summer", month: { month: 0, year: 2027 }, pace: "some", drive: 240, who: "couple", age: "30-44", vibes: ["nature", "relax"], into: ["Scenic", "Walks"], food: true, activities: ["hot-pools"], heard: "google", pick: "built-dunedin-12-loop" };
+const full = { start: "dunedin", end: "dunedin", band: "fortnight", days: 12, season: "summer", month: { month: 0, year: 2027 }, date: "2027-01-14", pace: "some", drive: 240, who: "couple", age: "30-44", vibes: ["nature", "relax"], into: ["Scenic", "Walks"], food: true, activities: ["hot-pools"], heard: "google", pick: "built-dunedin-12-loop" };
 const src = readFileSync(new URL("../public/plan/quiz.js", import.meta.url), "utf8");
 
 test("steps in order: the owner's order (the finish after the days), a break after the finish and after the vibe; the cards ask kinds of place and activities; who's travelling and age after the driving, how did you hear about us the last question; the account before the trip cards, the trip, then the app its own step (owner, 2026-11-26)", () => {
-  assert.deepEqual(STEPS, ["start", "band", "days", "finish", "break1", "season", "month", "pace", "drive", "who", "age", "vibe", "break2", "into", "food", "heard", "account", "choice", "reveal", "done"]);
+  assert.deepEqual(STEPS, ["start", "band", "days", "finish", "break1", "season", "month", "dates", "pace", "drive", "who", "age", "vibe", "break2", "into", "food", "heard", "account", "choice", "reveal", "done"]);
   // the progress bar grows in the order asked, every step on it
   const bar = JSON.parse(src.match(/var PROGRESS = (\{[^}]*\});/)[1].replace(/(\w+):/g, '"$1":'));
   assert.deepEqual(Object.keys(bar), STEPS);
@@ -215,7 +215,7 @@ test("back skips the driving question when the way in skipped it", () => {
   assert.equal(Q.backStep(at("who"), far), at("pace"));
   assert.equal(Q.backStep(at("who"), near), at("drive"));
   assert.equal(Q.backStep(at("who")), at("drive"), "no answers handed in: the step before");
-  assert.equal(Q.backStep(at("pace"), far), at("month"), "only the driving question is skipped");
+  assert.equal(Q.backStep(at("pace"), far), at("dates"), "only the driving question is skipped"); // (Part C: the calendar after the month)
 });
 
 test("cleanState old shape: today's saved quiz gives a clean state at the first unanswered step", () => {
@@ -640,7 +640,8 @@ test("account screen: the owner's framing, sign-in only (no save), then the trip
   const accts = src.match(/acct = \{[^}]*\}/g);
   assert.ok(accts.length >= 4 && accts.every((a) => a.includes("optIn: false")), accts.join("\n"));
   // back from Google or Apple: signs in once the answers through How did you hear are in; no wait on the data or a pick
-  assert.match(src, /answersIn = firstOpenStep\(st, S\.account\) === S\.account/);
+  // (Part C: a missing date doesn't count: the sign-in finishes, and the calendar is asked first)
+  assert.match(src, /answersIn = firstOpenStep\(Object\.assign\(\{\}, st, \{ date: st\.date \|\| "unsure" \}\), S\.account\) === S\.account/);
   assert.match(src, /render\(\); if \(googlePending && answersIn\) finishGoogle\(\);/);
   assert.match(src, /if \(googlePending && !answersIn && [^\n]*Answer the questions again\./);
   assert.ok(!src.includes("Pick your trip again"));
@@ -720,8 +721,8 @@ test("stepFromHash", () => {
   assert.equal(stepFromHash(""), 0);
   assert.equal(stepFromHash("#x"), 0);
   assert.equal(stepFromHash("#99"), 0);
-  assert.equal(stepFromHash("#19"), STEPS.indexOf("done"));
-  assert.equal(stepFromHash("#20"), 0);
+  assert.equal(stepFromHash("#20"), STEPS.indexOf("done")); // (Part C: the calendar is step 7, so done is 20)
+  assert.equal(stepFromHash("#21"), 0);
   assert.ok(!src.includes("old done screen"), "no #19 mapping left");
   assert.equal(stepFromHash("#-1"), 0);
 });

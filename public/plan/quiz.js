@@ -1503,7 +1503,7 @@ if (typeof document !== "undefined") (function () {
       c.mount("#u-checkout");
       // Stripe.js (dahlia) gives this form no ready signal (onComplete is its only event): its frame loading in the box is the sign
       document.getElementById("u-checkout").addEventListener("load", drawn, true);
-    }).catch(function () { drawn(); if (unlock === u) uErr("The payment form didn't open. Try again."); }); // (a new session each time, H-2: nothing can have been paid in it)
+    }).catch(function () { drawn(); if (unlock === u) uErr("The payment form didn't open. Go back to your trip and tap Unlock again."); }); // (a new session each time, H-2: nothing can have been paid in it)
   }
   // The form says the payment completed: that alone saves nothing. The grant has to show first (unlockFinish waits for it).
   function onPaid(u, rec) {

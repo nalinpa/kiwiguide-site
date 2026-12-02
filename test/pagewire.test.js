@@ -561,7 +561,7 @@ test("W15 (Part H, fix round 1, M4): a second Unlock's form that won't open says
   p.w.stripeFails = true; // the form can't open
   await p.dlg("pay");
   assert.ok(!/charged/.test(p.udHtml() + p.text("u-err")));
-  assert.equal(p.text("u-err"), "The payment form didn't open. Try again.");
+  assert.equal(p.text("u-err"), "The payment form didn't open. Go back to your trip and tap Unlock again.");
 });
 
 // ---- W16: the same trip means the trip as shown ----
@@ -3841,7 +3841,7 @@ test("L-1: when the form can't open, the box goes and its error shows (Part H, f
     if (what === "Stripe.js") p.w.stripeJsGo(); else p.w.releaseForm();
     await tick(20);
     assert.equal(loadingBox(p), null, what + ": the box has gone");
-    assert.equal(p.text("u-err"), "The payment form didn't open. Try again.", what);
+    assert.equal(p.text("u-err"), "The payment form didn't open. Go back to your trip and tap Unlock again.", what);
     assert.deepEqual([p.forms.filter((f) => f.mounted).length, p.timers], [0, []], what + ": no form, no timer left");
   }
 });

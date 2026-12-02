@@ -875,7 +875,7 @@ test("the whole trip shows before it's unlocked: the view and its taps never ask
 test("unlock: the has-trip question first (Keep ends the unlock), then the offer, then the form; one unlock at a time", () => {
   const start = fn("startUnlock");
   assert.match(start, /if \(!session \|\| g\.busy\(\)\) return;/);
-  assert.match(start, /if \(unlock\) \{ if \(unlock\.again && !\(ud && ud\.open\)\) unlock\.again\(\); return; \}/);
+  assert.match(start, /if \(unlock\) \{ if \(unlock\.again && !\(ud && ud\.open\)\) again\(unlock\); return; \}/); // (Part H: again() asks about a payment first)
   assert.match(start, /unlock = newUnlock\(thisTrip\(\), function \(\) \{ return crypto\.randomUUID\(\); \}\);/);
   // prepare asks Replace or Keep through the page's own dialog
   assert.match(fn("runPrepare"), /r\.result === "has-trip"\) \{ acct\.note = "has-trip"; acct\.existing = r\.existing;/);

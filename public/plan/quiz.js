@@ -1289,10 +1289,10 @@ if (typeof document !== "undefined") (function () {
   var PAY = { tripOffer: tripOffer, getEntitlements: getEntitlements, getOffers: getOffers, createCheckout: createCheckout, waitForGrant: waitForGrant, spendTrip: spendTrip };
   var unlock = null, ud = null, isPage = false, form = null, stripeLoad = null;
   // A payment the page has opened a form for, kept for as long as the page lives, one per account (by uid): { session, offer, before,
-  // want, completed }. Opened: the form was mounted and closed before it said it completed; nothing is known to be paid, and it
-  // only matters to an unlock that needs the same product (it reuses the session, never a second one). Completed: the form said
-  // it was paid and the grant hasn't shown; no checkout is made or mounted for anyone on this account until it does. It is
-  // cleared only by its own grant (grantSeen), or, when opened, by an unlock that needs another product.
+  // want, completed }. Opened: the form was mounted, and hasn't said it completed; nothing is known to be paid, and nothing uses it
+  // (H-2: every Unlock asks the server, which closes an old session before it makes a new one). Completed: the form said it was
+  // paid and the grant hasn't shown; no checkout is made or mounted for anyone on this account until it does, and Try again asks
+  // the server about it first (again). It is cleared by its own grant (grantSeen), or when the server says it no longer stops a purchase.
   var pendings = {};
   // By uid, for as long as the page lives: a payment has completed here, or a save has had no clear answer, so nothing may say
   // nothing was saved. (No message ever says what was charged: after a reload, or on another device, the page can't know.)
@@ -1395,7 +1395,7 @@ if (typeof document !== "undefined") (function () {
   function startUnlock() {
     if (!session || g.busy()) return;
     if (unlock && !mine(unlock)) unlock = null; // another trip since: a new unlock (a payment it made is kept in `pendings`)
-    if (unlock) { if (unlock.again && !(ud && ud.open)) unlock.again(); return; }
+    if (unlock) { if (unlock.again && !(ud && ud.open)) again(unlock); return; }
     unlock = newUnlock(thisTrip(), function () { return crypto.randomUUID(); });
     unlock.uid = session.uid;
     unlock.lost = []; // its saves with no clear answer (finishU)
@@ -1414,7 +1414,6 @@ if (typeof document !== "undefined") (function () {
       if (p && grantSeen(p, r.ent)) { delete pendings[session.uid]; p = null; } // its own grant: the account is read as it now is
       if (r.result !== "pay") return r.offer.kind === "credit" && !u.fresh ? showCredit() : runFinish(); // needs no checkout: a remembered payment is none of its business (afresh: no screen to say so)
       if (p && p.completed) return showPaidWait(u); // money has been taken: no checkout, no form, for any trip
-      if (p && p.offer.productId === u.offer.productId) { u.session = p.session; u.pending = p; u.reused = true; } // opened, the same product: its session, not a new one
       // they went back, or to another trip, while it looked: the page only opens over its own trip
       if (!pageOpen() && (STEPS[stepFromHash(location.hash)] !== "reveal" || !mine(u))) return abortUnlock();
       showPrice();
@@ -1468,8 +1467,6 @@ if (typeof document !== "undefined") (function () {
       return;
     }
     u.stage = "checkout"; uErr("");
-    var op = pendingNow();
-    if (op && !op.completed && !u.session && op.offer.productId !== u.offer.productId) dropPending(op); // opened for another product, nothing paid: a new checkout is made now
     var b = ud.querySelector('[data-u="pay"]'), was = b.textContent, done = waitOn(b, function () { b.classList.toggle("q-wait", false); b.textContent = was; });
     b.classList.toggle("q-wait", true); b.textContent = "Opening secure checkout…"; // L-1: off with the rest while it runs; its words come back when it ends
     runU(function () { return unlockCheckout(net(), session.idToken, PAY, u).finally(done); }, mountForm);
@@ -1490,9 +1487,8 @@ if (typeof document !== "undefined") (function () {
     // L-1: a box in the form's place says it's loading, beside the form's own box (Stripe mounts into an empty one), never over it
     showU('<h2 id="u-h">Unlock This Trip</h2><div class="q-loading" id="u-loading" role="status">Loading secure payment…</div><div id="u-checkout"></div><p class="q-error" id="u-err" role="alert"></p>' + buttons("", LATER), "");
     var box = document.getElementById("u-loading"), drawn = waitOn(box, function () { box.remove(); });
-    if (!u.pending || u.pending.session !== s) u.pending = pendings[session.uid] = { session: s, offer: u.offer, before: u.before, want: u.offer.offer === "premium" ? "premium" : "trip", completed: false };
-    rec = u.pending;
-    if (!u.began && !u.reused) { u.began = true; track("begin_checkout", { value: u.offer.priceCents / 100, currency: u.offer.currency }); }
+    rec = u.pending = pendings[session.uid] = { session: s, offer: u.offer, before: u.before, want: u.offer.offer === "premium" ? "premium" : "trip", completed: false };
+    if (!u.began) { u.began = true; track("begin_checkout", { value: u.offer.priceCents / 100, currency: u.offer.currency }); }
     loadStripe().then(function () {
       return Stripe(STRIPE_KEY).createEmbeddedCheckoutPage({ fetchClientSecret: function () { return Promise.resolve(s.clientSecret); }, onComplete: function () { onPaid(u, rec); } });
     }).then(function (c) {
@@ -1656,11 +1652,36 @@ if (typeof document !== "undefined") (function () {
     runPrepare();
   }
 
-  // A payment on this account has been taken and its grant hasn't shown: nothing is bought or mounted until it does. Try again reads the account.
-  function showPaidWait(u) {
-    u.again = runPrepare; u.failed = true;
+  // A payment on this account has been taken and its grant hasn't shown: nothing is bought or mounted until it does. Try again asks
+  // the server about it, then goes on with next (the account read again, or the save that waited for it).
+  function showPaidWait(u, next) {
+    u.again = next || runPrepare; u.failed = true;
     showU('<h2 id="u-h">Unlock This Trip</h2><p class="q-error" role="alert">Your payment went through and will show on your account shortly. Try again to check again.</p>' +
       buttons('<button type="button" class="q-cta" data-u="retry">Try again</button>', '<button type="button" class="q-again" data-u="close">Close</button>'));
+  }
+
+  // Try again, or Unlock picking its unlock up again. H-3: one that would read the account while a payment made here hasn't shown
+  // asks /checkout about that payment first, with the offer it was for (the wait shows on any trip's unlock, so never this unlock's
+  // own), and the server settles it before anything else can answer. Straight to createCheckout: account.js would hand back the paid
+  // session without asking. 409: it's on the account now, so on as before (the account read again, then the save and spend). 200: it
+  // no longer stops a purchase (refunded, used, or another account's): it's forgotten here, the session made for the answer is never
+  // opened (their next pay tap replaces it), and the account is read again, so they see the price and choose. Anything else: the wait.
+  function again(u) {
+    var p = pendingNow(), next = u.again;
+    if (!p || !p.completed || !(next === runPrepare || (next === runFinish && !u.cleared))) return next();
+    runU(function () {
+      return createCheckout(net(), session.idToken, p.offer.offer).then(function () { return 200; }, function (err) {
+        if (err && err.status === 401) throw err; // signed out: sign in again (uFail); the payment stays remembered
+        return err && err.status === 409 ? 409 : 0;
+      });
+    }, function (a) {
+      if (a === 409) return next();
+      if (a !== 200) return showPaidWait(u, next);
+      dropPending(p); u.session = null; u.paidOnce = false;
+      runPrepare();
+    });
+    var sb = document.getElementById("q-status");
+    if (sb && g.busy()) sb.textContent = "Checking…"; // (the trip's own line, as runPrepare's: Unlock asks with the page closed)
   }
 
   function onUClick(e) {
@@ -1671,7 +1692,7 @@ if (typeof document !== "undefined") (function () {
     if (!u) { if (a === "close" || a === "later") closeU(); return; }
     if (a === "pay") payClick();
     else if (a === "go") runFinish();
-    else if (a === "retry") { if (u.again) u.again(); }
+    else if (a === "retry") { if (u.again) again(u); }
     else if (a === "later") abortUnlock();
     else if (a === "close") closeU(); // after paying the unlock stays: Unlock on the trip picks it up again
   }

@@ -1000,9 +1000,11 @@ body.q-calm > .q-head, body.q-calm > .q-main { pointer-events: none; }
 .q-sofar p:first-child { font-weight: 600; color: var(--muted); }
 .q-sofar p + p { font-weight: 800; color: var(--ink); text-wrap: pretty; overflow-wrap: anywhere; overflow: hidden; }
 /* where it goes on a line of its own, then the rest, each part whole with a dot before it (M3 of the small fixes' review): the
-   lines are pulled back by the dot's width, which the line above clips, so the dot shows only between two parts on one line */
+   lines are pulled back by the dot's width, which the line above clips, so the dot shows only between two parts on one line. The
+   dot sits in its part's own padding, out of the flow, so a part wider than the line (large text) wraps inside itself, its
+   lines under one another and none cut (fix round 2) */
 .q-sofar-to { display: block; }
 .q-sofar-more { display: block; margin-left: -0.75em; }
-.q-sofar-more .q-nb { display: inline-block; }
-.q-sep { display: inline-block; width: 0.75em; padding-left: 0.125em; }
+.q-sofar-more .q-nb { display: inline-block; position: relative; padding-left: 0.75em; white-space: normal; }
+.q-sep { position: absolute; left: 0; width: 0.75em; padding-left: 0.125em; }
 @media (min-width: 768px) { .q-main > .q-ask { margin-inline: -24px; padding-inline: 24px; } }

@@ -373,5 +373,14 @@ test("V2 fix 17, fix round 1 (M3): the trip so far never starts or ends a line w
   assert.match(decl(base(), ".q-sofar-to"), /display:\s*block;/);
   assert.match(decl(base(), ".q-sofar-more"), /display:\s*block;\s*margin-left:\s*-0\.75em;/);
   assert.match(decl(base(), ".q-sofar-more .q-nb"), /display:\s*inline-block;/, "each part whole");
-  assert.match(decl(base(), ".q-sep"), /display:\s*inline-block;\s*width:\s*0\.75em;/, "as wide as the line is pulled back");
+  assert.match(decl(base(), ".q-sep"), /left:\s*0;\s*width:\s*0\.75em;/, "as wide as the line is pulled back");
+});
+
+test("V2 fix 17, fix round 2: at large text a part wider than the line wraps inside itself, nothing cut, its dot in its own padding", () => {
+  const nb = decl(base(), ".q-sofar-more .q-nb");
+  assert.match(nb, /position:\s*relative;/);
+  assert.match(nb, /padding-left:\s*0\.75em;/, "its lines start where the line does, the dot before them");
+  assert.match(nb, /white-space:\s*normal;/, "not the page's nowrap .q-nb: it can wrap when it alone is wider than the line");
+  assert.match(decl(base(), ".q-sep"), /position:\s*absolute;/, "out of the flow: no break between the dot and its part");
+  assert.match(decl(base(), ".q-sofar p + p"), /overflow-wrap:\s*anywhere;/, "and a word longer than the line breaks too");
 });

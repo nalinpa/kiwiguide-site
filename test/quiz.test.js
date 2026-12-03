@@ -1144,9 +1144,9 @@ test("V2 fixes 3 and 5: foldFit: the least change of the photos' height after wh
   assert.match(fit, /foldFit\(fold, blocks, ink, Math\.round\(h\.width \/ 3 - h\.height\), Math\.round\(h\.width \* 3 \/ 4 - h\.height\), FOLD_MIN, FOLD_MAX\)/);
   assert.match(src, /var FOLD_MIN = 8, FOLD_MAX = 16;/);
   assert.doesNotMatch(src, /marginTop|q-fold|clearFold/, "no margins put into the content");
-  // when: the trip page drawn or its view switched, its bar's words changed, resized or the fonts in; the paywall's page drawn,
+  // when: the trip page drawn, its bar's words changed, resized or the fonts in (never on a tap: N1); the paywall's page drawn,
   // its bar's error line changed, resized or the fonts in
-  assert.equal((src.match(/fitFold\(root, "\.q-tbar"\);/g) || []).length, 4);
+  assert.equal((src.match(/fitFold\(root, "\.q-tbar"\);/g) || []).length, 3);
   assert.equal((src.match(/fitFold\(ud, "\.q-pay-bar"\);/g) || []).length, 3);
   assert.match(src, /function uErr\(text\) \{[^\n]*fitFold\(ud, "\.q-pay-bar"\); \}/, "an error line in the bar: its first view again");
   assert.doesNotMatch(src, /addEventListener\("scroll"/, "nothing listens to scroll");

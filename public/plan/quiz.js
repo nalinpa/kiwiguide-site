@@ -756,7 +756,10 @@ if (typeof document !== "undefined") (function () {
     TripView.place(el);
     var tab = el.querySelector('.tv-tab[aria-pressed="true"]'), strip = tab.parentNode;
     strip.scrollLeft = tab.offsetLeft - (strip.clientWidth - tab.offsetWidth) / 2; // the open day's tab in view, without moving the page
-    fitFold(root, ".q-tbar"); // (a view switched at the top of the page)
+    // N1: a tap never re-fits the photos, so the button under the finger stays put; only the open day's panel beside the list, on a
+    // wide screen at the top, is kept above the bar again (M1, keepAbove), which moves nothing else
+    var panel = WIDE.matches && !root.scrollTop && el.querySelector(".tv-days"), tbar = root.querySelector(".q-tbar");
+    if (panel && tbar) keepAbove(panel, tbar.getBoundingClientRect().top);
   }
   // G-2: "Why this trip?", where the long sentence was: its heading (for screen readers only: the rows are seen joined to the
   // trip's card, styles.css) and its rows (a list, in the page's order), none if no row. Each reads as one sentence, their answer
@@ -1159,6 +1162,7 @@ if (typeof document !== "undefined") (function () {
     fitCards();
     root.scrollTop = 0;
     window.scrollTo(0, 0);
+    tapped = false; // (a page newly drawn: the fonts may still fit it, until the first tap)
     fitFold(root, ".q-tbar");
     var h = root.querySelector("h1");
     if (h) h.focus({ preventScroll: true });
@@ -1178,14 +1182,17 @@ if (typeof document !== "undefined") (function () {
     var tall = all.map(function (b) { return b.offsetHeight > 96; });
     all.forEach(function (b, i) { b.classList.toggle("q-fit", tall[i]); });
   }
-  // (and the first view of the trip page or the paywall's page, laid out again: fitFold, which does nothing once scrolled)
-  function relayout() {
+  // (and the first view of the trip page or the paywall's page, laid out again: fitFold, which does nothing once scrolled; nor for
+  // fonts that arrive after a tap on the page drawn, a view's own weight say, so what was tapped stays put: N1 of fix round 2)
+  var tapped = false;
+  function relayout(late) {
     fitCards();
+    if (late === true && tapped) return;
     fitFold(root, ".q-tbar");
     if (ud && ud.open) fitFold(ud, ".q-pay-bar");
   }
   window.addEventListener("resize", relayout);
-  if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", relayout);
+  if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", function () { relayout(true); });
 
   // V2 fixes 3 and 5, as the owner ruled: the first view of the trip page, or of the paywall's page, ends on a clean edge: its sticky
   // bar cuts no line or picture, keeps rows whole where it can, and leaves FOLD_MIN to FOLD_MAX of blank above it. The photos take the
@@ -1248,6 +1255,7 @@ if (typeof document !== "undefined") (function () {
   root.addEventListener("error", function (e) { if (e.target.matches("img.tv-pic")) e.target.outerHTML = TripView.nopic; else if (e.target.matches(".q-hero img")) e.target.remove(); }, true); // (a card photo that fails: the others fill its place)
 
   root.addEventListener("click", function (e) {
+    tapped = true;
     if (e.target.closest("a.badge")) track("app_store_click", { trip: st.pick });
     stopHint();
     var b = e.target.closest("[data-act]");
@@ -1651,6 +1659,7 @@ if (typeof document !== "undefined") (function () {
       "<p>" + WORDS.paid + "</p>" + includedList(o) + (window.TripView ? dayStrip(t) : "") + SHOTS + HOW + FAQ,
       '<div class="q-pay-bar"><p class="q-error" id="u-err" role="alert"></p>' +
       buttons('<button type="button" class="q-cta" data-u="pay">Unlock for ' + esc(priceLabel(u.offer.priceCents, u.offer.currency)) + "</button>" + ONCE, LATER) + "</div>");
+    tapped = false;
     fitFold(ud, ".q-pay-bar"); // (its first view ends on a clean edge: V2 fix 3)
     if (!u.shown) { u.shown = true; track("paywall_shown"); } // once it is drawn: a page that couldn't be drawn was never shown
   }
@@ -1936,6 +1945,7 @@ if (typeof document !== "undefined") (function () {
   }
 
   function onUClick(e) {
+    tapped = true;
     var b = e.target.closest("[data-u]"), u = unlock;
     if (!b || g.busy()) return;
     var a = b.getAttribute("data-u");

@@ -136,7 +136,7 @@ function boot(answers, w0 = {}) {
   let tvHtml = "";
   w.tvDrawn = 0;
   Object.defineProperty(tvEl, "innerHTML", { get: () => tvHtml, set(v) { tvHtml = v; w.tvDrawn++; } });
-  tvEl.querySelector = () => ({ offsetLeft: 0, offsetWidth: 0, parentNode: { scrollLeft: 0, clientWidth: 0 } });
+  tvEl.querySelector = () => ({ offsetLeft: 0, offsetWidth: 0, offsetHeight: 0, style: {}, getBoundingClientRect: () => ({ top: 0 }), parentNode: { scrollLeft: 0, clientWidth: 0 } }); // (and the open day's panel, kept above the bar on a wide screen)
   const focusable = (d) => {
     let html = "", kids = {};
     // (L-1: a button's words, as drawn until the page changes them, and its classes)
@@ -5177,9 +5177,12 @@ test("V2 fix 12: the email form's button says Build my trip when creating an acc
 });
 
 // ---- Task V2, fix round 1 (I1, M8 of its review): the first view's photos are sized only with the page at its top ----
-test("V2 fixes 3 and 5, fix round 1: the trip card's photos are fitted to the fold only at the top: once scrolled, a view switched, a resize, the fonts arriving or the bar's words changing measure and change nothing", async () => {
+test("V2 fixes 3 and 5, fix rounds 1 and 2: the trip card's photos are fitted to the fold only at the top, never on a tap: once scrolled, a view switched, a resize, the fonts arriving or the bar's words changing measure and change nothing; at the top a view switch or a day tab doesn't either", async () => {
   const p = await shown(CHRIST_QT(), HAND, { premium: true, hold: ENT }); // (a late Premium answer to come: the bar's words change)
   assert.ok(p.w.fold.includes("measure") && p.w.fold.includes("height "), "drawn at the top: measured and fitted: " + p.w.fold);
+  p.w.fold.length = 0;
+  p.w.fontsIn(); // the web fonts arriving before any tap: fitted again
+  assert.ok(p.w.fold.includes("measure"), "fonts before a tap: fitted again");
   p.root.scrollTop = 150;
   p.w.fold.length = 0;
   await p.click("tv-view", "days", true); // the view switched (paintTrip)
@@ -5189,8 +5192,15 @@ test("V2 fixes 3 and 5, fix round 1: the trip card's photos are fitted to the fo
   await tick(30);
   assert.equal(line(p), OWNED_LINE, "(the bar's words did change)");
   assert.deepEqual(p.w.fold, [], "nothing measured or changed while scrolled");
-  // back at the top: a view switched fits it again, its own height put back first, then measured
+  // back at the top: a tap on the view switch or a day tab changes nothing either, nor do fonts that arrive after it (a view's own
+  // weight), so what is under the finger stays put (N1)
   p.root.scrollTop = 0;
   await p.click("tv-view", "trip", true);
+  await p.click("tv-view", "days", true);
+  await p.click("tv-tab", "1", true);
+  p.w.fontsIn();
+  assert.deepEqual(p.w.fold, [], "a tap at the top, then fonts: nothing measured or changed");
+  // a resize at the top fits it again, its own height put back first, then measured
+  p.w.resized();
   assert.deepEqual(p.w.fold.slice(0, 2), ["height ", "measure"]);
 });

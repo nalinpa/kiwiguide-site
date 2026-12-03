@@ -1761,8 +1761,13 @@ if (typeof document !== "undefined") (function () {
       if (unlock !== u || !document.getElementById("u-checkout")) return c.destroy(); // closed while it loaded
       form = c;
       c.mount("#u-checkout");
-      // Stripe.js (dahlia) gives this form no ready signal (onComplete is its only event): its frame loading in the box is the sign
-      document.getElementById("u-checkout").addEventListener("load", drawn, true);
+      // Stripe.js (dahlia) gives this form no ready signal (onComplete is its only event). Its frame goes in at its full height
+      // (620px) at once and draws itself there, so the box goes as soon as the form's box has a height: a ResizeObserver answers
+      // before the page is painted, so the frame shows where the box was and nothing jumps. The frame's load event comes only when
+      // everything in it has loaded, up to 20 seconds after the form showed (owner, 2026-12-04): kept for a browser without one
+      var el = document.getElementById("u-checkout");
+      if (window.ResizeObserver) { var ro = new window.ResizeObserver(function () { if (el.offsetHeight > 0) { ro.disconnect(); drawn(); } }); ro.observe(el); }
+      el.addEventListener("load", drawn, true);
     }).catch(function () { drawn(); if (unlock === u) uErr("The payment form didn't open. Go back to your trip and tap Unlock again."); }); // (a new session each time, H-2: nothing can have been paid in it)
   }
   // The form says the payment completed: that alone saves nothing. The grant has to show first (unlockFinish waits for it).

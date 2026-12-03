@@ -209,7 +209,10 @@ function boot(answers, w0 = {}) {
   const fakeStripe = (key) => ({ createEmbeddedCheckoutPage: async (opts) => { if (w.holdForm) await new Promise((r) => { w.releaseForm = r; (w.heldForms = w.heldForms || []).push(r); }); if (w.stripeFails) throw new Error("no form"); const f = { key, secret: await opts.fetchClientSecret(), opts, mounted: false, destroyed: false,
     mount(at) { f.mounted = true; const box = document.getElementById(at.slice(1)), go = () => box.fire("load", { target: { tagName: "IFRAME" } }); if (w.holdFrame) w.frameLoad = go; else setImmediate(go); }, destroy() { f.destroyed = true; } }; forms.push(f); return f; } });
   // w.nav: what the browser says it is (F-1); none by default. w.resized(): the window changes size (F-4)
-  const win = { addEventListener(t, f) { if (t === "hashchange") hashers.push(f); if (t === "popstate") poppers.push(f); if (t === "resize") w.resized = f; }, scrollTo() {}, track: (n, p) => w.events.push([n, p]), KiwiPack: pack, navigator: w.nav };
+  // w.ro (an array): the browser has a ResizeObserver, and each one made is kept there ({ cb, els, off }); a test calls cb() as
+  // the browser would when an observed box changes size. Without w.ro there is none, as in an old browser
+  const RO = function (cb) { const o = { cb, els: [], off: false, observe(el) { o.els.push(el); }, disconnect() { o.off = true; } }; w.ro.push(o); return o; };
+  const win = { addEventListener(t, f) { if (t === "hashchange") hashers.push(f); if (t === "popstate") poppers.push(f); if (t === "resize") w.resized = f; }, scrollTo() {}, track: (n, p) => w.events.push([n, p]), KiwiPack: pack, navigator: w.nav, ResizeObserver: w.ro ? RO : undefined };
   // F-4: w.cards, the answer cards on screen, each as tall as its words (natural) when let out, else as the CSS has it (56 to 96px);
   // w.fontsIn(): the web fonts have arrived
   root.querySelectorAll = (s) => (s === ".q-btn" && w.cards) || [];
@@ -3841,6 +3844,27 @@ test("L-1: while the form loads, a box in its place says Loading secure paymentâ
     assert.deepEqual([box.hidden, box.style, box.className], [false, {}, ""], slow + ": the form's own box is never hidden");
     assert.deepEqual(p.timers, [], slow + ": no timer left");
   }
+});
+test("L-1, the owner's round (2026-12-04): with a ResizeObserver the box goes as soon as the form's box has a height (Stripe's frame goes in at its full height and draws itself there), not at the frame's load event, which came 20 seconds after the form showed; no height keeps it", async () => {
+  const p = await atTrip({ holdFrame: true, ro: [] });
+  await p.click("unlock");
+  await p.dlg("pay");
+  await tick(20);
+  assert.ok(p.forms[0].mounted);
+  const box = p.el("u-checkout"), o = p.w.ro.find((x) => x.els.includes(box));
+  assert.ok(o, "the form's box is watched");
+  box.offsetHeight = 0;
+  o.cb();
+  assert.equal(loadingBox(p), LOADING, "no height yet: the box stays");
+  box.offsetHeight = 620;
+  o.cb();
+  assert.equal(loadingBox(p), null, "the frame is in: the box has gone, before the frame's load event");
+  assert.ok(o.off, "and it stops watching");
+  assert.deepEqual(p.timers, [], "no timer left");
+  p.w.frameLoad();
+  await tick();
+  assert.equal(loadingBox(p), null, "the load event later changes nothing");
+  assert.deepEqual([box.hidden, box.style, box.className], [false, {}, ""], "the form's own box is never hidden");
 });
 
 test("L-1: after 8 seconds of either wait its words become Still loadingâ€¦, and nothing else changes; the checkout's 30-second limit and its error stay; no timer is left", async () => {

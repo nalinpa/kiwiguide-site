@@ -116,8 +116,13 @@ function boot(answers, w0 = {}) {
   body.classList = { on: new Set(), toggle(n, v) { if (v === undefined ? !this.on.has(n) : v) this.on.add(n); else this.on.delete(n); }, contains(n) { return this.on.has(n); } };
   // BF-12: Unlock takes focus (named for whether the page scrolled to it)
   const unlockFocus = { focus(o) { document.activeElement = { name: o && o.preventScroll ? "unlock" : "unlock, scrolled to" }; } };
+  // V2 fix round 1: the trip card's photos, which the first view's rule (quiz.js fitFold) sizes; each height set and each measure
+  // is logged (w.fold), so a test sees whether the page was laid out (and when it was scrolled, that it wasn't)
+  w.fold = [];
+  const heroEl = { style: { set height(v) { w.fold.push("height " + v); }, get height() { return ""; }, aspectRatio: "" }, getBoundingClientRect() { w.fold.push("measure"); return { top: 0, bottom: 0, width: 0, height: 0 }; }, contains: () => false };
   root.querySelector = (s) => {
-    const el = { focus() {}, textContent: "", parentNode: {}, offsetLeft: 0, offsetWidth: 0, clientWidth: 0, getBoundingClientRect: () => ({ top: 0 }), scrollIntoView() {} };
+    if (s === ".q-paytrip .q-hero") return /class="q-hero"/.test(root.innerHTML) ? heroEl : null;
+    const el = { focus() {}, textContent: "", parentNode: {}, offsetLeft: 0, offsetWidth: 0, clientWidth: 0, style: {}, contains: () => false, getBoundingClientRect: () => ({ top: 0 }), scrollIntoView() {} };
     if (s === ".q-lead") return firstLead.test(root.innerHTML) ? { ...el, remove() { root.innerHTML = root.innerHTML.replace(firstLead, ""); }, set textContent(v) { root.innerHTML = root.innerHTML.replace(firstLead, (m) => m.replace(/>[^<]*</, ">" + v + "<")); } } : null;
     if (s === '[data-act="unlock"]') return label.test(root.innerHTML) ? Object.defineProperty({ ...el, ...unlockFocus }, "textContent", { set(v) { root.innerHTML = root.innerHTML.replace(label, (m, a) => a + v); } }) : null;
     // Part C: a day on the calendar takes focus (named for its date), if it's drawn
@@ -168,6 +173,8 @@ function boot(answers, w0 = {}) {
       return els[id];
     },
     createElement(tag) { return tag === "dialog" ? focusable(mk("dialog")) : mk(tag); },
+    // (fitFold reads each line's box: none in the stand-in)
+    createTreeWalker() { return { nextNode: () => null }; }, createRange() { return { selectNodeContents() {}, getClientRects: () => [] }; },
     activeElement: body,
     querySelector() { return null; }, addEventListener() {}, removeEventListener() {}, body,
     // Stripe.js: w.stripeJsFails, how many requests for it fail; w.holdStripeJs: each arrives (or fails) when the test says (stripeJsGo)
@@ -4003,7 +4010,10 @@ const calSum = (p) => (p.el("q-cal-sum").innerHTML || (p.html().match(/id="q-cal
 // say how long), else its days and the month or season
 const tripWhen = (p) => (p.html().match(/<div class="q-paytrip">.*?<p><span class="q-nb">([^<]*)<\/span><\/p><\/div>/) || [])[1];
 // the trip so far at a question's foot (quiz.js soFar), read as its words
-const soFar = (p) => { const m = p.html().match(/<div class="q-sofar"><img [^>]*><div><p>Your trip so far<\/p><p>(.*?)<\/p><\/div><\/div>/); return m ? m[1].replace(/<[^>]*>/g, "") : undefined; };
+const soFar = (p) => {
+  const m = p.html().match(/<div class="q-sofar"><img [^>]*><div><p>Your trip so far<\/p><p><span class="q-sofar-to">([^<]*) <\/span>(.*?)<\/p><\/div><\/div>/);
+  return m ? [m[1], ...[...m[2].matchAll(/<span class="q-nb"><span class="q-sep">∙<\/span>([^<]*)<\/span>/g)].map((x) => x[1])].join(" ∙ ") : undefined;
+};
 // a key pressed on a day
 async function keyOn(p, d, key, mods = {}) {
   const e = { key, ...mods, target: { closest: (s) => (s === '[data-act="day"]' ? { getAttribute: (n) => (n === "data-val" ? d : "day") } : null) }, prevented: false, preventDefault() { e.prevented = true; } };
@@ -5069,9 +5079,13 @@ test("the trip so far, under the answers of every question after the first: only
     await p.go(name);
     assert.equal(step(p), name);
     assert.equal(soFar(p), line, name);
-    assert.equal((p.html().match(/q-sofar/g) || []).length, line ? 1 : 0, name + ": once at most");
-    // a line never ends on a dot: each part after the first is kept whole with the dot in front of it
-    if (line) assert.deepEqual([...p.html().match(/<div class="q-sofar">.*?<\/p><p>(.*?)<\/p>/)[1].matchAll(/<span class="q-nb">([^<]*)<\/span>/g)].map((m) => m[1]), line.split(" ∙ ").slice(1).map((x) => "∙ " + x), name);
+    assert.equal((p.html().match(/class="q-sofar"/g) || []).length, line ? 1 : 0, name + ": once at most");
+    // a line never starts or ends on a dot: where it goes on its own line, then each other part kept whole with its dot in front,
+    // in the line that is pulled back by the dot's width (styles.css .q-sofar-more), so a dot shows only between two parts
+    if (line) {
+      const more = (p.html().match(/<span class="q-sofar-more">(.*?)<\/span><\/p>/) || [])[1] || "";
+      assert.deepEqual([...more.matchAll(/<span class="q-nb"><span class="q-sep">(∙)<\/span>([^<]*)<\/span>/g)].map((m) => m[1] + m[2]), line.split(" ∙ ").slice(1).map((x) => "∙" + x), name);
+    }
   }
   // Not sure yet: no when at all
   const u = boot(CHRIST_QT());
@@ -5160,4 +5174,23 @@ test("V2 fix 12: the email form's button says Build my trip when creating an acc
   assert.ok(p.w.asked.some((a) => /^POST https:\/\/identitytoolkit\.googleapis\.com\/v1\/accounts:signUp\?/.test(a)), p.w.asked.join(" | "));
   assert.equal(step(p), "choice");
   assert.match(p.html(), /data-act="pick"/, "the trips");
+});
+
+// ---- Task V2, fix round 1 (I1, M8 of its review): the first view's photos are sized only with the page at its top ----
+test("V2 fixes 3 and 5, fix round 1: the trip card's photos are fitted to the fold only at the top: once scrolled, a view switched, a resize, the fonts arriving or the bar's words changing measure and change nothing", async () => {
+  const p = await shown(CHRIST_QT(), HAND, { premium: true, hold: ENT }); // (a late Premium answer to come: the bar's words change)
+  assert.ok(p.w.fold.includes("measure") && p.w.fold.includes("height "), "drawn at the top: measured and fitted: " + p.w.fold);
+  p.root.scrollTop = 150;
+  p.w.fold.length = 0;
+  await p.click("tv-view", "days", true); // the view switched (paintTrip)
+  p.w.resized(); // resized, or turned
+  p.w.fontsIn(); // the web fonts arrived
+  p.w.release(); // the account read: Premium, so the bar's words change (showOwned)
+  await tick(30);
+  assert.equal(line(p), OWNED_LINE, "(the bar's words did change)");
+  assert.deepEqual(p.w.fold, [], "nothing measured or changed while scrolled");
+  // back at the top: a view switched fits it again, its own height put back first, then measured
+  p.root.scrollTop = 0;
+  await p.click("tv-view", "trip", true);
+  assert.deepEqual(p.w.fold.slice(0, 2), ["height ", "measure"]);
 });

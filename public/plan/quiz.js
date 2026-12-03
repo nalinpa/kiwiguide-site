@@ -252,13 +252,24 @@ function heroPhotos(t, first) {
   return out;
 }
 
-// The first view of the trip page, with its bar stuck to the foot (V2 fix 5), never ends on a line the bar cuts in half, or presses
-// against it. fold: the bar's top; boxes: [top, bottom] of what could be cut, in page order. The first
-// that reaches past fold - room (cut, or with less than room to spare above the bar) and starts above the fold, and how far it moves
-// down to start room under the bar's top; null when the fold falls in a gap with room to spare.
-function foldShift(fold, boxes, room) {
-  for (var i = 0; i < boxes.length; i++) if (boxes[i][0] < fold && boxes[i][1] > fold - room) return { at: i, by: Math.ceil(fold - boxes[i][0] + room) };
-  return null;
+// The first view of a page with a bar stuck to its foot (the trip page, the paywall's page: V2 fixes 3 and 5, as the owner ruled)
+// ends on a clean edge, with the trip card's photos taking the difference. fold: the bar's top; ink: [top, bottom] of what shows
+// (each line of words, each picture; a box's visible foot as [b, b]), never cut; blocks: of what should stay whole (a row, a
+// paragraph, a heading), cut only when nothing else will do (the bar then sits in a gap between its lines or in its padding); all
+// below the photos, so they move with its height. The change of the photos' height (by, from lo to hi) with between min and max
+// of blank above the bar (gap, from the last line, picture or box edge): whole blocks first, then the smallest change; failing
+// that, the least blank; null when every change cuts ink.
+function foldFit(fold, blocks, ink, lo, hi, min, max) {
+  var best = null, cuts = function (d) { return function (b) { return b[0] + d < fold && b[1] + d > fold; }; };
+  for (var d = Math.min(0, lo); d <= Math.max(0, hi); d++) {
+    if (ink.some(cuts(d))) continue;
+    var gap = fold - ink.reduce(function (m, b) { return b[1] + d <= fold ? Math.max(m, b[1] + d) : m; }, -Infinity);
+    if (gap < min) continue;
+    var split = blocks.some(cuts(d)) ? 1 : 0, s = gap <= max ? [0, split, Math.abs(d), 0] : [1, split, gap, Math.abs(d)];
+    for (var i = 0; best && i < 3 && s[i] === best.s[i]; i++); // (compared in that order)
+    if (!best || s[i] < best.s[i]) best = { by: d, gap: gap, s: s };
+  }
+  return best && { by: best.by, gap: best.gap };
 }
 
 // Every middle dot in a screen becomes the centred one (the font's own sits off to the left).
@@ -516,7 +527,7 @@ function stepFromHash(hash) {
 }
 
 if (typeof module !== "undefined") {
-  module.exports = { STEPS: STEPS, TOWNS: TOWNS, BANDS: BANDS, MIN_DAYS: MIN_DAYS, minDays: minDays, leastFrom: leastFrom, endsFor: endsFor, finishCards: finishCards, PACES: PACES, WHO: WHO, AGES: AGES, HEARD: HEARD, LONG_DRIVES: LONG_DRIVES, longDrive: longDrive, backStep: backStep, deckStart: deckStart, cardsFor: cardsFor, deckAnswers: deckAnswers, deckYes: deckYes, deckAnswer: deckAnswer, deckKey: deckKey, ACTIVITIES: ACTIVITIES, monthsOf: monthsOf, startDateFor: startDateFor, seasonOf: seasonOf, seasonLine: seasonLine, stepFromHash: stepFromHash, tripPhotos: tripPhotos, heroPhotos: heroPhotos, foldShift: foldShift, stopPhoto: stopPhoto, SEP: SEP, dots: dots, firstOpenStep: firstOpenStep, cleanState: cleanState, activitiesFor: activitiesFor, answersFor: answersFor, revealState: revealState, breakLine: breakLine, measureParams: measureParams, driveLine: driveLine, whyBoxes: whyBoxes, summaryLine: summaryLine, retryLoad: retryLoad, waitScreen: waitScreen, includedFor: includedFor, onAndroid: onAndroid, isoDay: isoDay, plusDays: plusDays, dateOk: dateOk, firstPick: firstPick, pickedDate: pickedDate, whenOf: whenOf, monthAdd: monthAdd, monthName: monthName, dayName: dayName, calOpens: calOpens, monthGrid: monthGrid, tripRange: tripRange, dayIn: dayIn, calMonths: calMonths, viewFor: viewFor };
+  module.exports = { STEPS: STEPS, TOWNS: TOWNS, BANDS: BANDS, MIN_DAYS: MIN_DAYS, minDays: minDays, leastFrom: leastFrom, endsFor: endsFor, finishCards: finishCards, PACES: PACES, WHO: WHO, AGES: AGES, HEARD: HEARD, LONG_DRIVES: LONG_DRIVES, longDrive: longDrive, backStep: backStep, deckStart: deckStart, cardsFor: cardsFor, deckAnswers: deckAnswers, deckYes: deckYes, deckAnswer: deckAnswer, deckKey: deckKey, ACTIVITIES: ACTIVITIES, monthsOf: monthsOf, startDateFor: startDateFor, seasonOf: seasonOf, seasonLine: seasonLine, stepFromHash: stepFromHash, tripPhotos: tripPhotos, heroPhotos: heroPhotos, foldFit: foldFit, stopPhoto: stopPhoto, SEP: SEP, dots: dots, firstOpenStep: firstOpenStep, cleanState: cleanState, activitiesFor: activitiesFor, answersFor: answersFor, revealState: revealState, breakLine: breakLine, measureParams: measureParams, driveLine: driveLine, whyBoxes: whyBoxes, summaryLine: summaryLine, retryLoad: retryLoad, waitScreen: waitScreen, includedFor: includedFor, onAndroid: onAndroid, isoDay: isoDay, plusDays: plusDays, dateOk: dateOk, firstPick: firstPick, pickedDate: pickedDate, whenOf: whenOf, monthAdd: monthAdd, monthName: monthName, dayName: dayName, calOpens: calOpens, monthGrid: monthGrid, tripRange: tripRange, dayIn: dayIn, calMonths: calMonths, viewFor: viewFor };
 }
 
 // ---- the page ----
@@ -623,13 +634,14 @@ if (typeof document !== "undefined") (function () {
   function offered() { return activitiesFor(load.data, startMonth()); }
   function cards() { return cardsFor(load.data, startMonth()); }
   function least() { return leastFrom(st.start); }
-  // The trip so far, at the foot of every question after the first (render; styles.css .q-sofar): labelled, with the start town's
+  // The trip so far, under the answers of every question after the first (render; styles.css .q-sofar): labelled, with the start town's
   // photo, as the account step's card. Only the answers to the steps before this one (Back to a question never shows its own
   // answer): where it goes (From the start town until the finish is in), how long (the rough length until the days are in), and
   // when (the season, then the month, then the trip's dates as whenLabel says them; none for Not sure yet). The dates alone once
   // there are some, as the account step's card has them (they say how long). Not on the calendar: its own line says the route and
-  // the days, and the dates picked as they are picked, more exactly than the month here would (V2 fix 18). Each part after the first
-  // keeps its "·" in front of it, whole (V2 fix 17: a line never ends on a "·").
+  // the days, and the dates picked as they are picked, more exactly than the month here would (V2 fix 18). Where it goes on a line of
+  // its own, then each other part whole with its "·" in front, which shows only between two parts on one line (V2 fix 17; M3 of its
+  // review: a line never starts or ends on a "·", styles.css .q-sofar-more).
   function soFar(name) {
     var at = S[name], past = function (n) { return at > S[n]; }, out = [];
     if (at <= S.start || at >= S.account || /^break/.test(name) || name === "dates") return "";
@@ -638,7 +650,8 @@ if (typeof document !== "undefined") (function () {
     if (past("days") && !dated) out.push(days(st.days)); else if (past("band") && !past("days")) out.push(bandOf(st.band).label);
     var when = past("dates") ? whenLabel(st.days) : past("month") && st.month ? MONTH_NAMES[st.month.month] + " " + st.month.year : past("season") && st.season !== "unsure" ? labelOf(SEASONS, st.season) : "";
     if (when) out.push(when);
-    return '<div class="q-sofar"><img src="' + esc(town(st.start).img) + '" alt="" width="640" height="360"><div><p>Your trip so far</p><p>' + out.map(function (x, i) { return i ? ' <span class="q-nb">· ' + esc(x) + "</span>" : esc(x); }).join("") + "</p></div></div>"; // (a length or a date kept whole)
+    return '<div class="q-sofar"><img src="' + esc(town(st.start).img) + '" alt="" width="640" height="360"><div><p>Your trip so far</p><p><span class="q-sofar-to">' + esc(out[0]) + " </span>" +
+      (out.length > 1 ? '<span class="q-sofar-more">' + out.slice(1).map(function (x) { return '<span class="q-nb"><span class="q-sep">·</span>' + esc(x) + "</span>"; }).join(" ") + "</span>" : "") + "</p></div></div>";
   }
 
   // The trips for the answers, built once per set of answers, each stop with its place's photo and categories.
@@ -666,8 +679,9 @@ if (typeof document !== "undefined") (function () {
   // The reveal's trip as the app shows it (tripview.js): Trip | Days on a phone, both side by side from 1024px.
   // Repainted on its own, so a tap on a day keeps the page where it is.
   var tv = { pick: null, view: "trip", day: 0 };
-  // What the sticky bar could cut at the foot of the trip page's first view (clearFold, V2 fix 5)
-  var TRIP_FOLD = ".q-main > .q-paytrip p, .q-why li, .q-miss, .q-sect, .tv-switch, .tv-row", FOLD_ROOM = 12;
+  // What should stay whole at the foot of a first view with a sticky bar (fitFold, V2 fixes 3 and 5), and the blank it may leave above it
+  var FOLD_BLOCKS = ".q-paytrip p, .q-why li, .q-miss, .q-sect, .tv-switch, .tv-row, .tv-tabs, .tv-head, .q-act, .q-season, .q-body > p, .q-body > h3, .q-inc li, .q-strip, .q-shot, .q-faq details";
+  var FOLD_MIN = 8, FOLD_MAX = 16; // (a line's box has its leading: about 4px more blank shows under its letters)
   var WIDE = matchMedia("(min-width: 1024px)"); // side by side: the same query as styles.css
   // Every trip shows whole (owner, 2026-12-02): a locked one, still to be unlocked, looks and works like any other, and only its
   // button and the line under it differ. Seeing it isn't owning it: the checks before each save ask locked, not what is shown.
@@ -711,6 +725,7 @@ if (typeof document !== "undefined") (function () {
     if (line.textContent === words) return;
     line.textContent = words;
     if (!acct.error) b.textContent = lock ? "Unlock this trip" : "Save and open in the app"; // else it says Try again, as reveal() has it
+    fitFold(root, ".q-tbar"); // (the bar's height may change with its words: its first view again, only at the top)
   }
   // the trip with each day's date, as tripBody dates the saved trip (the trip page and the paywall's days)
   function dated(t) { var start = startDateFor(st, new Date()); return Object.assign({}, t, { days: t.days.map(function (d, i) { return Object.assign({}, d, { date: addDays(start, i) }); }) }); }
@@ -741,7 +756,7 @@ if (typeof document !== "undefined") (function () {
     TripView.place(el);
     var tab = el.querySelector('.tv-tab[aria-pressed="true"]'), strip = tab.parentNode;
     strip.scrollLeft = tab.offsetLeft - (strip.clientWidth - tab.offsetWidth) / 2; // the open day's tab in view, without moving the page
-    clearFold(root, ".q-tbar", TRIP_FOLD); // (a view switched at the top of the page)
+    fitFold(root, ".q-tbar"); // (a view switched at the top of the page)
   }
   // G-2: "Why this trip?", where the long sentence was: its heading (for screen readers only: the rows are seen joined to the
   // trip's card, styles.css) and its rows (a list, in the page's order), none if no row. Each reads as one sentence, their answer
@@ -1144,7 +1159,7 @@ if (typeof document !== "undefined") (function () {
     fitCards();
     root.scrollTop = 0;
     window.scrollTo(0, 0);
-    clearFold(root, ".q-tbar", TRIP_FOLD);
+    fitFold(root, ".q-tbar");
     var h = root.querySelector("h1");
     if (h) h.focus({ preventScroll: true });
     if (name === "account") {
@@ -1163,29 +1178,57 @@ if (typeof document !== "undefined") (function () {
     var tall = all.map(function (b) { return b.offsetHeight > 96; });
     all.forEach(function (b, i) { b.classList.toggle("q-fit", tall[i]); });
   }
-  // (and the trip page's first view, laid out again: clearFold)
+  // (and the first view of the trip page or the paywall's page, laid out again: fitFold, which does nothing once scrolled)
   function relayout() {
     fitCards();
-    clearFold(root, ".q-tbar", TRIP_FOLD);
+    fitFold(root, ".q-tbar");
+    if (ud && ud.open) fitFold(ud, ".q-pay-bar");
   }
   window.addEventListener("resize", relayout);
   if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", relayout);
 
-  // V2 fix 5: at the top of the trip page, the first thing the sticky bar's top edge would cut, or press against, starts just under
-  // it instead (foldShift): a margin over it (CSSOM, which the CSP allows), so the first view ends on whole things with room above
-  // the bar (what it could cut: TRIP_FOLD). Set afresh each time; nothing moves once the page has been scrolled.
-  function clearFold(box, barSel, sel) {
-    var bar = box.querySelector(barSel);
-    if (!bar) return;
-    Array.prototype.forEach.call(box.querySelectorAll(".q-fold"), function (e) { e.classList.remove("q-fold"); e.style.marginTop = ""; });
-    if (box.scrollTop) return;
-    for (var n = 0; n < 4; n++) {
-      var all = Array.prototype.filter.call(box.querySelectorAll(sel), function (e) { return e.offsetParent !== null && !bar.contains(e); });
-      var s = foldShift(bar.getBoundingClientRect().top, all.map(function (e) { var r = e.getBoundingClientRect(); return [r.top, r.bottom]; }), FOLD_ROOM);
-      if (!s) return;
-      all[s.at].style.marginTop = parseFloat(getComputedStyle(all[s.at]).marginTop) + s.by + "px";
-      all[s.at].classList.add("q-fold");
+  // V2 fixes 3 and 5, as the owner ruled: the first view of the trip page, or of the paywall's page, ends on a clean edge: its sticky
+  // bar cuts no line or picture, keeps rows whole where it can, and leaves FOLD_MIN to FOLD_MAX of blank above it. The photos take the
+  // difference (.q-hero, object-fit: cover, so they crop cleanly), within 3:1 to 4:3 of their width (foldFit); past that, the least
+  // blank that cuts nothing. The guard comes first: once the page has been scrolled nothing is measured or changed (that would move
+  // what is being read), and nothing listens to scroll. On a wide screen the open day beside the list is a scroller of its own: it
+  // is kept above the bar, until the page first moves (an IntersectionObserver, not a scroll listener).
+  function fitFold(box, barSel) {
+    if (!box || box.scrollTop) return; // (first: I1)
+    var tbar = box.querySelector(barSel), hero = box.querySelector(".q-paytrip .q-hero");
+    if (!tbar || !hero) return;
+    var panel = WIDE.matches && box === root && box.querySelector(".tv-days");
+    hero.style.height = hero.style.aspectRatio = ""; // (its own height first: its ratio, styles.css .q-hero)
+    if (panel) panel.style.maxHeight = "";
+    var h = hero.getBoundingClientRect(), fold = tbar.getBoundingClientRect().top, blocks = [], ink = [];
+    var keep = function (e, r) { return r.height > 0 && r.top >= h.bottom - 1 && !tbar.contains(e) && !(panel && panel.contains(e)); };
+    Array.prototype.forEach.call(box.querySelectorAll(FOLD_BLOCKS), function (e) { var r = e.getBoundingClientRect(); if (keep(e, r)) blocks.push([r.top, r.bottom]); });
+    Array.prototype.forEach.call(box.querySelectorAll("img, svg"), function (e) { var r = e.getBoundingClientRect(); if (keep(e, r)) ink.push([r.top, r.bottom]); });
+    Array.prototype.forEach.call(box.querySelectorAll("*"), function (e) { // (a box's foot that shows, its fill or its border: room above the bar too)
+      var r = e.getBoundingClientRect(), c = r.height && r.bottom >= h.bottom && !tbar.contains(e) && !(panel && panel.contains(e)) && getComputedStyle(e);
+      if (c && (c.backgroundColor !== "rgba(0, 0, 0, 0)" || parseFloat(c.borderBottomWidth))) ink.push([r.bottom, r.bottom]);
+    });
+    var walk = document.createTreeWalker(box, 4), range = document.createRange(); // (4: text)
+    for (var t; (t = walk.nextNode()); ) {
+      if (!t.textContent.trim() || t.parentNode.closest(".q-vh")) continue;
+      range.selectNodeContents(t);
+      Array.prototype.forEach.call(range.getClientRects(), function (r) { if (keep(t.parentNode, r)) ink.push([r.top, r.bottom]); });
     }
+    var fit = foldFit(fold, blocks, ink, Math.round(h.width / 3 - h.height), Math.round(h.width * 3 / 4 - h.height), FOLD_MIN, FOLD_MAX);
+    if (fit && fit.by) { hero.style.aspectRatio = "auto"; hero.style.height = h.height + fit.by + "px"; } // (its width stays the card's)
+    if (panel) keepAbove(panel, fold);
+  }
+  // M1 of its review: the open day beside the list, on a wide screen, ends FOLD_MIN above the bar at the top of the page; its own
+  // height comes back (styles.css .tv-days) once the page has moved (one watcher at a time)
+  var held;
+  function keepAbove(panel, fold) {
+    if (held) held.disconnect();
+    var room = fold - FOLD_MIN - panel.getBoundingClientRect().top;
+    if (room <= 0 || room >= panel.offsetHeight) return;
+    panel.style.maxHeight = room + "px";
+    if (typeof IntersectionObserver !== "function" || !root.firstElementChild) return;
+    held = new IntersectionObserver(function (es) { if (es[0].intersectionRatio < 1) { panel.style.maxHeight = ""; held.disconnect(); } }, { root: root, threshold: 1 });
+    held.observe(root.firstElementChild);
   }
 
   // The days picker: the number, the slider and the chips move together.
@@ -1535,7 +1578,7 @@ if (typeof document !== "undefined") (function () {
     clearTimeout(calmT);
     calmT = setTimeout(function () { document.body.classList.toggle("q-calm", false); }, 450);
   }
-  function uErr(text) { var e = document.getElementById("u-err"); if (e) e.textContent = text; }
+  function uErr(text) { var e = document.getElementById("u-err"); if (e) e.textContent = text; fitFold(ud, ".q-pay-bar"); } // (the bar's height changed: M4)
   function busyU(on) { if (ud) Array.prototype.forEach.call(ud.querySelectorAll("button"), function (b) { b.disabled = on; }); }
   function working(text) { showU('<h2 id="u-h">Unlock this trip</h2><p role="status">' + esc(text) + "</p>"); }
   function buttons(primary, secondary) {
@@ -1608,6 +1651,7 @@ if (typeof document !== "undefined") (function () {
       "<p>" + WORDS.paid + "</p>" + includedList(o) + (window.TripView ? dayStrip(t) : "") + SHOTS + HOW + FAQ,
       '<div class="q-pay-bar"><p class="q-error" id="u-err" role="alert"></p>' +
       buttons('<button type="button" class="q-cta" data-u="pay">Unlock for ' + esc(priceLabel(u.offer.priceCents, u.offer.currency)) + "</button>" + ONCE, LATER) + "</div>");
+    fitFold(ud, ".q-pay-bar"); // (its first view ends on a clean edge: V2 fix 3)
     if (!u.shown) { u.shown = true; track("paywall_shown"); } // once it is drawn: a page that couldn't be drawn was never shown
   }
   // each item reads as its name, then its line, after its picture (role: Safari drops an unbulleted list's). The pictures are

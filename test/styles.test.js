@@ -82,7 +82,6 @@ test("the paywall page fills the window in the site's own colours, and only show
 
 // The paywall's round 4 (owner, 2026-12-03): on the selling page Back to your trip is a round X at the top right of its band, and
 // scrolls away with it; Not now stays in the bar, which never moves. Every other page keeps Back to your trip at the top.
-const FADE = ".q-page .q-pay-bar::before";
 test("the paywall page: the bar stays at the bottom, also if it is wrapped, and no screen size unfixes it; Back to your trip stays at the top but on the selling page, where it is the band's X", () => {
   assert.match(decl(base(), ".q-top"), /position:\s*sticky;\s*top:\s*0;/);
   assert.match(decl(base(), ".q-pay-bar"), /position:\s*sticky;\s*bottom:\s*0;/);
@@ -93,14 +92,13 @@ test("the paywall page: the bar stays at the bottom, also if it is wrapped, and 
   const X = ".q-page:has(.q-paytrip) .q-top";
   assert.match(decl(base(), X), /position:\s*absolute;\s*top:\s*0;/);
   assert.match(decl(base(), ".q-page:has(.q-paytrip) .q-up"), /width:\s*44px;/, "44px to tap");
-  // every rule that names them, in or out of a media query: none unfixes the bar, and only the X's own rule moves Back (the fade
-  // above the bar, V2 fix 3, is a box of its own, drawn over the page: FADE)
+  // every rule that names them, in or out of a media query: none unfixes the bar, and only the X's own rule moves Back
   let seen = 0;
   for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g))
-    if (/\.q-top\b|\.q-pay-bar/.test(m[1]) && m[1].trim() !== X && !m[1].trim().endsWith(FADE)) { seen++; assert.doesNotMatch(m[2], /position:\s*(?!sticky)\w|display:\s*none/, m[1].trim()); }
+    if (/\.q-top\b|\.q-pay-bar/.test(m[1]) && m[1].trim() !== X) { seen++; assert.doesNotMatch(m[2], /position:\s*(?!sticky)\w|display:\s*none/, m[1].trim()); }
   assert.ok(seen > 3, "rules were looked at");
-  // the selling page's first view: the page fades into its own colour over the 24px above the bar, taking no taps (V2 fix 3)
-  assert.match(decl(base(), FADE), /position:\s*absolute;\s*left:\s*0;\s*right:\s*0;\s*bottom:\s*100%;\s*height:\s*24px;[^}]*var\(--paper\)\);\s*pointer-events:\s*none;/);
+  // (V2 fix 3, fix round 1: no fade over the page above the bar; the photos take up the fold, quiz.js fitFold)
+  assert.doesNotMatch(css, /\.q-pay-bar::before/);
 });
 
 test("the paywall page: a 44px Not now without a border, a Terms link 44px tall, and a compact bar on short screens that follows the text size", () => {
@@ -150,7 +148,7 @@ test("the compact bar on short screens: Unlock and Not now side by side, 44px, w
   assert.ok(css.indexOf("(max-width: 20rem) and (min-height: 500px)") > css.indexOf("@media (max-height: 30rem) {"), "after the rule it changes");
   // no rule, in any media query, fixes a height or stops the page scrolling
   for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-    if (/\.q-pay-bar/.test(m[1]) && !m[1].trim().endsWith(FADE)) { assert.doesNotMatch(m[2], /(^|[;\s])height:/, m[1].trim()); for (const h of m[2].matchAll(/min-height:\s*([\d.]+)px/g)) assert.ok(+h[1] <= 56, m[1].trim() + ": " + h[0]); }
+    if (/\.q-pay-bar/.test(m[1])) { assert.doesNotMatch(m[2], /(^|[;\s])height:/, m[1].trim()); for (const h of m[2].matchAll(/min-height:\s*([\d.]+)px/g)) assert.ok(+h[1] <= 56, m[1].trim() + ": " + h[0]); }
     if (/\.q-(page|pay)\b(?!-)/.test(m[1]) && !/::backdrop/.test(m[1])) assert.doesNotMatch(m[2], /overflow(-y)?:\s*(hidden|clip|visible)/, m[1].trim());
   }
 });
@@ -349,4 +347,31 @@ test("V2 fix 20: the town photos' scrim starts 40px above the words and is no da
   // browsers blend in sRGB: the scrim over a white photo, the worst any photo can be
   const over = [4, 22, 25].map((c) => a * c + (1 - a) * 255);
   assert.ok(contrast([255, 255, 255], over) >= 4.5, "white on the scrim over white: " + contrast([255, 255, 255], over).toFixed(2));
+});
+
+// ---- Task V2, fix round 1 ----
+test("V2 fix 1, fix round 1: the day cards the same height by their content: the route and the place each a two-line slot; the strip's own room taken back, so a section's gap follows it", () => {
+  assert.match(decl(base(), ".q-dcards b, .q-dcards li > span:last-child"), /display:\s*-webkit-box;\s*-webkit-box-orient:\s*vertical;\s*-webkit-line-clamp:\s*2;\s*overflow:\s*hidden;/);
+  assert.match(decl(base(), "\n.q-dcards b"), /line-height:\s*1\.3;/);
+  assert.ok(css.includes(".q-dcards b { min-height: calc(2 * 1.3em); }"), "two of the route's lines");
+  assert.ok(css.includes(".q-dcards li > span:last-child { min-height: calc(2 * 1.4em); }"), "two of the place's lines (the card's line-height)");
+  assert.match(decl(base(), ".q-dcards li"), /line-height:\s*1\.4;/);
+  assert.match(decl(base(), ".q-strip"), /^\.q-strip \{ margin:\s*-4px;\s*padding:\s*4px;/, "its 4px of room for the cards' edges, taken back outside it");
+});
+
+test("V2 fix 8 and 10, fix round 1 (M2): once open, Continue with email keeps its envelope on the icons' edge, its words after it", () => {
+  const open = decl(base(), '.q-mailbtn[aria-expanded="true"]');
+  assert.match(open, /justify-content:\s*flex-start;/);
+  assert.match(open, /padding-block:\s*0;\s*padding-right:\s*0;/, "its left padding the closed buttons' (52px: the icon at 20px, then the words)");
+  assert.doesNotMatch(open, /padding-left|padding:\s/);
+  assert.ok(!css.includes('.q-mailbtn[aria-expanded="true"] svg'), "its icon where the others are");
+  assert.match(decl(base(), ".q-apple svg, .q-google svg, .q-mailbtn svg"), /left:\s*20px;\s*top:\s*0;\s*bottom:\s*0;\s*margin-block:\s*auto;/, "centred at any size");
+});
+
+test("V2 fix 17, fix round 1 (M3): the trip so far never starts or ends a line with its dot: where it goes on its own line, then the rest pulled back by the dot's width, which the line clips", () => {
+  assert.match(decl(base(), ".q-sofar p + p"), /overflow:\s*hidden;/);
+  assert.match(decl(base(), ".q-sofar-to"), /display:\s*block;/);
+  assert.match(decl(base(), ".q-sofar-more"), /display:\s*block;\s*margin-left:\s*-0\.75em;/);
+  assert.match(decl(base(), ".q-sofar-more .q-nb"), /display:\s*inline-block;/, "each part whole");
+  assert.match(decl(base(), ".q-sep"), /display:\s*inline-block;\s*width:\s*0\.75em;/, "as wide as the line is pulled back");
 });

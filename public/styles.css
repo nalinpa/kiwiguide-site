@@ -678,8 +678,6 @@ button.q-cta:disabled { opacity: 0.6; cursor: default; }
 .q-hero img:only-child { grid-column: 1 / -1; }
 .q-hero img:nth-child(2):not(:last-child), .q-hero img:nth-child(3) { grid-row: auto; }
 .q-pay-bar { position: sticky; bottom: 0; z-index: 1; flex: none; padding-block: 10px 0; border-top: 1px solid var(--line); background: var(--bar); box-shadow: 0 -10px 16px -12px var(--shade-deep); }
-/* the selling page's first view: the page fades out over the 24px above the bar, so the words never meet its edge (V2 fix 3) */
-.q-page .q-pay-bar::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 24px; background: linear-gradient(180deg, color-mix(in srgb, var(--paper) 0%, transparent), var(--paper)); pointer-events: none; }
 .q-page > :not(.q-body):has(.q-pay-bar) { position: sticky; bottom: 0; z-index: 1; flex: none; } /* a wrapper round the bar sticks in its place */
 .q-pay-bar, .q-top, .q-body { padding-inline: max(20px, calc((100% - 480px) / 2)); }
 .q-pay-bar .q-error { margin: 0 0 8px; line-height: 1.35; }
@@ -710,19 +708,25 @@ button.q-cta:disabled { opacity: 0.6; cursor: default; }
 .q-page:has(.q-paytrip) .q-up:focus-visible { outline: 3px solid var(--q-on-band); outline-offset: 2px; }
 .q-inc-note { margin: 0 0 10px; color: var(--ink); }
 /* The long page's other parts (quiz.js dayStrip, SHOTS, FAQ). A strip scrolls sideways, one card at a time, and is a tab stop */
-.q-strip { margin-inline: -4px; padding: 4px; scroll-padding-inline: 4px; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; }
+.q-strip { margin: -4px; padding: 4px; scroll-padding-inline: 4px; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; }
 .q-strip:focus-visible { outline-color: var(--ink); } /* (its ring, as the questions') */
 .q-strip::-webkit-scrollbar { display: none; } /* no bar drawn under it: the next card's edge shows there is more */
 .q-strip > ol, .q-strip > ul { list-style: none; margin: 0; padding: 0; display: flex; gap: 12px; }
 .q-strip li { flex: 0 0 9.5rem; scroll-snap-align: start; }
 /* the days: as the trip page's rows, a photo on top */
-.q-dcards { align-items: stretch; } /* the cards as tall as the tallest, so the strip ends where they do: no gap under them (V2 fix 1) */
+/* (V2 fix 1, fix round 1) every card the same height by its content: the route and the place each a slot of two lines (cut short
+   with an ellipsis past that; the words stay whole for screen readers), so the strip ends where its cards do, a section's gap above
+   the next. stretch only as a safety net, for a day with no route */
+.q-dcards { align-items: stretch; }
 .q-dcards li { display: flex; flex-direction: column; padding-bottom: 12px; border: 1px solid var(--line); border-radius: 16px; background: var(--bar); overflow: hidden; font-size: 0.875rem; line-height: 1.4; color: var(--muted); }
 .q-dcards img, .q-dc-none { width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; margin-bottom: 10px; }
 .q-dc-none { display: block; background: var(--q-warm); }
 .q-dcards li > span, .q-dcards b { padding-inline: 12px; }
 .q-dc-day { font-weight: 600; }
 .q-dcards b { color: var(--ink); font-size: 1rem; line-height: 1.3; overflow-wrap: anywhere; }
+.q-dcards b, .q-dcards li > span:last-child { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.q-dcards b { min-height: calc(2 * 1.3em); }
+.q-dcards li > span:last-child { min-height: calc(2 * 1.4em); }
 /* the app's screen, close up on a light panel, with its caption */
 .q-shot { margin: 0; padding: 16px; border-radius: 20px; background: var(--q-cool); }
 .q-shot img { width: 100%; border: 1px solid var(--line); border-radius: 18px; }
@@ -795,7 +799,7 @@ body.q-calm > .q-head, body.q-calm > .q-main { pointer-events: none; }
 .q-google:disabled { opacity: 0.6; cursor: default; }
 /* the ways in: each icon at one left inset, so the three share an edge, the words centred clear of it (V2 fix 10) */
 .q-apple, .q-google, .q-mailbtn { position: relative; padding-inline: 52px; }
-.q-apple svg, .q-google svg, .q-mailbtn svg { position: absolute; left: 20px; top: 50%; margin-top: -10px; }
+.q-apple svg, .q-google svg, .q-mailbtn svg { position: absolute; left: 20px; top: 0; bottom: 0; margin-block: auto; }
 .q-status:empty, .q-main > .q-error:empty { margin: -6px 0; min-height: 0; }
 .q-status { margin: 0; text-align: center; color: var(--muted); font-weight: 600; }
 /* The trip builder's questions: pick lists, the days picker, the trip choice, the reveal's day notes */
@@ -869,7 +873,7 @@ body.q-calm > .q-head, body.q-calm > .q-main { pointer-events: none; }
 .q-brk-body { margin: 0; font-size: 1.0625rem; line-height: 1.45; text-wrap: pretty; }
 /* Break 1, the trip so far: the card (.q-paytrip) draws the band, the card photo the big one, across the top; two places' photos side
    by side under it (the trip card's grid, turned for a tall space), the card's own lines under them. The band ends 16px under the
-   card, then 20px of page before the line, the button with it */
+   card, the town's line in it, then the button */
 .q-paytrip.q-brk .q-hero { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: minmax(0, 2fr) minmax(0, 1fr); }
 .q-paytrip.q-brk .q-hero img { grid-row: auto; }
 .q-paytrip.q-brk .q-hero img:first-child { grid-column: 1 / -1; }
@@ -938,7 +942,7 @@ body.q-calm > .q-head, body.q-calm > .q-main { pointer-events: none; }
   .tv-head b { font-size: 1.375rem; font-weight: 700; line-height: 1.25; color: var(--tv-text); }
 }
 @media (min-width: 1024px) and (prefers-color-scheme: light) { .tv-row[aria-current="true"] .tv-over { color: var(--tv-text); } }
-/* the email box, in the form above Create account: a row, not a field's label (.q-form label), its box not a field */
+/* the email box, in the form above Build my trip: a row, not a field's label (.q-form label), its box not a field */
 .q-form .q-optin { display: flex; flex-direction: row; align-items: center; gap: 12px; min-height: 44px; font-size: 0.875rem; font-weight: 400; line-height: 1.4; color: var(--muted); cursor: pointer; } /* a caption, under the labels' size */
 .q-optin input { flex: none; width: 24px; height: 24px; margin: 0; padding: 0; border: 0; accent-color: var(--ink); }
 .q-optin input:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
@@ -946,7 +950,7 @@ body.q-calm > .q-head, body.q-calm > .q-main { pointer-events: none; }
 .q-main:has(.q-form) > .q-terms { margin-top: 0; color: var(--ink); } /* right under the ways in (Apple, Google, email), in ink (V2 fix 9) */
 /* The account step (quiz.js account): the trip page's sign-yellow top (burnt orange in dark), from the header down to just
    under the trip's card, which draws it (.q-paytrip). Over it the title and the line under it, in the band's ink; the progress
-   bar stays, in the band's own colours. Green is the Create account button's alone: the other ways in are neutral, and every
+   bar stays, in the band's own colours. Green is the Build my trip button's alone: the other ways in are neutral, and every
    focus ring on the step is in ink, not the site's yellow */
 .quiz:has(.q-form) .q-bar, .quiz:has(.q-brk) .q-bar, .quiz:has(.q-ask) .q-bar { background: color-mix(in srgb, var(--bar) 55%, transparent); }
 .quiz:has(.q-form) .q-bar div, .quiz:has(.q-brk) .q-bar div, .quiz:has(.q-ask) .q-bar div { background: var(--q-glyph); }
@@ -959,14 +963,14 @@ body.q-calm > .q-head, body.q-calm > .q-main { pointer-events: none; }
 .q-main > .q-acct-trip { display: flex; margin: 4px 0 32px; } /* the band 16px under it, then 28px of page before Apple: more than between groups */
 .q-acct-trip img { flex: none; align-self: stretch; width: 6rem; height: auto; min-height: 5.5rem; object-fit: cover; background: var(--q-warm); }
 .q-acct-trip div { display: flex; flex-direction: column; justify-content: center; min-width: 0; }
-/* Continue with email: as wide as Apple and Google, neutral (green is Create account's alone), its form under it once open */
+/* Continue with email: as wide as Apple and Google, neutral (green is Build my trip's alone), its form under it once open */
 .q-mailbtn { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; min-height: 56px; border-radius: 16px; background: var(--bar); color: var(--ink); border: 1px solid color-mix(in srgb, var(--ink) 55%, var(--paper)); font: inherit; font-size: 1.0625rem; font-weight: 600; cursor: pointer; }
 .q-mailbtn:disabled { opacity: 0.6; cursor: default; }
 .q-mail:not([hidden]) { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
-/* Once open (V2 fix 8) it is the form's heading, not another step: no box, its envelope and words at the column's left edge, in
-   bold, the form right under it. Still the button that opened it, named so, aria-expanded true */
-.q-mailbtn[aria-expanded="true"] { justify-content: flex-start; min-height: 44px; padding: 0; border-color: transparent; background: none; font-weight: 800; cursor: default; }
-.q-mailbtn[aria-expanded="true"] svg { position: static; margin: 0; }
+/* Once open (V2 fix 8) it is the form's heading, not another step: no box, its words from the left after its envelope, in bold, the
+   form right under it; the envelope where it was, on the icons' edge (M2 of its review). Still the button that opened it, named
+   so, aria-expanded true */
+.q-mailbtn[aria-expanded="true"] { justify-content: flex-start; min-height: 44px; padding-block: 0; padding-right: 0; border-color: transparent; background: none; font-weight: 800; cursor: default; }
 .q-mailbtn[aria-expanded="true"] + .q-mail { margin-top: 0; }
 /* the password and its show/hide button, 44px square at the field's right edge, in the field's own box */
 .q-field { display: flex; flex-direction: column; gap: 4px; }
@@ -978,7 +982,7 @@ body.q-calm > .q-head, body.q-calm > .q-main { pointer-events: none; }
 .q-eye:focus-visible { outline-offset: -3px; }
 /* The questions (quiz.js, each step’s .q-ask): the sign-yellow band of the account step and the photo breaks (burnt orange in dark),
    kept to the header and the question, with the line under it if there is one, in the band’s ink. The answers sit on the page
-   under it, and the trip so far at the screen’s foot (.q-sofar) */
+   under it, and the trip so far right under them (.q-sofar) */
 .q-main > .q-ask { display: flex; flex-direction: column; gap: 8px; margin: -8px -16px 8px; padding: 8px 16px 24px; background: var(--q-band); color: var(--q-on-band); }
 .q-main > .q-ask h1 { margin: 0; font-weight: 800; color: inherit; }
 .q-ask .q-kicker, .q-ask .q-lead { margin: 0; color: inherit; }
@@ -986,14 +990,19 @@ body.q-calm > .q-head, body.q-calm > .q-main { pointer-events: none; }
 .q-ask > .q-kicker:first-child { font-weight: 400; } /* Plan your South Island trip in a minute: a step quieter than the question (V2 fix 21) */
 .q-main:has(> .q-ask) :is(button, a):focus-visible { outline-color: var(--ink); } /* rings in ink, as the account step’s */
 /* The trip so far (quiz.js soFar): labelled, on the warm panel of the paywall’s list, the start town’s photo at its left as on the
-   account step’s card. Not a button: no edge, no arrow. At the screen’s foot, the answers’ spare room above it. A step’s own
-   button (Next, Skip) is seen under it, though it comes first for the keyboard, as before; the calendar’s buttons stay under its
-   summary, and the trip so far under them */
+   account step’s card. Not a button: no edge, no arrow. Right under the answers (V2 fix 17); a step’s own button (Next, Skip)
+   is seen at the screen’s foot, though it comes first for the keyboard, as before. None on the calendar (V2 fix 18) */
 .q-main > .q-sofar { display: flex; align-items: center; gap: 12px; padding: 8px 14px 8px 8px; border-radius: 16px; background: var(--q-warm); } /* right under the answers (V2 fix 17) */
 .q-main:has(> .q-sofar) > :is(.q-next, .q-skip) { order: 1; margin-top: auto; }
 .q-sofar img { flex: none; width: 3.5rem; height: 3.5rem; border-radius: 10px; object-fit: cover; }
 .q-sofar div { min-width: 0; }
 .q-sofar p { margin: 0; font-size: 0.9375rem; line-height: 1.35; }
 .q-sofar p:first-child { font-weight: 600; color: var(--muted); }
-.q-sofar p + p { font-weight: 800; color: var(--ink); text-wrap: pretty; overflow-wrap: anywhere; }
+.q-sofar p + p { font-weight: 800; color: var(--ink); text-wrap: pretty; overflow-wrap: anywhere; overflow: hidden; }
+/* where it goes on a line of its own, then the rest, each part whole with a dot before it (M3 of the small fixes' review): the
+   lines are pulled back by the dot's width, which the line above clips, so the dot shows only between two parts on one line */
+.q-sofar-to { display: block; }
+.q-sofar-more { display: block; margin-left: -0.75em; }
+.q-sofar-more .q-nb { display: inline-block; }
+.q-sep { display: inline-block; width: 0.75em; padding-left: 0.125em; }
 @media (min-width: 768px) { .q-main > .q-ask { margin-inline: -24px; padding-inline: 24px; } }

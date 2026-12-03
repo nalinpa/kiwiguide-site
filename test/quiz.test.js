@@ -1118,27 +1118,36 @@ test("F-1: the terms say Premium and trips are used in the app, only for iPhone 
 });
 
 // ---- Task V2: the flow redesign's small fixes (owner, 2026-12-03) ----
-// V2 fix 5: the trip page's first view never ends on a line its sticky bar cuts in half, or presses against
-test("V2 fix 5: foldShift: the first thing the bar's top would cut, or press against (less than room above it), starts room under it; none when the fold falls in a gap with room", () => {
-  const boxes = [[100, 300], [312, 400], [412, 440], [452, 520]];
-  // the fold in a gap with room to spare: nothing moves
-  assert.equal(Q.foldShift(450, [[100, 300], [312, 400], [412, 436]], 12), null);
-  // a heading cut in half by the bar (Day by day, at 393 by 852): it starts 12px under the bar's top
-  assert.deepEqual(Q.foldShift(430, boxes, 12), { at: 2, by: 30 });
-  // one that ends 4px above the bar is pressed against it: it moves too
-  assert.deepEqual(Q.foldShift(444, boxes, 12), { at: 2, by: 44 });
-  // the first in page order that is cut (a reason in the card before the heading under it)
-  assert.deepEqual(Q.foldShift(350, boxes, 12), { at: 1, by: 50 });
-  // what starts below the fold, or is wholly above it with room, is never moved
-  assert.equal(Q.foldShift(311, [[100, 290], [312, 400]], 12), null);
-  assert.equal(Q.foldShift(0, boxes, 12), null);
-  assert.equal(Q.foldShift(500, [], 12), null);
-  // the page: set afresh at the top of the trip page each time it is drawn (and when it changes size, the fonts arrive, or the
-  // view switches), on what the bar could cut, with 12px of room; never once it has been scrolled
-  assert.match(src, /var TRIP_FOLD = "\.q-main > \.q-paytrip p, \.q-why li, \.q-miss, \.q-sect, \.tv-switch, \.tv-row", FOLD_ROOM = 12;/);
-  const clear = src.slice(src.indexOf("  function clearFold("), src.indexOf("\n  }\n", src.indexOf("  function clearFold(")));
-  assert.match(clear, /if \(box\.scrollTop\) return;/);
-  assert.match(clear, /e\.classList\.remove\("q-fold"\); e\.style\.marginTop = "";/, "what it moved before is put back first");
-  assert.equal((src.match(/clearFold\(root, "\.q-tbar", TRIP_FOLD\);/g) || []).length, 3, "when the page is drawn, laid out again, and its view switched");
-  assert.match(src, /window\.addEventListener\("resize", relayout\);/);
+// V2 fixes 3 and 5, fix round 1 (the owner's ruling): the first view of the trip page and of the paywall's page ends on a clean edge,
+// the trip card's photos taking the difference
+test("V2 fixes 3 and 5: foldFit: the least change of the photos' height after which the bar cuts no line and leaves 8 to 16px of blank above it, whole rows first; past the photos' bounds, the least blank", () => {
+  // Day by day cut in half by the bar (393 by 852, the built week): the photos 21px shorter, the heading whole with 8px under it
+  assert.deepEqual(Q.foldFit(749, [[735, 762], [774, 820]], [[735, 762]], -60, 90, 8, 16), { by: -21, gap: 8 });
+  // already clean: nothing changes
+  assert.deepEqual(Q.foldFit(749, [[700, 735], [760, 800]], [[700, 735]], -60, 90, 8, 16), { by: 0, gap: 14 });
+  // pressed against the bar (4px of blank): the least change that leaves 8
+  assert.deepEqual(Q.foldFit(500, [[440, 496]], [[440, 470], [470, 496]], -40, 40, 8, 16), { by: -4, gap: 8 });
+  // a row the bar cuts near its foot: the photos 28px shorter, so the whole row is above the bar, 8px of blank under it
+  assert.deepEqual(Q.foldFit(500, [[300, 380], [392, 520]], [[300, 380], [392, 520]], -50, 50, 8, 16), { by: -28, gap: 8 });
+  // one cut near its top: the photos grown so it starts under the bar, the one above it 8 to 16px over the bar
+  assert.deepEqual(Q.foldFit(500, [[300, 480], [495, 560]], [[300, 480], [495, 560]], -50, 50, 8, 16), { by: 5, gap: 15 });
+  // a row taller than the photos can move (430 by 932, a hand-checked trip): never a line cut, the next row's padding under the bar
+  assert.deepEqual(Q.foldFit(829, [[723, 870], [870, 1039]], [[730, 866], [882, 970]], -66, 99, 8, 16), { by: -45, gap: 8 });
+  // but a whole row wins over a smaller change when both leave 8 to 16px
+  assert.deepEqual(Q.foldFit(500, [[400, 470], [478, 560]], [[400, 470], [490, 560]], -40, 40, 8, 16), { by: 22, gap: 8 });
+  // the photos' bounds: the least blank it can reach, never a cut; and a line cut everywhere: nothing to do
+  assert.deepEqual(Q.foldFit(500, [[100, 200], [510, 600]], [[100, 200]], -10, 10, 8, 16), { by: 10, gap: 290 });
+  assert.equal(Q.foldFit(500, [[400, 600]], [[400, 600]], -20, 20, 8, 16), null);
+  // the page: only at the top (the guard first: pagewire.test.js shows it), on what must stay whole, the photos within 3:1 to 4:3
+  const fit = src.slice(src.indexOf("  function fitFold("), src.indexOf("\n  }\n", src.indexOf("  function fitFold(")));
+  assert.match(fit, /^  function fitFold\(box, barSel\) \{\s*if \(!box \|\| box\.scrollTop\) return;/, "the scroll guard is the first thing it does");
+  assert.match(fit, /foldFit\(fold, blocks, ink, Math\.round\(h\.width \/ 3 - h\.height\), Math\.round\(h\.width \* 3 \/ 4 - h\.height\), FOLD_MIN, FOLD_MAX\)/);
+  assert.match(src, /var FOLD_MIN = 8, FOLD_MAX = 16;/);
+  assert.doesNotMatch(src, /marginTop|q-fold|clearFold/, "no margins put into the content");
+  // when: the trip page drawn or its view switched, its bar's words changed, resized or the fonts in; the paywall's page drawn,
+  // its bar's error line changed, resized or the fonts in
+  assert.equal((src.match(/fitFold\(root, "\.q-tbar"\);/g) || []).length, 4);
+  assert.equal((src.match(/fitFold\(ud, "\.q-pay-bar"\);/g) || []).length, 3);
+  assert.match(src, /function uErr\(text\) \{[^\n]*fitFold\(ud, "\.q-pay-bar"\); \}/, "an error line in the bar: its first view again");
+  assert.doesNotMatch(src, /addEventListener\("scroll"/, "nothing listens to scroll");
 });

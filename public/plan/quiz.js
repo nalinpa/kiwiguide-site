@@ -645,7 +645,7 @@ if (typeof document !== "undefined") (function () {
   function soFar(name) {
     var at = S[name], past = function (n) { return at > S[n]; }, out = [];
     if (at <= S.start || at >= S.account || /^break/.test(name) || name === "dates" || name === "into") return ""; // (What are you into?: the cards alone, owner 2026-12-04)
-    out.push(!past("finish") ? "From " + town(st.start).name : st.end === st.start ? town(st.start).name + " loop" :town(st.start).name + " →\u00a0" + town(st.end).name);
+    out.push(!past("finish") ? "From " + town(st.start).name : st.end === st.start ? town(st.start).name + " loop" : town(st.start).name + " →\u00a0" + town(st.end).name);
     var dated = past("dates") && !!(whenOf(st, new Date()) || {}).date;
     if (past("days") && !dated) out.push(days(st.days)); else if (past("band") && !past("days")) out.push(bandOf(st.band).label);
     var when = past("dates") ? whenLabel(st.days) : past("month") && st.month ? MONTH_NAMES[st.month.month] + " " + st.month.year : past("season") && st.season !== "unsure" ? labelOf(SEASONS, st.season) : "";
@@ -871,7 +871,7 @@ if (typeof document !== "undefined") (function () {
       var b = breakLine(1, st), t = town(st.start), d = load.status === "ready" && load.data.towns[t.id];
       var more = d ? d.placeIds.map(placeOf).filter(function (p) { return p && p.featured && p.id !== t.site && plainStop(p); }).slice(0, 2).map(function (p) { return p.thumb; }) : [];
       return '<h1 tabindex="-1">' + esc(b.head) + '</h1><div class="q-paytrip q-brk">' + hero([t.img].concat(more.length === 2 ? more : [])) +
-        "<p>" + esc(t.name + (st.end === st.start ? " loop" :" →\u00a0" + town(st.end).name)) + '</p><p><span class="q-nb">' + days(st.days) + "</span></p>" +
+        "<p>" + esc(t.name + (st.end === st.start ? " loop" : " →\u00a0" + town(st.end).name)) + '</p><p><span class="q-nb">' + days(st.days) + "</span></p>" +
         '<p class="q-brk-body"><b>' + esc(t.name) + ".</b> " + esc(b.body) + "</p></div>" +
         '<button type="button" class="q-cta q-next" data-act="next">' + esc(b.next) + "</button>";
     },
@@ -971,7 +971,7 @@ if (typeof document !== "undefined") (function () {
       // and when: the dates alone when there are some (they say how long), else its days too
       var span = (whenOf(st, new Date()) || {}).date ? w : days(t.days.length) + (w ? " · " + w : "");
       return '<p class="q-kicker">Your trip</p><h1 tabindex="-1">' + groups(t.label) + "</h1>" +
-        '<div class="q-paytrip">' + hero(photosOf(t)) + "<p>" + esc(areaName(t.start) + (t.end === t.start ? " loop" :" → " + areaName(t.end))) + '</p><p><span class="q-nb">' + esc(span) + "</span></p></div>" +
+        '<div class="q-paytrip">' + hero(photosOf(t)) + "<p>" + esc(areaName(t.start) + (t.end === t.start ? " loop" : " → " + areaName(t.end))) + '</p><p><span class="q-nb">' + esc(span) + "</span></p></div>" +
         // the button: right after the trip's name for the keyboard and screen readers, as before (the owner, 2026-11-23 and
         // 2026-11-26), and seen in a bar stuck to the bottom of the screen, as the paywall's (styles.css .q-tbar). Its status and
         // error lines over it take no space while empty; the dialog's own error line stands in while it is up
@@ -1007,7 +1007,7 @@ if (typeof document !== "undefined") (function () {
       var title = mode === "forgot" ? "Reset your password" : mode === "signin" ? "Sign in and we’ll build your trip" : "Create your free account and we’ll build your trip";
       var lead = mode === "forgot" ? "We will email you a link to choose a new password." : mode === "signin" ? "Use your Kiwi Guide account. New here? " + to("create", "Create account") : "Already have one? " + to("signin", "Sign in");
       // (where it goes kept whole, or broken before the arrow, never after it)
-      var trip = '<div class="q-paytrip q-acct-trip"><img src="' + esc(home.img) + '" alt="" width="640" height="360"><div><p>' + esc(home.name + (st.end === st.start ? " loop" :" →\u00a0" + town(st.end).name)) +
+      var trip = '<div class="q-paytrip q-acct-trip"><img src="' + esc(home.img) + '" alt="" width="640" height="360"><div><p>' + esc(home.name + (st.end === st.start ? " loop" : " →\u00a0" + town(st.end).name)) +
         '</p><p><span class="q-nb">' + esc((whenOf(st, new Date()) || {}).date ? w : days(st.days) + (w ? " · " + w : "")) + "</span></p></div></div>";
       var dby = ' aria-describedby="q-err"';
       // the email box sits just above Build my trip (owner's pick, 2026-12-03), in the email form. Apple and Google still take its
@@ -1452,7 +1452,7 @@ if (typeof document !== "undefined") (function () {
       acct = { mode: "signin", error: authErrorMessage(err.code), note: "", existing: null, email: acct.email, optIn: false };
       render();
       setErr(acct.error, "q-pass");
-      var f = document.getElementById("q-pass"); f.focus({ preventScroll: true }); f.scrollIntoView({ block: "center" });
+      var f = document.getElementById("q-pass"); if (f) { f.focus({ preventScroll: true }); f.scrollIntoView({ block: "center" }); } // (none: Back drew another step first)
       return;
     }
     if (err && typeof err.code === "string") { setDisabled(false); var m = authErrorMessage(err.code); setErr(m, fieldFor(err.code)); return; }
@@ -1662,7 +1662,7 @@ if (typeof document !== "undefined") (function () {
     showU('<h2 id="u-h">Unlock this trip</h2>' + (ANDROID && '<p class="q-warn">' + ANDROID + "</p>") +
       '<div class="q-paytrip">' + hero(photosOf(t)) +
         // its name in groups that wrap whole (styles.css .q-grp); where it goes, then its days and dates on a line of their own
-        "<p>" + groups(t.label) + "</p><p>" + esc(areaName(t.start) + (t.end === t.start ? " loop" :" → " + areaName(t.end))) + ' <span class="q-nb">' +
+        "<p>" + groups(t.label) + "</p><p>" + esc(areaName(t.start) + (t.end === t.start ? " loop" : " → " + areaName(t.end))) + ' <span class="q-nb">' +
         days(t.days.length) + (w ? " · " + esc(w) : "") + "</span></p></div>" +
       // (the day strip only with the trip view: tripview.js lost on the way, one dropped request, leaves the rest to sell)
       "<p>" + WORDS.paid + "</p>" + includedList(o) + (window.TripView ? dayStrip(t) : "") + SHOTS + HOW + FAQ,

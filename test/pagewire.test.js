@@ -5075,7 +5075,8 @@ test("the trip so far, under the answers of every question after the first: only
     start: undefined, band: "From Christchurch", days: "From Christchurch ∙ A long weekend", finish: "From Christchurch ∙ 4 days", break1: undefined,
     season: to + " ∙ 4 days", month: to + " ∙ 4 days ∙ Summer", dates: undefined, // (the calendar's own line instead: V2 fix 18)
     pace: to + " ∙ " + dates, drive: to + " ∙ " + dates, who: to + " ∙ " + dates, age: to + " ∙ " + dates, vibe: to + " ∙ " + dates, break2: undefined,
-    into: undefined, food: to + " ∙ " + dates, // (What are you into?: the cards alone, owner 2026-12-04) heard: to + " ∙ " + dates, account: undefined,
+    into: undefined, // (What are you into?: the cards alone, owner 2026-12-04)
+    food: to + " ∙ " + dates, heard: to + " ∙ " + dates, account: undefined,
   };
   for (const [name, line] of Object.entries(want)) {
     await p.go(name);
@@ -5212,6 +5213,10 @@ test("sign-up with an email that already has an account, a password not its own 
   assert.equal(p.w.passSet, undefined, "the password not put back: it wasn't this account's");
   assert.equal(p.el("q-pass").getAttribute("aria-invalid"), "true", "the password marked");
   assert.equal(p.focus, "the password field");
+  // (the stand-in keeps one password field across redraws, so the order is read from the source: marked and focused in the form
+  // drawn anew, then scrolled to; and only on the account step, as the answer can land after Back: R1-M1, parked)
+  assert.match(CODE, /render\(\);\s*setErr\(acct\.error, "q-pass"\);\s*var f = document\.getElementById\("q-pass"\); if \(f\) \{ f\.focus\(\{ preventScroll: true \}\); f\.scrollIntoView\(\{ block: "center" \}\); \}/);
+  assert.match(CODE, /if \(err && !session && shown === "account" && acct\.mode === "create" && err\.code === "EXISTS_OTHER_PASSWORD"\)/);
   // its own password: a sign-in, not another sign-up, and on to the trips
   p.w.signUpError = p.w.signInError = null;
   const before = p.w.asked.length;

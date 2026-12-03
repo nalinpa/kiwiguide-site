@@ -989,6 +989,8 @@ body.q-calm > .q-head, body.q-calm > .q-main { pointer-events: none; }
 .q-ask .q-lead { font-weight: 400; text-wrap: pretty; }
 .q-ask > .q-kicker:first-child { font-weight: 400; } /* Plan your South Island trip in a minute: a step quieter than the question (V2 fix 21) */
 .q-main:has(> .q-ask) :is(button, a):focus-visible { outline-color: var(--ink); } /* rings in ink, as the account step’s */
+@media (max-width: 767.98px) { .q-main > .q-ask-long h1 { font-size: 1.5rem; } } /* the season question: two lines on a phone, so a size down (owner, 2026-12-04) */
+.q-main > .q-deck-head.q-vh { margin: -1px; padding: 0; } /* What are you into?: no band, the cards under the header (owner, 2026-12-04); the question and the count stay for screen readers */
 /* The trip so far (quiz.js soFar): labelled, on the warm panel of the paywall’s list, the start town’s photo at its left as on the
    account step’s card. Not a button: no edge, no arrow. Right under the answers (V2 fix 17); a step’s own button (Next, Skip)
    is seen at the screen’s foot, though it comes first for the keyboard, as before. None on the calendar (V2 fix 18) */

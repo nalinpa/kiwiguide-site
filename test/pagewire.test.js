@@ -31,6 +31,7 @@ function boot(answers, w0 = {}) {
   const serverFn = async (url, opts = {}) => {
     const m = opts.method || "GET";
     if (url === "/plan/builder-data.json") return res(200, w.data || data);
+    if (url.includes("accounts:signUp") && w.signUpError) return res(400, { error: { message: w.signUpError } }); // (an email that has an account, say)
     if (url.includes("identitytoolkit")) return res(200, { idToken: w.login.idToken, email: "a@b.nz", localId: w.login.localId });
     if (url.includes("firestore")) return res(200, {});
     const path = url.replace("https://commerce-staging.blacksands.app/v1/apps/southislandguide", "COMMERCE").replace("https://api.blacksands.app/v1/southislandguide/itineraries", "TRIPS");
@@ -167,7 +168,7 @@ function boot(answers, w0 = {}) {
       if (id === "q-mail-btn") return { id, setAttribute(n, v) { root.innerHTML = root.innerHTML.replace(new RegExp('( id="q-mail-btn"[^>]* ' + n + '=")[^"]*'), "$1" + v); } };
       if (els[id]) return els[id];
       // (w.email: what the email field holds, when a test says)
-      els[id] = Object.defineProperty(mk(id), "value", { get: () => (id === "q-email" ? (w.email === undefined ? "a@b.nz" : w.email) : "pw"), set() {} });
+      els[id] = Object.defineProperty(mk(id), "value", { get: () => (id === "q-email" ? (w.email === undefined ? "a@b.nz" : w.email) : "pw"), set(v) { if (id === "q-pass") w.passSet = v; } }); // (w.passSet: what the page put in the password field)
       if (id === "q-pass") Object.assign(Object.defineProperty(els[id], "type", { get: () => (root.innerHTML.match(/id="q-pass" type="(\w+)"/) || [])[1], set(v) { root.innerHTML = root.innerHTML.replace(/(id="q-pass" type=")\w+/, "$1" + v); } }),
         { name: "the password field", selectionStart: 0, selectionEnd: 0, focus() { document.activeElement = els[id]; }, setSelectionRange(a, b) { els[id].selectionStart = a; els[id].selectionEnd = b; } }); // (it takes focus and keeps its caret)
       return els[id];
@@ -5174,6 +5175,34 @@ test("V2 fix 12: the email form's button says Build my trip when creating an acc
   assert.ok(p.w.asked.some((a) => /^POST https:\/\/identitytoolkit\.googleapis\.com\/v1\/accounts:signUp\?/.test(a)), p.w.asked.join(" | "));
   assert.equal(step(p), "choice");
   assert.match(p.html(), /data-act="pick"/, "the trips");
+});
+
+// ---- The owner's phone round (2026-12-04): signing in after a sign-up with an email that has an account ----
+test("sign-up with an email that already has an account: Sign in instead, the email and password kept, and one tap signs in", async () => {
+  const go = (p) => (p.html().match(/<button type="submit" class="q-cta" id="q-go">([^<]*)<\/button>/) || [])[1];
+  const p = boot(CHRIST_QT(), { email: "", signUpError: "EMAIL_EXISTS" });
+  await tick();
+  p.w.email = "has@b.nz";
+  await p.click("email");
+  p.root.fire("submit", { preventDefault() {} });
+  await tick(20);
+  assert.equal(step(p), "account");
+  assert.equal(go(p), "Sign in", "the form is Sign in now");
+  assert.match(p.html(), /<h1 tabindex="-1">Sign in and we’ll build your trip<\/h1>/);
+  assert.match(p.html(), /<p class="q-error" id="q-err" role="alert">That email already has an account\. Sign in instead\.<\/p>/);
+  assert.deepEqual(mailForm(p), { open: true, expanded: "true" }, "the form open");
+  assert.equal(p.el("q-email").value, "has@b.nz", "the email kept");
+  assert.equal(p.w.passSet, "pw", "the password put back as typed");
+  assert.match(CODE, /document\.getElementById\("q-pass"\)\.value = pw;\s*document\.getElementById\("q-go"\)\.focus\(\);/, "focus on Sign in, scrolled into view");
+  // the tap: a sign-in, not another sign-up, and on to the trips
+  p.w.signUpError = null;
+  const before = p.w.asked.length;
+  p.root.fire("submit", { preventDefault() {} });
+  await tick(20);
+  assert.deepEqual(p.w.asked.slice(before).filter((a) => /identitytoolkit/.test(a)).map((a) => a.match(/accounts:(\w+)/)[1]), ["signInWithPassword"]);
+  assert.equal(step(p), "choice");
+  // only a sign-up switches: signing in with a wrong password stays a wrong password
+  assert.match(CODE, /acct\.mode === "create" && String\(err\.code \|\| ""\)\.split\(\/\[\\s:\]\/\)\[0\] === "EMAIL_EXISTS"/);
 });
 
 // ---- Task V2, fix round 1 (I1, M8 of its review): the first view's photos are sized only with the page at its top ----

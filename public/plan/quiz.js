@@ -876,7 +876,7 @@ if (typeof document !== "undefined") (function () {
         '<button type="button" class="q-cta q-next" data-act="next">' + esc(b.next) + "</button>";
     },
     season: function () {
-      return '<div class="q-ask"><h1 tabindex="-1">Which NZ season are you picking?</h1><p class="q-lead">Southern hemisphere seasons!</p></div>' +
+      return '<div class="q-ask q-ask-long"><h1 tabindex="-1">Which NZ season are you picking?</h1><p class="q-lead">Southern hemisphere seasons!</p></div>' +
         SEASONS.map(function (s) { return choice(s.label, s.hint + ". " + s.feel, "season", s.id, st.season === s.id); }).join("") +
         choice("Not sure yet", "Set your dates later in the app.", "season", "unsure", st.season === "unsure");
     },
@@ -918,7 +918,7 @@ if (typeof document !== "undefined") (function () {
     // The swipe deck, a card per kind of place and per activity on offer: right (or the heart, or the right arrow key) for yes
     into: function () {
       var list = cards(), c = list[deck.idx], next = list[deck.idx + 1], what = esc(c.label.toLowerCase());
-      return '<div class="q-deck-head q-ask"><h1 tabindex="-1">What are you into?</h1>' +
+      return '<div class="q-deck-head q-ask q-vh"><h1 tabindex="-1">What are you into?</h1>' +
         '<p class="q-kicker"><b id="q-card-n">' + (deck.idx + 1) + " of " + list.length + '</b> · <span class="q-touch">Swipe right for yes, left for no.</span><span class="q-keys">Drag the card, or press → for yes and ← for no.</span></p></div>' +
         '<div class="q-deck">' +
         (next ? '<div class="q-card q-card-next"><img src="' + esc(next.img) + '" alt="" width="640" height="480"></div>' : "") +
@@ -1445,6 +1445,16 @@ if (typeof document !== "undefined") (function () {
     if (err && !session && (err.code === "NEED_CONFIRMATION" || err.code === "FEDERATED_USER_ID_ALREADY_LINKED")) {
       acct = { mode: "signin", error: authErrorMessage(err.code), note: "", existing: null, email: err.email || acct.email, optIn: false };
       return render();
+    }
+    // a sign-up with an email that already has an account: Sign in instead, with the email and password as typed, so one tap
+    // signs in (owner, 2026-12-04: Sign in was only at the top of the page, out of sight under the form)
+    if (err && !session && acct.mode === "create" && String(err.code || "").split(/[\s:]/)[0] === "EMAIL_EXISTS") {
+      var pw = document.getElementById("q-pass").value;
+      acct = { mode: "signin", error: authErrorMessage("EMAIL_EXISTS"), note: "", existing: null, email: acct.email, optIn: false };
+      render();
+      document.getElementById("q-pass").value = pw;
+      document.getElementById("q-go").focus(); // (scrolled into view, the error just above it; no keyboard)
+      return;
     }
     if (err && typeof err.code === "string") { setDisabled(false); var m = authErrorMessage(err.code); setErr(m, fieldFor(err.code)); return; }
     // the sign-in ran out before the save: back to the account step to sign in again

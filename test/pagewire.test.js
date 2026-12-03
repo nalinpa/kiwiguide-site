@@ -168,7 +168,7 @@ function boot(answers, w0 = {}) {
       if (id === "q-mail-btn") return { id, setAttribute(n, v) { root.innerHTML = root.innerHTML.replace(new RegExp('( id="q-mail-btn"[^>]* ' + n + '=")[^"]*'), "$1" + v); } };
       if (els[id]) return els[id];
       // (w.email: what the email field holds, when a test says)
-      els[id] = Object.defineProperty(mk(id), "value", { get: () => (id === "q-email" ? (w.email === undefined ? "a@b.nz" : w.email) : "pw"), set(v) { if (id === "q-pass") w.passSet = v; } }); // (w.passSet: what the page put in the password field)
+      els[id] = Object.defineProperty(mk(id), "value", { get: () => (id === "q-email" ? (w.email === undefined ? "a@b.nz" : w.email) : "pw"), set(v) { if (id === "q-pass") w.passSet = v; if (id === "q-email") w.emailSet = v; } }); // (w.passSet, w.emailSet: what the page last put in those fields)
       if (id === "q-pass") Object.assign(Object.defineProperty(els[id], "type", { get: () => (root.innerHTML.match(/id="q-pass" type="(\w+)"/) || [])[1], set(v) { root.innerHTML = root.innerHTML.replace(/(id="q-pass" type=")\w+/, "$1" + v); } }),
         { name: "the password field", selectionStart: 0, selectionEnd: 0, focus() { document.activeElement = els[id]; }, setSelectionRange(a, b) { els[id].selectionStart = a; els[id].selectionEnd = b; } }); // (it takes focus and keeps its caret)
       return els[id];
@@ -4957,7 +4957,7 @@ test("sign-up: Apple, Google, then Continue with email, which opens the email fo
   assert.deepEqual([...p.html().matchAll(/<button type="button" class="q-(apple|google|mailbtn)"/g)].map((m) => m[1]), ["apple", "google", "mailbtn"]);
   assert.ok(p.html().includes('<button type="button" class="q-mailbtn" id="q-mail-btn" data-act="email" aria-expanded="false" aria-controls="q-mail">'));
   assert.ok(p.html().includes('<div id="q-mail" class="q-mail" role="region" aria-labelledby="q-mail-btn" hidden><form id="q-form"'), "a region named by its button");
-  assert.match(p.html(), /<p class="q-error" id="q-err" role="alert"><\/p><label class="q-optin">[^]*?<\/label><button type="submit" class="q-cta" id="q-go">Build my trip<\/button><\/form>/);
+  assert.match(p.html(), /<p class="q-error" id="q-err" role="alert"><\/p><label class="q-optin">[^]*?<\/label><button type="submit" class="q-cta" id="q-go" aria-describedby="q-err">Build my trip<\/button><\/form>/);
   assert.doesNotMatch(p.html(), /Confirm password|q-pass2/, "one password field");
   await p.click("email");
   assert.deepEqual(mailForm(p), { open: true, expanded: "true" }, "opened in place");
@@ -5157,7 +5157,7 @@ test("the paywall's card, and the trip page's, for a trip with no photo of its o
 
 // ---- Task V2: the flow redesign's small fixes (owner, 2026-12-03) ----
 test("V2 fix 12: the email form's button says Build my trip when creating an account (Sign in and Send reset email as they were), and true to it: the sign-up goes straight on to the trips built for them", async () => {
-  const go = (p) => (p.html().match(/<button type="submit" class="q-cta" id="q-go">([^<]*)<\/button>/) || [])[1];
+  const go = (p) => (p.html().match(/<button type="submit" class="q-cta" id="q-go" aria-describedby="q-err">([^<]*)<\/button>/) || [])[1];
   const p = boot(CHRIST_QT(), { email: "" });
   await tick();
   assert.equal(go(p), "Build my trip");
@@ -5179,7 +5179,7 @@ test("V2 fix 12: the email form's button says Build my trip when creating an acc
 
 // ---- The owner's phone round (2026-12-04): signing in after a sign-up with an email that has an account ----
 test("sign-up with an email that already has an account: Sign in instead, the email and password kept, and one tap signs in", async () => {
-  const go = (p) => (p.html().match(/<button type="submit" class="q-cta" id="q-go">([^<]*)<\/button>/) || [])[1];
+  const go = (p) => (p.html().match(/<button type="submit" class="q-cta" id="q-go" aria-describedby="q-err">([^<]*)<\/button>/) || [])[1];
   const p = boot(CHRIST_QT(), { email: "", signUpError: "EMAIL_EXISTS" });
   await tick();
   p.w.email = "has@b.nz";
@@ -5191,9 +5191,10 @@ test("sign-up with an email that already has an account: Sign in instead, the em
   assert.match(p.html(), /<h1 tabindex="-1">Sign in and we’ll build your trip<\/h1>/);
   assert.match(p.html(), /<p class="q-error" id="q-err" role="alert">That email already has an account\. Sign in instead\.<\/p>/);
   assert.deepEqual(mailForm(p), { open: true, expanded: "true" }, "the form open");
-  assert.equal(p.el("q-email").value, "has@b.nz", "the email kept");
+  assert.equal(p.w.emailSet, "has@b.nz", "the email kept: the last thing put in the field");
   assert.equal(p.w.passSet, "pw", "the password put back as typed");
-  assert.match(CODE, /document\.getElementById\("q-pass"\)\.value = pw;\s*document\.getElementById\("q-go"\)\.focus\(\);/, "focus on Sign in, scrolled into view");
+  // into the form drawn anew, so after render(); then Sign in focused and scrolled to, its button described by the error
+  assert.match(CODE, /render\(\);\s*document\.getElementById\("q-pass"\)\.value = pw;\s*var b = document\.getElementById\("q-go"\); b\.focus\(\); b\.scrollIntoView\(\{ block: "center" \}\);/, "focus on Sign in, scrolled into view");
   // the tap: a sign-in, not another sign-up, and on to the trips
   p.w.signUpError = null;
   const before = p.w.asked.length;
@@ -5201,8 +5202,9 @@ test("sign-up with an email that already has an account: Sign in instead, the em
   await tick(20);
   assert.deepEqual(p.w.asked.slice(before).filter((a) => /identitytoolkit/.test(a)).map((a) => a.match(/accounts:(\w+)/)[1]), ["signInWithPassword"]);
   assert.equal(step(p), "choice");
-  // only a sign-up switches: signing in with a wrong password stays a wrong password
-  assert.match(CODE, /acct\.mode === "create" && String\(err\.code \|\| ""\)\.split\(\/\[\\s:\]\/\)\[0\] === "EMAIL_EXISTS"/);
+  // only a sign-up switches (signing in with a wrong password stays a wrong password), and only on the account step: an answer
+  // that comes back after Back was tapped mid-call takes the old in-place error path, which minds missing fields
+  assert.match(CODE, /shown === "account" && acct\.mode === "create" && String\(err\.code \|\| ""\)\.split\(\/\[\\s:\]\/\)\[0\] === "EMAIL_EXISTS"/);
 });
 
 // ---- Task V2, fix round 1 (I1, M8 of its review): the first view's photos are sized only with the page at its top ----

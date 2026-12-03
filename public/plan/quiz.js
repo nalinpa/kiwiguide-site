@@ -1023,7 +1023,7 @@ if (typeof document !== "undefined") (function () {
         '<div id="q-mail" class="q-mail"' + (mode === "forgot" ? "" : ' role="region" aria-labelledby="q-mail-btn"') + (open ? "" : " hidden") + ">" +
         '<form id="q-form" class="q-form" novalidate><label>Email<input id="q-email" type="email" name="email" autocomplete="email" inputmode="email" required' + dby + "></label>" + pass +
         '<p class="q-error" id="q-err" role="alert">' + esc(acct.error) + "</p>" + box +
-        '<button type="submit" class="q-cta" id="q-go">' + (mode === "forgot" ? "Send reset email" : mode === "signin" ? "Sign in" : "Build my trip") + "</button></form>" + // (create: it signs up, then on to the trips built: afterSignIn)
+        '<button type="submit" class="q-cta" id="q-go"' + dby + ">" + (mode === "forgot" ? "Send reset email" : mode === "signin" ? "Sign in" : "Build my trip") + "</button></form>" + // (create: it signs up, then on to the trips built: afterSignIn)
         (mode === "create" ? "" : '<p class="q-alt">' + (mode === "signin" ? to("forgot", "Forgot password?") : to("create", "Create account")) + "</p>") + "</div>" + // (Sign in and Create account: under the title)
         (mode === "create" ? '<p class="q-terms">By creating an account you agree to the <a href="/terms/">Terms</a> and <a href="/privacy/">Privacy Policy</a>.</p>' : "");
     },
@@ -1428,7 +1428,7 @@ if (typeof document !== "undefined") (function () {
   function setDisabled(b) { Array.prototype.forEach.call(root.querySelectorAll("button"), function (x) { x.disabled = b; }); }
   function fieldFor(code) {
     var c = String(code || "").split(/[\s:]/)[0];
-    return c === "EMAIL_EXISTS" || c === "INVALID_EMAIL" ? "q-email" : c === "WEAK_PASSWORD" || c === "INVALID_LOGIN_CREDENTIALS" || c === "INVALID_PASSWORD" || c === "EMAIL_NOT_FOUND" ? "q-pass" : null;
+    return c === "INVALID_EMAIL" ? "q-email" : c === "WEAK_PASSWORD" || c === "INVALID_LOGIN_CREDENTIALS" || c === "INVALID_PASSWORD" || c === "EMAIL_NOT_FOUND" ? "q-pass" : null;
   }
   function newBody(t) { return tripBody(t || thisTrip(), startDateFor(st, new Date()), function () { return crypto.randomUUID(); }); }
   function finish(email, title, kept) {
@@ -1448,12 +1448,12 @@ if (typeof document !== "undefined") (function () {
     }
     // a sign-up with an email that already has an account: Sign in instead, with the email and password as typed, so one tap
     // signs in (owner, 2026-12-04: Sign in was only at the top of the page, out of sight under the form)
-    if (err && !session && acct.mode === "create" && String(err.code || "").split(/[\s:]/)[0] === "EMAIL_EXISTS") {
+    if (err && !session && shown === "account" && acct.mode === "create" && String(err.code || "").split(/[\s:]/)[0] === "EMAIL_EXISTS") {
       var pw = document.getElementById("q-pass").value;
       acct = { mode: "signin", error: authErrorMessage("EMAIL_EXISTS"), note: "", existing: null, email: acct.email, optIn: false };
       render();
       document.getElementById("q-pass").value = pw;
-      document.getElementById("q-go").focus(); // (scrolled into view, the error just above it; no keyboard)
+      var b = document.getElementById("q-go"); b.focus(); b.scrollIntoView({ block: "center" }); // (the error just above it; no keyboard)
       return;
     }
     if (err && typeof err.code === "string") { setDisabled(false); var m = authErrorMessage(err.code); setErr(m, fieldFor(err.code)); return; }

@@ -309,8 +309,9 @@ test("revealState: loading, error, then the builder's options", () => {
 test("breakLine: the start town and days, then the vibe's photo", () => {
   const b1 = Q.breakLine(1, { start: "dunedin", days: 12 });
   assert.equal(b1.line, "Dunedin, 12 days. A southern city with real character and a wild peninsula where albatross, penguins and seals live just out of town.");
-  assert.match(b1.img, /^https:\/\/api\.blacksands\.app\/images\/southislandguide\//);
-  assert.equal(b1.credit, "");
+  // its photo is the start town's card photo, which break 1 draws itself (pagewire.test.js: the photo breaks): none of its own
+  assert.deepEqual(["img" in b1, "credit" in b1], [false, false]);
+  assert.match(Q.TOWNS.find((x) => x.id === "dunedin").img, /^https:\/\/api\.blacksands\.app\/images\/southislandguide\//);
   // the owner's lines (2026-11-23), after the town and the days (no "Good pick.": owner, 2026-11-23)
   const want = {
       "queenstown": "Lake and mountains in every direction and more adventure than you could pack into a month.",
@@ -322,7 +323,7 @@ test("breakLine: the start town and days, then the vibe's photo", () => {
   };
   for (const [t, line] of Object.entries(want)) {
     const b = Q.breakLine(1, { start: t, days: 7 });
-    assert.ok(b.img, t);
+    assert.ok(Q.TOWNS.find((x) => x.id === t).img, t);
     assert.equal(b.line, Q.TOWNS.find((x) => x.id === t).name + ", 7 days. " + line, t);
   }
   const photo = (vibes) => Q.breakLine(2, { vibes }).img;
@@ -905,7 +906,7 @@ test("a free trip keeps Save and open in the app; a bought one shows Unlock this
   assert.match(pageSrc, /free: o\.kind === "suggested" && !!/);
 });
 
-test("the whole trip shows before it's unlocked: the view and its taps never ask if it is locked; the button, the line above it and the saves do", () => {
+test("the whole trip shows before it's unlocked: the view and its taps never ask if it is locked; the button, the line under it and the saves do", () => {
   // one view for every trip (what it shows, trip by trip: pagewire.test.js)
   const paint = fn("paintTrip");
   assert.doesNotMatch(paint, /lock/i);

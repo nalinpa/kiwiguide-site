@@ -160,7 +160,7 @@ test("BF-9: while the page closes, taps on the quiz's header and screen wait (qu
   assert.deepEqual(rule.map((r) => r.trim()), ["body.q-calm > .q-head, body.q-calm > .q-main { pointer-events: none; }"], "only the header and the quiz, and only while calm");
   const page = readFileSync(new URL("../public/plan/index.html", import.meta.url), "utf8");
   assert.match(page, /<body class="quiz">\s*<header class="q-head">[^]*<\/header>\s*<main id="q" class="q-main">/, "both are the body's own children (the dialog is added to the body, beside them)");
-  assert.match(page, /\/styles\.css\?v=44"/, "a new version of the stylesheet"); // (Part C, its fix of Part L's M2, then the flow gauntlet's port)
+  assert.match(page, /\/styles\.css\?v=45"/, "a new version of the stylesheet"); // (Part C, its fix of Part L's M2, the flow gauntlet's port and its fix round 1)
 });
 
 test("F-4: an answer card still grows to fill the screen, to 96px at most, from 56px; one let out (quiz.js fitCards) is as tall as its words; in the iPad grid every card is", () => {
@@ -189,7 +189,7 @@ test("F-1, fix round 1: on very short screens (480px or less, in px so larger te
   assert.equal(short.trim().split("}").filter((r) => r.trim()).length, 1, "only that rule");
   assert.doesNotMatch(base(), /\.q-secure\s*\{/, "on other screens it shows");
   const page = readFileSync(new URL("../public/plan/index.html", import.meta.url), "utf8");
-  assert.match(page, /\/styles\.css\?v=44"/, "a new version of the stylesheet"); // (Part C, its fix of Part L's M2, then the flow gauntlet's port)
+  assert.match(page, /\/styles\.css\?v=45"/, "a new version of the stylesheet"); // (Part C, its fix of Part L's M2, the flow gauntlet's port and its fix round 1)
 });
 
 // (the trip page's round 4: Why this trip? is one panel joined to the trip's card, a row a reason, each one sentence)
@@ -241,7 +241,7 @@ test("L-1: the box in the form's place while it loads is in the page's flow, bes
   assert.match(decl(short, ".q-loading"), /flex-direction:\s*row;\s*align-items:\s*flex-start;[^}]*font-size:\s*min\(1\.0625rem, max\(18px, 18px \+ \(100vh - 460px\) \* 0\.05\)\);/);
   assert.match(decl(short, ".q-loading::before"), /width:\s*1\.25em;\s*height:\s*1\.25em;/, "a spinner the size of the words");
   const page = readFileSync(new URL("../public/plan/index.html", import.meta.url), "utf8");
-  assert.match(page, /\/styles\.css\?v=44"/, "a new version of the stylesheet"); // (Part C, its fix of Part L's M2, then the flow gauntlet's port)
+  assert.match(page, /\/styles\.css\?v=45"/, "a new version of the stylesheet"); // (Part C, its fix of Part L's M2, the flow gauntlet's port and its fix round 1)
 });
 
 test("C-4: the calendar: seven columns sharing the width (a 320px screen fits them, at 200% text too), days and month buttons 44px tall at least, the trip's days a band with edges and its ends framed and filled (not only a colour), a focus ring; nothing inline", () => {
@@ -262,11 +262,27 @@ test("C-4: the calendar: seven columns sharing the width (a 320px screen fits th
   assert.match(decl(base(), ".q-cal h2"), /max-width:\s*none;/, "not the site's 22ch heading");
   // the content security policy allows no inline styles: none in the quiz's markup
   assert.doesNotMatch(readFileSync(new URL("../public/plan/quiz.js", import.meta.url), "utf8"), /style="/);
-  assert.match(readFileSync(new URL("../public/plan/index.html", import.meta.url), "utf8"), /\/styles\.css\?v=44"/, "a new version of the stylesheet");
+  assert.match(readFileSync(new URL("../public/plan/index.html", import.meta.url), "utf8"), /\/styles\.css\?v=45"/, "a new version of the stylesheet");
 });
 
 test("L-1 (the review's M2): the pay button's words while it waits read as well as when it's on (white on green at full strength, about 5:1; dimmed to 60% it was about 2.5:1); every other button that's off is still dimmed", () => {
   assert.match(decl(base(), ".q-cta.q-wait:disabled"), /^[^{]*\{ opacity: 1; $/, "only its opacity");
   assert.match(decl(base(), "button.q-cta:disabled"), /opacity:\s*0\.6;/);
-  assert.match(readFileSync(new URL("../public/plan/index.html", import.meta.url), "utf8"), /\/styles\.css\?v=44"/, "a new version of the stylesheet");
+  assert.match(readFileSync(new URL("../public/plan/index.html", import.meta.url), "utf8"), /\/styles\.css\?v=45"/, "a new version of the stylesheet");
+});
+
+// Fix round 1 of the port (the review's M3): a ring in ink where there was only the site's yellow (about 1.5:1 on the page in light)
+// or, on a field in error (its edge stays red), a faint glow
+test("focus: a field in error, the paywall's questions and its day strip show focus in ink, 3:1 or more on the page and its panels, light and dark", () => {
+  const err = '.q-form input[aria-invalid="true"]:focus-visible';
+  assert.match(decl(base(), err), /outline:\s*2px solid var\(--ink\);\s*outline-offset:\s*2px;/);
+  assert.ok(css.indexOf(err) > css.indexOf(".q-form input:focus-visible {"), "after the plain field's, whose outline is see-through");
+  assert.match(decl(base(), ".q-faq summary:focus-visible"), /outline:\s*3px solid var\(--ink\);/);
+  assert.match(decl(base(), ".q-strip:focus-visible"), /outline-color:\s*var\(--ink\);/, "over the site's ring for a tab stop (its width and offset)");
+  const tok = (name) => [...css.matchAll(new RegExp("--" + name + ": *(#[0-9a-fA-F]{6});", "g"))].map((m) => m[1]);
+  const lum = (h) => { const v = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+  const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  const [ink, paper, bar] = [tok("ink"), tok("paper"), tok("bar")];
+  assert.deepEqual([ink.length, paper.length, bar.length], [2, 2, 2], "light, then dark");
+  for (const m of [0, 1]) for (const ground of [paper[m], bar[m]]) assert.ok(ratio(ink[m], ground) >= 3, (m ? "dark" : "light") + ": " + ink[m] + " on " + ground);
 });

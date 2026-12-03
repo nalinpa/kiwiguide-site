@@ -347,13 +347,13 @@ function revealState(load, ans, build) {
   return build(load.data, load.pack, ans);
 }
 
-// The photo breaks: 1 after "Where does your trip finish?" (the start town's card photo), 2 after the vibe. Each: its title (head),
-// the line under it (body), its photo and the photo's credit, its button, saying the step it opens (next: always the one after it,
-// quiz.js "next"), and line, the owner's words in one string (test/quiz.test.js)
+// The photo breaks: 1 after "Where does your trip finish?" (the start town's card photo, which screens.break1 draws itself), 2
+// after the vibe. Each: its title (head), the line under it (body), its button, saying the step it opens (next: always the one after
+// it, quiz.js "next"), and line, the owner's words in one string (test/quiz.test.js); break 2 its photo and the photo's credit too
 function breakLine(n, st) {
   if (n === 1) {
     var t = TOWNS.filter(function (x) { return x.id === st.start; })[0];
-    return { line: t.name + ", " + st.days + " days. " + t.fact, head: "Your trip so far", body: t.fact, next: "Next: when you’re going", img: t.img, credit: "" };
+    return { line: t.name + ", " + st.days + " days. " + t.fact, head: "Your trip so far", body: t.fact, next: "Next: when you’re going" };
   }
   var vibes = st.vibes || [];
   var p = VIBE_PHOTOS.filter(function (x) { return vibes.indexOf(x.vibe) >= 0; })[0] || VIBE_PHOTOS[VIBE_PHOTOS.length - 1];
@@ -657,7 +657,7 @@ if (typeof document !== "undefined") (function () {
   var tv = { pick: null, view: "trip", day: 0 };
   var WIDE = matchMedia("(min-width: 1024px)"); // side by side: the same query as styles.css
   // Every trip shows whole (owner, 2026-12-02): a locked one, still to be unlocked, looks and works like any other, and only its
-  // button and the line above it differ. Seeing it isn't owning it: the checks before each save ask locked, not what is shown.
+  // button and the line under it differ. Seeing it isn't owning it: the checks before each save ask locked, not what is shown.
   // An account the page hasn't read (or couldn't) is never taken for premium: only an answer saying premium makes a
   // hand-checked trip owned (saved like a free one, W12). Its button still re-reads the account before saving.
   var acctEnt = null, entLoading = false;
@@ -688,19 +688,16 @@ if (typeof document !== "undefined") (function () {
     getEntitlements(net(), s.idToken).then(function (e) { if (session !== s || acctEnt) return; acctEnt = e; if (e.premium) showOwned(); }, function () { /* unread: still locked */ }).then(function () { if (session === s) entLoading = false; });
   }
   // That answer (or an unlock's own read of the account, BF-10) can come while the trip is being read, so only what it changes is
-  // changed, on a hand-checked trip's screen: its button (the same one, so it keeps the focus), and the words of the line above it.
-  // What is being read stays where it is (F-6): scrolled past the line's start, the trip moves by the difference in their height, so
-  // the scroll does too; at the top, or with the line still in view, the scroll stays, so the title and all above the line stay put.
-  // Any other screen is drawn right when it is next shown.
+  // changed, on a hand-checked trip's screen: its button (the same one, so it keeps the focus), and the words of the line under it.
+  // Both are in the bar seen at the screen's foot, after everything else (styles.css .q-tbar), so however much they grow nothing
+  // above them moves and the scroll stays (F-6). Any other screen is drawn right when it is next shown.
   function showOwned() {
-    var t = thisTrip(), b = root.querySelector('[data-act="unlock"]'), line = document.getElementById("q-unlock-line"), el = document.getElementById("tv");
+    var t = thisTrip(), b = root.querySelector('[data-act="unlock"]'), line = document.getElementById("q-unlock-line");
     if (!b || !line || !t || t.kind !== "suggested" || t.free) return; // only a hand-checked trip's screen has both
     var lock = locked(t), words = unlockLine(t);
     if (line.textContent === words) return;
-    var y = el.getBoundingClientRect().top, past = line.getBoundingClientRect().top < root.getBoundingClientRect().top;
     line.textContent = words;
     if (!acct.error) b.textContent = lock ? "Unlock this trip" : "Save and open in the app"; // else it says Try again, as reveal() has it
-    if (past) root.scrollTop += el.getBoundingClientRect().top - y;
   }
   // the trip with each day's date, as tripBody dates the saved trip (the trip page and the paywall's days)
   function dated(t) { var start = startDateFor(st, new Date()); return Object.assign({}, t, { days: t.days.map(function (d, i) { return Object.assign({}, d, { date: addDays(start, i) }); }) }); }
@@ -917,7 +914,7 @@ if (typeof document !== "undefined") (function () {
             '<span class="q-trip-text"><b class="q-badge ' + (built ? "q-built" : "q-sugg") + '">' + (built ? "Built for you" : "Hand-checked trip") + "</b><strong>" + esc(t.label) + "</strong><span>" + esc(routeLine(t)) + "</span><em>" + days(t.days.length) + " · " + esc(endLabel(t)) + "</em></span></button>";
         }).join("");
     },
-    // The trip, with one button: Save and open in the app (owner, 2026-11-26), or Unlock This Trip for a locked one
+    // The trip, with one button: Save and open in the app (owner, 2026-11-26), or Unlock this trip for a locked one
     // (which shows whole too). Never saved here: render sends a saved one to done.
     reveal: function () {
       var t = thisTrip(), w = whenLabel(t.days.length), sline = seasonLine((whenOf(st, new Date()) || {}).season), acts = st.activities, dialog = "";
@@ -1407,7 +1404,7 @@ if (typeof document !== "undefined") (function () {
     finish(session.email, acct.existing.title || "Your trip", true);
   }
 
-  // ---- Unlock This Trip (a trip that isn't free). One unlock at a time, made when Unlock is clicked; account.js holds the order
+  // ---- Unlock this trip (a trip that isn't free). One unlock at a time, made when Unlock is clicked; account.js holds the order
   // (Replace or Keep, pay, wait for the grant, save, spend) and checks each step, this is its screens. Prices are only ever
   // what /offers says (priceLabel); nothing here names one.
   var STRIPE_JS = "https://js.stripe.com/dahlia/stripe.js"; // from Stripe, as it requires (never self-hosted); loaded as the paywall opens to sell something (L-2)
@@ -1563,16 +1560,17 @@ if (typeof document !== "undefined") (function () {
   // days and when, in the trip page's words. Text only. G-4: How it works, after What's included (both only while selling).
   function showPrice() {
     var u = unlock, o = u.offer, t = u.trip, w = whenLabel(t.days.length);
-    if (!u.shown) { u.shown = true; track("paywall_shown"); }
     if (STRIPE_KEY !== "pk_test_REPLACE_BEFORE_PREVIEW") loadStripe().catch(function () { /* the pay tap asks again */ }); // L-2: the form's script, while they read (none while payments aren't set up)
     showU('<h2 id="u-h">Unlock this trip</h2>' + (ANDROID && '<p class="q-warn">' + ANDROID + "</p>") +
       '<div class="q-paytrip">' + hero(photosOf(t)) +
         // its name in groups that wrap whole (styles.css .q-grp); where it goes, then its days and dates on a line of their own
         "<p>" + groups(t.label) + "</p><p>" + esc(areaName(t.start) + (t.end === t.start ? " and back" : " → " + areaName(t.end))) + ' <span class="q-nb">' +
         days(t.days.length) + (w ? " · " + esc(w) : "") + "</span></p></div>" +
-      "<p>" + WORDS.paid + "</p>" + includedList(o) + dayStrip(t) + SHOTS + HOW + FAQ,
+      // (the day strip only with the trip view: tripview.js lost on the way, one dropped request, leaves the rest to sell)
+      "<p>" + WORDS.paid + "</p>" + includedList(o) + (window.TripView ? dayStrip(t) : "") + SHOTS + HOW + FAQ,
       '<div class="q-pay-bar"><p class="q-error" id="u-err" role="alert"></p>' +
       buttons('<button type="button" class="q-cta" data-u="pay">Unlock for ' + esc(priceLabel(u.offer.priceCents, u.offer.currency)) + "</button>" + ONCE, LATER) + "</div>");
+    if (!u.shown) { u.shown = true; track("paywall_shown"); } // once it is drawn: a page that couldn't be drawn was never shown
   }
   // each item reads as its name, then its line, after its picture (role: Safari drops an unbulleted list's). The pictures are
   // drawn on a teal tile (styles.css): sign yellow (currentColor), white, and the warm red only on yellow.

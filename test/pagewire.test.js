@@ -110,7 +110,7 @@ function boot(answers, w0 = {}) {
     return o; };
   const root = mk("q"), bar = mk("bar"), back = mk("back"), body = mk("body"), dialogs = [];
   root.contains = (x) => !!x && x !== body; // (Part C, fix round 1: focus on the page's body is outside the quiz)
-  // the page focuses and relabels buttons it just drew; the unlock button and the line above it can also be changed in place
+  // the page focuses and relabels buttons it just drew; the unlock button and the line under it can also be changed in place
   const line = /<p class="q-lead" id="q-unlock-line">([^<]*)<\/p>/, label = /(data-act="unlock">)[^<]*/, firstLead = /<p class="q-lead"[^>]*>[^<]*<\/p>/;
   // BF-9: the page's classes (q-calm: taps on the quiz are paused); a tap is dropped while they are
   body.classList = { on: new Set(), toggle(n, v) { if (v === undefined ? !this.on.has(n) : v) this.on.add(n); else this.on.delete(n); }, contains(n) { return this.on.has(n); } };
@@ -126,13 +126,12 @@ function boot(answers, w0 = {}) {
     return el;
   };
   body.appendChild = (d) => { dialogs.push(d); };
-  // the trip view: how often it is drawn, and 60px further down the page while the line about unlocking is above it
+  // the trip view: how often it is drawn
   const tvEl = mk("tv");
   let tvHtml = "";
   w.tvDrawn = 0;
   Object.defineProperty(tvEl, "innerHTML", { get: () => tvHtml, set(v) { tvHtml = v; w.tvDrawn++; } });
   tvEl.querySelector = () => ({ offsetLeft: 0, offsetWidth: 0, parentNode: { scrollLeft: 0, clientWidth: 0 } });
-  tvEl.getBoundingClientRect = () => { const m = root.innerHTML.match(line); return { top: 100 + (m ? (/Premium/.test(m[1]) ? 84 : 60) : 0) + (/data-act="unlock">Save and/.test(root.innerHTML) ? 20 : 0) - root.scrollTop }; };
   const focusable = (d) => {
     let html = "", kids = {};
     // (L-1: a button's words, as drawn until the page changes them, and its classes)
@@ -156,8 +155,7 @@ function boot(answers, w0 = {}) {
       if (id === "tv") return tvEl;
       // Part C, fix round 1: drawing the months anew takes the days that were there, so a day that had focus loses it, as in a browser
       if (id === "q-cal-months" && !els[id]) { let h = ""; els[id] = Object.defineProperty(mk(id), "innerHTML", { get: () => h, set(v) { h = v; if (/^day /.test((document.activeElement || {}).name || "")) document.activeElement = body; } }); }
-      // (F-6: the line starts 40px down the quiz, so its top is above the quiz's own, at 0, once it has scrolled past 40)
-      if (id === "q-unlock-line") return { id, get textContent() { return (root.innerHTML.match(line) || [])[1]; }, set textContent(v) { root.innerHTML = root.innerHTML.replace(line, (m, x) => m.replace(x, v)); }, remove() { root.innerHTML = root.innerHTML.replace(line, ""); }, getBoundingClientRect: () => ({ top: 40 - root.scrollTop }) };
+      if (id === "q-unlock-line") return { id, get textContent() { return (root.innerHTML.match(line) || [])[1]; }, set textContent(v) { root.innerHTML = root.innerHTML.replace(line, (m, x) => m.replace(x, v)); }, remove() { root.innerHTML = root.innerHTML.replace(line, ""); } };
       // the sign-up's round 3: the email form behind Continue with email, that button, and the password field's type (its eye), each
       // read from and written to what is drawn, so a test reads the screen
       if (id === "q-mail") return { id, get hidden() { return / id="q-mail"[^>]* hidden>/.test(root.innerHTML); }, set hidden(v) { root.innerHTML = root.innerHTML.replace(/( id="q-mail"[^>]*?)( hidden)?>/, (m, a) => a + (v ? " hidden" : "") + ">"); } };
@@ -165,7 +163,8 @@ function boot(answers, w0 = {}) {
       if (els[id]) return els[id];
       // (w.email: what the email field holds, when a test says)
       els[id] = Object.defineProperty(mk(id), "value", { get: () => (id === "q-email" ? (w.email === undefined ? "a@b.nz" : w.email) : "pw"), set() {} });
-      if (id === "q-pass") Object.defineProperty(els[id], "type", { get: () => (root.innerHTML.match(/id="q-pass" type="(\w+)"/) || [])[1], set(v) { root.innerHTML = root.innerHTML.replace(/(id="q-pass" type=")\w+/, "$1" + v); } });
+      if (id === "q-pass") Object.assign(Object.defineProperty(els[id], "type", { get: () => (root.innerHTML.match(/id="q-pass" type="(\w+)"/) || [])[1], set(v) { root.innerHTML = root.innerHTML.replace(/(id="q-pass" type=")\w+/, "$1" + v); } }),
+        { name: "the password field", selectionStart: 0, selectionEnd: 0, focus() { document.activeElement = els[id]; }, setSelectionRange(a, b) { els[id].selectionStart = a; els[id].selectionEnd = b; } }); // (it takes focus and keeps its caret)
       return els[id];
     },
     createElement(tag) { return tag === "dialog" ? focusable(mk("dialog")) : mk(tag); },
@@ -270,6 +269,8 @@ function boot(answers, w0 = {}) {
     },
     later(ms) { skew += ms; },
     get focus() { return document.activeElement === body ? "nothing" : document.activeElement.name; },
+    // focus leaves what had it (a touch on a button can take it, as can a key on one the stand-in doesn't name)
+    blur() { document.activeElement = body; },
     async land() { while (slow.length) { slow.shift()(); await tick(); } },
     async timeUp() { for (const x of [...timers].filter((y) => y.ms === 1000)) { timers.delete(x); x.f(); } await tick(); },
     // moves the clock on, running what falls due on the way
@@ -1832,7 +1833,7 @@ test("E-3: coming back from Google or Apple signs in and saves nothing, with a t
   }
 });
 
-test("E-3: a late Premium answer changes only the button and the line above it: the day, the place on the page and the rest of the trip stay", async () => {
+test("E-3: a late Premium answer changes only the button and the line under it: the day, the place on the page and the rest of the trip stay", async () => {
   for (const wide of [false, true]) {
     const p = await shown(CHRIST_QT(), HAND, { wide, premium: true, hold: ENT });
     assert.deepEqual([line(p), topButton(p)], [MORE_LINE, UNLOCK], "not read yet");
@@ -1846,7 +1847,7 @@ test("E-3: a late Premium answer changes only the button and the line above it: 
     assert.deepEqual([line(p), topButton(p)], [OWNED_LINE, OWNED], "the line says it's included, and the button saves");
     assert.ok(p.html().endsWith("<!--drawn once-->"), "nothing else is drawn again");
     assert.deepEqual([view(p), openDay(p), p.w.tvDrawn], [was, ["days", "2"], drawn], "day 3, untouched");
-    assert.equal(p.root.scrollTop, 544, "the trip is now 44px further down the page (the words and the button are taller): what they were reading stays where it was");
+    assert.equal(p.root.scrollTop, 500, "the words and the button are in the bar at the screen's foot: nothing above them moves, so the scroll stays");
     await p.click("unlock");
     assert.deepEqual([p.w.saves.length, p.w.checkouts, p.w.spends.length], [1, 0, 0], "and the button saves it, as an owned trip");
   }
@@ -3210,7 +3211,7 @@ test("BF-11: a late Premium answer changes only the line's words and the button,
   p.w.release();
   await tick(30);
   assert.deepEqual([line(p), topButton(p), p.html().includes('<p class="q-lead">Why this trip?</p>')], [OWNED_LINE_3, OWNED, true], "only its own line");
-  assert.equal(p.root.scrollTop, 344, "taller words and a taller button: the trip stays where it was on the screen");
+  assert.equal(p.root.scrollTop, 300, "taller words and a taller button, in the bar at the foot: the trip stays where it was on the screen, with no scroll");
   await p.move(-1);
   await p.pick(HAND);
   assert.deepEqual([line(p), topButton(p)], [OWNED_LINE_3, OWNED], "drawn again, owned: the same words");
@@ -3411,9 +3412,10 @@ test("F-4: a card whose words need more than 96px is let out to fit them, measur
   assert.deepEqual(out(), [false, false, true, true, false], "the fonts arrived");
 });
 
-test("F-6: a late Premium answer with the visitor at the top, or with the line in view: no scroll, so nothing above it moves, however much the words grow; once they've scrolled past its start, the trip stays where it was", async () => {
-  // the line's top is 40px down the quiz (the stand-in), and the words and button grow 44px
-  for (const [from, to] of [[0, 0], [30, 30], [40, 40], [41, 85], [300, 344], [500, 544]]) {
+// (fix round 1 of the port, the review's M1: the line and the button are in the bar seen at the screen's foot, after everything else,
+// so their growing words move nothing above them: the page never scrolls for them, wherever the visitor is)
+test("F-6: a late Premium answer, wherever the visitor is on the page: no scroll, so nothing they are reading moves, however much the words grow", async () => {
+  for (const [from, to] of [[0, 0], [30, 30], [40, 40], [41, 41], [300, 300], [500, 500]]) {
     const p = await shown(CHRIST_QT(), HAND, { premium: true, hold: ENT });
     p.root.scrollTop = from;
     p.w.release();
@@ -5006,6 +5008,50 @@ test("sign-up: the password's eye shows and hides it, its pressed state and its 
   const down = { prevented: false, preventDefault() { down.prevented = true; }, target: { closest: (s) => (s === '[data-act="eye"]' ? eye : null) } };
   p.root.fire("mousedown", down);
   assert.ok(down.prevented);
+  // (fix round 1, the review's M4) a pointer tap while typing, when focus leaves the field all the same (a touch can move it to the
+  // button): the field gets it back, its caret where it was, as it shows its words
+  const pw = p.el("q-pass"), onEye = { target: { closest: (s) => (s === '[data-act="eye"]' ? eye : null) }, preventDefault() {} };
+  pw.focus();
+  pw.setSelectionRange(2, 4);
+  p.root.fire("pointerdown", onEye);
+  p.root.fire("mousedown", onEye);
+  p.blur();
+  pw.setSelectionRange(0, 0);
+  await tap();
+  assert.deepEqual([field(), p.focus, pw.selectionStart, pw.selectionEnd], ["text", "the password field", 2, 4], "focus and the caret back in the field");
+  // from the keyboard (no pointer first): focus stays where it was, and the caret too
+  p.blur();
+  await tap();
+  assert.deepEqual([field(), p.focus, pw.selectionStart, pw.selectionEnd], ["password", "nothing", 2, 4], "a key on the button: focus stays with the button");
+  // a pointer tap that started outside the field: nothing to give back
+  p.root.fire("pointerdown", onEye);
+  await tap();
+  assert.deepEqual([field(), p.focus], ["text", "nothing"]);
+});
+
+// ---- Fix round 1 of the port (the review's I1): the paywall without the trip view ----
+test("I1: with tripview.js lost on the way (one dropped request), Unlock still shows the price, with no day strip, and paywall_shown counts it once, as with it", async () => {
+  const run = async (w0) => {
+    const p = await atTrip(w0);
+    await p.click("unlock");
+    assert.ok(isPage(p), "the selling page");
+    const page = p.udHtml(), first = shownTimes(p);
+    await p.dlg("later");
+    await p.click("unlock");
+    return { p, page, first, again: shownTimes(p) };
+  };
+  const lost = await run({ code: (c) => c.replace(pub("tripview.js"), "") }), whole = await run({});
+  assert.match(lost.p.tv.innerHTML, /Your days would not show\. Reload the page to see them\./, "the trip page says so (tripview.js lost)");
+  assert.match(lost.page, /<button type="button" class="q-cta" data-u="pay">Unlock for \$20\.00<\/button>/, "the price");
+  assert.doesNotMatch(lost.page, /u-days-h|q-strip|We couldn't reach payments/, "no day strip, and no failure");
+  assert.ok(lost.page.includes(SHOTS_PART) && lost.page.includes(HOW_IT_WORKS + FAQ_PART), "the rest of the page as ever");
+  assert.ok(whole.page.includes(DAYS_PART), "(with the trip view: its days)");
+  assert.equal(lost.page, whole.page.replace(/<section class="q-more"><h3 id="u-days-h">.*?<\/section>/, ""), "the same page, less the day strip");
+  assert.deepEqual([lost.first, lost.again], [1, whole.again], "counted once, and as often as with the trip view");
+  assert.equal(whole.first, 1);
+  // drawn first, then counted: a page that couldn't be drawn was never shown
+  const fnAt = CODE.indexOf("  function showPrice("), body = CODE.slice(fnAt, CODE.indexOf("\n  }\n", fnAt));
+  assert.ok(body.indexOf("showU(") > 0 && body.indexOf('track("paywall_shown")') > body.indexOf("showU("), body.slice(0, 200));
 });
 
 test("the trip so far, at the foot of every question after the first: only the answers to the steps before it (Back to a question never shows its own), never on the start, a break or from the account step on", async () => {

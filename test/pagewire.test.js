@@ -4088,7 +4088,8 @@ test("C-2: another season or month clears the date, the same one keeps it; the d
   await p.go("dates");
   assert.equal(step(p), "dates");
   assert.equal(cls(p, Z.plusDays(d, 9)), "q-day q-last");
-  assert.equal(soFar(p), "Christchurch → Queenstown ∙ 10 days ∙ " + Z.monthName(ymOf(summer()[1])), "the trip so far: the new days"); // (no date drawn yet: the month)
+  assert.equal(soFar(p), undefined, "no trip so far on the calendar (V2 fix 18)");
+  assert.match(calSum(p), new RegExp("^" + tripDates(d, Z.plusDays(d, 9)) + " ∙ 10 days \/ Christchurch → Queenstown$"), "its own line: the new days, and where it goes");
 });
 
 // (which saved quiz keeps the trip picked is cleanState's, in calendar.test.js: answering the calendar changes the date, which clears it)
@@ -4219,7 +4220,7 @@ test("C-4: the calendar page: its line and heading, the month it opens on, one t
   await tick();
   assert.equal(step(p), "dates");
   assert.match(p.html(), /^<div class="q-ask"><h1 tabindex="-1">When does your trip start\?<\/h1><\/div>/);
-  assert.equal(soFar(p), "Christchurch → Queenstown ∙ 4 days ∙ " + Z.monthName(ym), "the trip so far: where, how long and the month they chose");
+  assert.equal(soFar(p), undefined, "no trip so far on the calendar: its own line says the route and the days, and the dates as they are picked (V2 fix 18)");
   assert.deepEqual([months(p), p.el("q-cal-title").textContent], [[ym], Z.monthName(ym)], "the month they chose");
   assert.deepEqual([stops(p), contOff(p)], [[ym + "-01" > first ? ym + "-01" : first], true], "one tab stop; Continue off");
   assert.match(p.html(), /<button type="button" class="q-cta" id="q-cal-go" data-act="dates" disabled>Continue<\/button>/);
@@ -4280,7 +4281,7 @@ test("C-4: a trip that runs into the next month shows that month below it; a pic
   // 2 days, back where they started: one town
   const q = boot(CHCH(2, { season: "summer", month: summer()[1], date: null }));
   await tick();
-  assert.equal(soFar(q), "Christchurch and back ∙ 2 days ∙ " + Z.monthName(ym), "the trip so far: one town, and back");
+  assert.equal(soFar(q), undefined, "no trip so far on the calendar (V2 fix 18)");
   await q.click("day", d);
   assert.deepEqual([cls(q, d), cls(q, Z.plusDays(d, 1)), months(q)], ["q-day q-first", "q-day q-last", [ym]]);
   assert.equal(calSum(q), tripDates(d, Z.plusDays(d, 1)) + " ∙ 2 days / Christchurch");
@@ -4937,7 +4938,7 @@ test("H fix round 1 (M5): a pay tap answered 503 grant_pending says a payment is
 const Q = req("../public/plan/quiz.js");
 const mailForm = (p) => { const m = p.html().match(/<div id="q-mail"[^>]*>/); return m && { open: !/ hidden>$/.test(m[0]), expanded: (p.html().match(/id="q-mail-btn"[^>]* aria-expanded="(\w+)"/) || [])[1] }; };
 
-test("sign-up: Apple, Google, then Continue with email, which opens the email form in place and keeps it open; the email box sits just above Create account", async () => {
+test("sign-up: Apple, Google, then Continue with email, which opens the email form in place and keeps it open; the email box sits just above Build my trip", async () => {
   const p = boot(CHRIST_QT(), { email: "" });
   await tick();
   assert.equal(step(p), "account");
@@ -4945,7 +4946,7 @@ test("sign-up: Apple, Google, then Continue with email, which opens the email fo
   assert.deepEqual([...p.html().matchAll(/<button type="button" class="q-(apple|google|mailbtn)"/g)].map((m) => m[1]), ["apple", "google", "mailbtn"]);
   assert.ok(p.html().includes('<button type="button" class="q-mailbtn" id="q-mail-btn" data-act="email" aria-expanded="false" aria-controls="q-mail">'));
   assert.ok(p.html().includes('<div id="q-mail" class="q-mail" role="region" aria-labelledby="q-mail-btn" hidden><form id="q-form"'), "a region named by its button");
-  assert.match(p.html(), /<p class="q-error" id="q-err" role="alert"><\/p><label class="q-optin">[^]*?<\/label><button type="submit" class="q-cta" id="q-go">Create account<\/button><\/form>/);
+  assert.match(p.html(), /<p class="q-error" id="q-err" role="alert"><\/p><label class="q-optin">[^]*?<\/label><button type="submit" class="q-cta" id="q-go">Build my trip<\/button><\/form>/);
   assert.doesNotMatch(p.html(), /Confirm password|q-pass2/, "one password field");
   await p.click("email");
   assert.deepEqual(mailForm(p), { open: true, expanded: "true" }, "opened in place");
@@ -5054,13 +5055,13 @@ test("I1: with tripview.js lost on the way (one dropped request), Unlock still s
   assert.ok(body.indexOf("showU(") > 0 && body.indexOf('track("paywall_shown")') > body.indexOf("showU("), body.slice(0, 200));
 });
 
-test("the trip so far, at the foot of every question after the first: only the answers to the steps before it (Back to a question never shows its own), never on the start, a break or from the account step on", async () => {
+test("the trip so far, under the answers of every question after the first: only the answers to the steps before it (Back to a question never shows its own), never on the start, a break, the calendar (V2 fix 18) or from the account step on; each part after the first whole, with its dot in front (V2 fix 17)", async () => {
   const d = ymOf(summer()[1]) + "-10", dates = tripDates(d, Z.plusDays(d, 3)), to = "Christchurch → Queenstown";
   const p = boot(CAL({ date: d }));
   await tick();
   const want = {
     start: undefined, band: "From Christchurch", days: "From Christchurch ∙ A long weekend", finish: "From Christchurch ∙ 4 days", break1: undefined,
-    season: to + " ∙ 4 days", month: to + " ∙ 4 days ∙ Summer", dates: to + " ∙ 4 days ∙ " + Z.monthName(ymOf(summer()[1])),
+    season: to + " ∙ 4 days", month: to + " ∙ 4 days ∙ Summer", dates: undefined, // (the calendar's own line instead: V2 fix 18)
     pace: to + " ∙ " + dates, drive: to + " ∙ " + dates, who: to + " ∙ " + dates, age: to + " ∙ " + dates, vibe: to + " ∙ " + dates, break2: undefined,
     into: to + " ∙ " + dates, food: to + " ∙ " + dates, heard: to + " ∙ " + dates, account: undefined,
   };
@@ -5069,6 +5070,8 @@ test("the trip so far, at the foot of every question after the first: only the a
     assert.equal(step(p), name);
     assert.equal(soFar(p), line, name);
     assert.equal((p.html().match(/q-sofar/g) || []).length, line ? 1 : 0, name + ": once at most");
+    // a line never ends on a dot: each part after the first is kept whole with the dot in front of it
+    if (line) assert.deepEqual([...p.html().match(/<div class="q-sofar">.*?<\/p><p>(.*?)<\/p>/)[1].matchAll(/<span class="q-nb">([^<]*)<\/span>/g)].map((m) => m[1]), line.split(" ∙ ").slice(1).map((x) => "∙ " + x), name);
   }
   // Not sure yet: no when at all
   const u = boot(CHRIST_QT());
@@ -5114,7 +5117,7 @@ test("the photo breaks: break 1 is the trip so far (Round 2): the start town's c
     await p.go("break1");
     assert.equal(step(p), "break1", start);
     assert.equal(p.html(), '<h1 tabindex="-1">Your trip so far</h1><div class="q-paytrip q-brk"><div class="q-hero">' + [town(start).img, ...places.map(thumb)].map(img).join("") + "</div>" +
-      "<p>" + route + '</p><p><span class="q-nb">' + days + ' days</span></p></div><p class="q-brk-body">' + town(start).fact + "</p>" +
+      "<p>" + route + '</p><p><span class="q-nb">' + days + ' days</span></p><p class="q-brk-body"><b>' + town(start).name + ".</b> " + town(start).fact + "</p></div>" +
       '<button type="button" class="q-cta q-next" data-act="next">Next: when you’re going</button>', start);
     await p.click("next");
     assert.equal(step(p), "season", start + ": the step its button named");
@@ -5135,4 +5138,26 @@ test("the paywall's card, and the trip page's, for a trip with no photo of its o
   await p.click("unlock");
   assert.deepEqual(payTrip(p.udHtml()), { name: text(built(CHRIST_QT(), BUILT4).label), line: "Christchurch → Queenstown 4 days", photos: 0 });
   assert.doesNotMatch(payCard(p.udHtml()), /q-hero/);
+});
+
+// ---- Task V2: the flow redesign's small fixes (owner, 2026-12-03) ----
+test("V2 fix 12: the email form's button says Build my trip when creating an account (Sign in and Send reset email as they were), and true to it: the sign-up goes straight on to the trips built for them", async () => {
+  const go = (p) => (p.html().match(/<button type="submit" class="q-cta" id="q-go">([^<]*)<\/button>/) || [])[1];
+  const p = boot(CHRIST_QT(), { email: "" });
+  await tick();
+  assert.equal(go(p), "Build my trip");
+  await p.click("mode", "signin");
+  assert.equal(go(p), "Sign in");
+  await p.click("mode", "forgot");
+  assert.equal(go(p), "Send reset email");
+  await p.click("mode", "create");
+  assert.equal(go(p), "Build my trip");
+  // an email sign-up: signUp, then the trips built for the answers (the choice step), nothing else first
+  p.w.email = "new@b.nz";
+  await p.click("email");
+  p.root.fire("submit", { preventDefault() {} });
+  await tick(20);
+  assert.ok(p.w.asked.some((a) => /^POST https:\/\/identitytoolkit\.googleapis\.com\/v1\/accounts:signUp\?/.test(a)), p.w.asked.join(" | "));
+  assert.equal(step(p), "choice");
+  assert.match(p.html(), /data-act="pick"/, "the trips");
 });

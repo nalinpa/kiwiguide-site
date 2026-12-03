@@ -1116,3 +1116,29 @@ test("F-1: the terms say Premium and trips are used in the app, only for iPhone 
   assert.match(page("terms"), /<h3>2\. Paid Features<\/h3>\s*<p>Kiwi Guide sells three things[^<]*<\/p>\s*<p>You use Premium and your trips in the Kiwi Guide app, which is only for iPhone and iPad\. There's no Android app\.<\/p>\s*<p>Prices on kiwiguide\.app/);
   assert.match(page("privacy"), /<p class="small">Last updated 1 December 2026<\/p>/);
 });
+
+// ---- Task V2: the flow redesign's small fixes (owner, 2026-12-03) ----
+// V2 fix 5: the trip page's first view never ends on a line its sticky bar cuts in half, or presses against
+test("V2 fix 5: foldShift: the first thing the bar's top would cut, or press against (less than room above it), starts room under it; none when the fold falls in a gap with room", () => {
+  const boxes = [[100, 300], [312, 400], [412, 440], [452, 520]];
+  // the fold in a gap with room to spare: nothing moves
+  assert.equal(Q.foldShift(450, [[100, 300], [312, 400], [412, 436]], 12), null);
+  // a heading cut in half by the bar (Day by day, at 393 by 852): it starts 12px under the bar's top
+  assert.deepEqual(Q.foldShift(430, boxes, 12), { at: 2, by: 30 });
+  // one that ends 4px above the bar is pressed against it: it moves too
+  assert.deepEqual(Q.foldShift(444, boxes, 12), { at: 2, by: 44 });
+  // the first in page order that is cut (a reason in the card before the heading under it)
+  assert.deepEqual(Q.foldShift(350, boxes, 12), { at: 1, by: 50 });
+  // what starts below the fold, or is wholly above it with room, is never moved
+  assert.equal(Q.foldShift(311, [[100, 290], [312, 400]], 12), null);
+  assert.equal(Q.foldShift(0, boxes, 12), null);
+  assert.equal(Q.foldShift(500, [], 12), null);
+  // the page: set afresh at the top of the trip page each time it is drawn (and when it changes size, the fonts arrive, or the
+  // view switches), on what the bar could cut, with 12px of room; never once it has been scrolled
+  assert.match(src, /var TRIP_FOLD = "\.q-main > \.q-paytrip p, \.q-why li, \.q-miss, \.q-sect, \.tv-switch, \.tv-row", FOLD_ROOM = 12;/);
+  const clear = src.slice(src.indexOf("  function clearFold("), src.indexOf("\n  }\n", src.indexOf("  function clearFold(")));
+  assert.match(clear, /if \(box\.scrollTop\) return;/);
+  assert.match(clear, /e\.classList\.remove\("q-fold"\); e\.style\.marginTop = "";/, "what it moved before is put back first");
+  assert.equal((src.match(/clearFold\(root, "\.q-tbar", TRIP_FOLD\);/g) || []).length, 3, "when the page is drawn, laid out again, and its view switched");
+  assert.match(src, /window\.addEventListener\("resize", relayout\);/);
+});

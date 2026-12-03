@@ -82,6 +82,7 @@ test("the paywall page fills the window in the site's own colours, and only show
 
 // The paywall's round 4 (owner, 2026-12-03): on the selling page Back to your trip is a round X at the top right of its band, and
 // scrolls away with it; Not now stays in the bar, which never moves. Every other page keeps Back to your trip at the top.
+const FADE = ".q-page .q-pay-bar::before";
 test("the paywall page: the bar stays at the bottom, also if it is wrapped, and no screen size unfixes it; Back to your trip stays at the top but on the selling page, where it is the band's X", () => {
   assert.match(decl(base(), ".q-top"), /position:\s*sticky;\s*top:\s*0;/);
   assert.match(decl(base(), ".q-pay-bar"), /position:\s*sticky;\s*bottom:\s*0;/);
@@ -92,11 +93,14 @@ test("the paywall page: the bar stays at the bottom, also if it is wrapped, and 
   const X = ".q-page:has(.q-paytrip) .q-top";
   assert.match(decl(base(), X), /position:\s*absolute;\s*top:\s*0;/);
   assert.match(decl(base(), ".q-page:has(.q-paytrip) .q-up"), /width:\s*44px;/, "44px to tap");
-  // every rule that names them, in or out of a media query: none unfixes the bar, and only the X's own rule moves Back
+  // every rule that names them, in or out of a media query: none unfixes the bar, and only the X's own rule moves Back (the fade
+  // above the bar, V2 fix 3, is a box of its own, drawn over the page: FADE)
   let seen = 0;
   for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g))
-    if (/\.q-top\b|\.q-pay-bar/.test(m[1]) && m[1].trim() !== X) { seen++; assert.doesNotMatch(m[2], /position:\s*(?!sticky)\w|display:\s*none/, m[1].trim()); }
+    if (/\.q-top\b|\.q-pay-bar/.test(m[1]) && m[1].trim() !== X && !m[1].trim().endsWith(FADE)) { seen++; assert.doesNotMatch(m[2], /position:\s*(?!sticky)\w|display:\s*none/, m[1].trim()); }
   assert.ok(seen > 3, "rules were looked at");
+  // the selling page's first view: the page fades into its own colour over the 24px above the bar, taking no taps (V2 fix 3)
+  assert.match(decl(base(), FADE), /position:\s*absolute;\s*left:\s*0;\s*right:\s*0;\s*bottom:\s*100%;\s*height:\s*24px;[^}]*var\(--paper\)\);\s*pointer-events:\s*none;/);
 });
 
 test("the paywall page: a 44px Not now without a border, a Terms link 44px tall, and a compact bar on short screens that follows the text size", () => {
@@ -146,7 +150,7 @@ test("the compact bar on short screens: Unlock and Not now side by side, 44px, w
   assert.ok(css.indexOf("(max-width: 20rem) and (min-height: 500px)") > css.indexOf("@media (max-height: 30rem) {"), "after the rule it changes");
   // no rule, in any media query, fixes a height or stops the page scrolling
   for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-    if (/\.q-pay-bar/.test(m[1])) { assert.doesNotMatch(m[2], /(^|[;\s])height:/, m[1].trim()); for (const h of m[2].matchAll(/min-height:\s*([\d.]+)px/g)) assert.ok(+h[1] <= 56, m[1].trim() + ": " + h[0]); }
+    if (/\.q-pay-bar/.test(m[1]) && !m[1].trim().endsWith(FADE)) { assert.doesNotMatch(m[2], /(^|[;\s])height:/, m[1].trim()); for (const h of m[2].matchAll(/min-height:\s*([\d.]+)px/g)) assert.ok(+h[1] <= 56, m[1].trim() + ": " + h[0]); }
     if (/\.q-(page|pay)\b(?!-)/.test(m[1]) && !/::backdrop/.test(m[1])) assert.doesNotMatch(m[2], /overflow(-y)?:\s*(hidden|clip|visible)/, m[1].trim());
   }
 });
@@ -160,7 +164,7 @@ test("BF-9: while the page closes, taps on the quiz's header and screen wait (qu
   assert.deepEqual(rule.map((r) => r.trim()), ["body.q-calm > .q-head, body.q-calm > .q-main { pointer-events: none; }"], "only the header and the quiz, and only while calm");
   const page = readFileSync(new URL("../public/plan/index.html", import.meta.url), "utf8");
   assert.match(page, /<body class="quiz">\s*<header class="q-head">[^]*<\/header>\s*<main id="q" class="q-main">/, "both are the body's own children (the dialog is added to the body, beside them)");
-  assert.match(page, /\/styles\.css\?v=45"/, "a new version of the stylesheet"); // (Part C, its fix of Part L's M2, the flow gauntlet's port and its fix round 1)
+  assert.match(page, /\/styles\.css\?v=46"/, "a new version of the stylesheet"); // (Part C, its fix of Part L's M2, the flow gauntlet's port, its fix round 1 and its small fixes)
 });
 
 test("F-4: an answer card still grows to fill the screen, to 96px at most, from 56px; one let out (quiz.js fitCards) is as tall as its words; in the iPad grid every card is", () => {
@@ -189,7 +193,7 @@ test("F-1, fix round 1: on very short screens (480px or less, in px so larger te
   assert.equal(short.trim().split("}").filter((r) => r.trim()).length, 1, "only that rule");
   assert.doesNotMatch(base(), /\.q-secure\s*\{/, "on other screens it shows");
   const page = readFileSync(new URL("../public/plan/index.html", import.meta.url), "utf8");
-  assert.match(page, /\/styles\.css\?v=45"/, "a new version of the stylesheet"); // (Part C, its fix of Part L's M2, the flow gauntlet's port and its fix round 1)
+  assert.match(page, /\/styles\.css\?v=46"/, "a new version of the stylesheet"); // (Part C, its fix of Part L's M2, the flow gauntlet's port, its fix round 1 and its small fixes)
 });
 
 // (the trip page's round 4: Why this trip? is one panel joined to the trip's card, a row a reason, each one sentence)
@@ -241,7 +245,7 @@ test("L-1: the box in the form's place while it loads is in the page's flow, bes
   assert.match(decl(short, ".q-loading"), /flex-direction:\s*row;\s*align-items:\s*flex-start;[^}]*font-size:\s*min\(1\.0625rem, max\(18px, 18px \+ \(100vh - 460px\) \* 0\.05\)\);/);
   assert.match(decl(short, ".q-loading::before"), /width:\s*1\.25em;\s*height:\s*1\.25em;/, "a spinner the size of the words");
   const page = readFileSync(new URL("../public/plan/index.html", import.meta.url), "utf8");
-  assert.match(page, /\/styles\.css\?v=45"/, "a new version of the stylesheet"); // (Part C, its fix of Part L's M2, the flow gauntlet's port and its fix round 1)
+  assert.match(page, /\/styles\.css\?v=46"/, "a new version of the stylesheet"); // (Part C, its fix of Part L's M2, the flow gauntlet's port, its fix round 1 and its small fixes)
 });
 
 test("C-4: the calendar: seven columns sharing the width (a 320px screen fits them, at 200% text too), days and month buttons 44px tall at least, the trip's days a band with edges and its ends framed and filled (not only a colour), a focus ring; nothing inline", () => {
@@ -253,8 +257,13 @@ test("C-4: the calendar: seven columns sharing the width (a 320px screen fits th
   assert.match(day, /font-size:\s*min\(1em, 8\.5vw\);/, "until two digits would be wider than a column on a 320px screen (at 200% text, 34px digits are 43px wide: the column is 41)");
   assert.match(decl(base(), ".q-cal-go"), /width:\s*44px;\s*height:\s*44px;/, "Previous and Next month");
   assert.match(decl(base(), ".q-cal"), /max-width:\s*[\d.]+rem;/, "a readable width on a wide screen, growing with the text");
-  // the trip: an edge above and below each day in it, its first and last framed all round and filled
-  assert.match(decl(base(), ".q-day.q-in"), /border-color:\s*var\(--tv-selected\) transparent;[^}]*background:\s*var\(--tv-selFill\);/);
+  // the trip: an edge above and below each day in it, one smooth band (V2 fix 19: no side borders, so no join at each day), its first
+  // and last framed all round and filled, square where the band runs on from them
+  assert.match(decl(base(), ".q-day.q-in"), /border-width:\s*2px 0;\s*border-color:\s*var\(--tv-selected\);[^}]*background:\s*var\(--tv-selFill\);/);
+  assert.match(decl(base(), ".q-day.q-first:not(.q-last)"), /border-radius:\s*12px 0 0 12px;/);
+  assert.match(decl(base(), ".q-day.q-last:not(.q-first)"), /border-radius:\s*0 12px 12px 0;/);
+  assert.match(css, /\.q-cal-grid \{[^}]*border-collapse:\s*collapse;/, "the days' cells touch");
+  assert.match(decl(base(), ".q-cal-grid td"), /padding:\s*2px 0;/, "no room between them across a row");
   assert.match(decl(base(), ".q-day.q-first, .q-day.q-last"), /border-color:\s*var\(--tv-selected\);\s*background:\s*var\(--tv-selected\);\s*color:\s*var\(--paper\);\s*font-weight:\s*800;/);
   assert.match(decl(base(), ".q-day"), /border:\s*2px solid transparent;/, "every day has the frame's room, so a pick moves nothing");
   assert.match(decl(base(), '.q-day[aria-disabled="true"]'), /cursor:\s*default;/);
@@ -262,21 +271,22 @@ test("C-4: the calendar: seven columns sharing the width (a 320px screen fits th
   assert.match(decl(base(), ".q-cal h2"), /max-width:\s*none;/, "not the site's 22ch heading");
   // the content security policy allows no inline styles: none in the quiz's markup
   assert.doesNotMatch(readFileSync(new URL("../public/plan/quiz.js", import.meta.url), "utf8"), /style="/);
-  assert.match(readFileSync(new URL("../public/plan/index.html", import.meta.url), "utf8"), /\/styles\.css\?v=45"/, "a new version of the stylesheet");
+  assert.match(readFileSync(new URL("../public/plan/index.html", import.meta.url), "utf8"), /\/styles\.css\?v=46"/, "a new version of the stylesheet");
 });
 
 test("L-1 (the review's M2): the pay button's words while it waits read as well as when it's on (white on green at full strength, about 5:1; dimmed to 60% it was about 2.5:1); every other button that's off is still dimmed", () => {
   assert.match(decl(base(), ".q-cta.q-wait:disabled"), /^[^{]*\{ opacity: 1; $/, "only its opacity");
   assert.match(decl(base(), "button.q-cta:disabled"), /opacity:\s*0\.6;/);
-  assert.match(readFileSync(new URL("../public/plan/index.html", import.meta.url), "utf8"), /\/styles\.css\?v=45"/, "a new version of the stylesheet");
+  assert.match(readFileSync(new URL("../public/plan/index.html", import.meta.url), "utf8"), /\/styles\.css\?v=46"/, "a new version of the stylesheet");
 });
 
 // Fix round 1 of the port (the review's M3): a ring in ink where there was only the site's yellow (about 1.5:1 on the page in light)
 // or, on a field in error (its edge stays red), a faint glow
 test("focus: a field in error, the paywall's questions and its day strip show focus in ink, 3:1 or more on the page and its panels, light and dark", () => {
+  // (V2 fix 11: drawn inside the field, past its red edge, so it never sticks out of the column)
   const err = '.q-form input[aria-invalid="true"]:focus-visible';
-  assert.match(decl(base(), err), /outline:\s*2px solid var\(--ink\);\s*outline-offset:\s*2px;/);
-  assert.ok(css.indexOf(err) > css.indexOf(".q-form input:focus-visible {"), "after the plain field's, whose outline is see-through");
+  assert.match(decl(base(), err), /box-shadow:\s*inset 0 0 0 2px var\(--bar\), inset 0 0 0 4px var\(--ink\);/);
+  assert.ok(css.indexOf(err) > css.indexOf(".q-form input:focus-visible {"), "after the plain field's");
   assert.match(decl(base(), ".q-faq summary:focus-visible"), /outline:\s*3px solid var\(--ink\);/);
   assert.match(decl(base(), ".q-strip:focus-visible"), /outline-color:\s*var\(--ink\);/, "over the site's ring for a tab stop (its width and offset)");
   const tok = (name) => [...css.matchAll(new RegExp("--" + name + ": *(#[0-9a-fA-F]{6});", "g"))].map((m) => m[1]);
@@ -285,4 +295,58 @@ test("focus: a field in error, the paywall's questions and its day strip show fo
   const [ink, paper, bar] = [tok("ink"), tok("paper"), tok("bar")];
   assert.deepEqual([ink.length, paper.length, bar.length], [2, 2, 2], "light, then dark");
   for (const m of [0, 1]) for (const ground of [paper[m], bar[m]]) assert.ok(ratio(ink[m], ground) >= 3, (m ? "dark" : "light") + ": " + ink[m] + " on " + ground);
+});
+
+// ---- Task V2: the flow redesign's small fixes (owner, 2026-12-03) ----
+const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const lumOf = (rgb) => { const v = rgb.map((x) => x / 255).map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+const contrast = (a, b) => { const x = lumOf(a), y = lumOf(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+const token = (name) => [...css.matchAll(new RegExp("--" + name + ": *(#[0-9a-fA-F]{6});", "g"))].map((m) => m[1]);
+
+test("V2 fixes 6 and 7: each reason runs the row's whole width; its picture a teal circle with a yellow glyph, never green", () => {
+  const line = decl(base(), ".q-why li > span:last-child");
+  assert.match(line, /flex:\s*1;\s*min-width:\s*0;/, "the row's width after its picture");
+  assert.doesNotMatch(line, /text-wrap:\s*balance/, "no balancing, which wrapped each line at about two-thirds");
+  const tile = decl(base(), ".q-why-i");
+  assert.match(tile, /border-radius:\s*50%;\s*background:\s*var\(--teal\);\s*color:\s*var\(--kiwi\);/);
+  assert.ok(contrast(hex(token("kiwi")[0]), hex(token("teal")[0])) >= 3, "the glyph 3:1 or more on its circle");
+});
+
+test("V2 fix 9: sign-up's Terms line right under the ways in, in ink: 4.5:1 or more, light and dark", () => {
+  assert.match(decl(base(), "\n.q-main:has(.q-form) > .q-terms"), /margin-top:\s*0;\s*color:\s*var\(--ink\);/); // (from a line's start: it shares a rule above)
+  const [ink, paper] = [token("ink"), token("paper")];
+  for (const m of [0, 1]) assert.ok(contrast(hex(ink[m]), hex(paper[m])) >= 4.5, ink[m] + " on " + paper[m]);
+});
+
+test("V2 fix 11: a focused field's ring is drawn inside it, so nothing sticks out past the column's edges", () => {
+  const plain = decl(base(), ".q-form input:focus-visible");
+  assert.match(plain, /border-color:\s*var\(--ink\);\s*box-shadow:\s*inset 0 0 0 1px var\(--ink\);/);
+  // every shadow on a field, focused or in error, is inside it (the transparent outline shows only in forced colours)
+  for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    if (!/\.q-form input/.test(m[1])) continue;
+    const sh = (m[2].match(/box-shadow:\s*([^;]+);/) || [])[1];
+    if (sh) for (const part of sh.split(/,(?![^(]*\))/)) assert.match(part.trim(), /^inset /, m[1].trim() + ": " + part);
+    assert.doesNotMatch(m[2], /outline-offset:\s*[1-9]/, m[1].trim());
+  }
+});
+
+test("V2 fix 17: the trip so far sits right under the answers, not pinned to the screen's foot; a step's own button stays at the foot", () => {
+  const card = decl(base(), ".q-main > .q-sofar");
+  assert.ok(card.length > 0);
+  assert.doesNotMatch(card, /margin-top:\s*auto/);
+  assert.match(decl(base(), ".q-main:has(> .q-sofar) > :is(.q-next, .q-skip)"), /order:\s*1;\s*margin-top:\s*auto;/);
+  assert.match(decl(base(), ".q-sofar p + p"), /overflow-wrap:\s*anywhere;/, "(its parts kept whole by quiz.js: pagewire.test.js)");
+});
+
+test("V2 fix 20: the town photos' scrim starts 40px above the words and is no darker than it needs: white words 4.5:1 or more over any photo, a white one too", () => {
+  const box = decl(base(), ".q-town-text");
+  const pad = +(box.match(/padding:\s*(\d+)px 16px 14px;/) || [])[1];
+  const stop = box.match(/rgba\(4, 22, 25, 0\) 0, rgba\(4, 22, 25, ([\d.]+)\) (\d+)px\)/);
+  assert.ok(pad && stop, box);
+  const a = +stop[1], at = +stop[2];
+  assert.ok(at <= pad, "full strength by the name's top");
+  assert.ok(pad <= 40 && a < 0.9, "lighter than before (0.9 from 64px above the words): a photo keeps its colour");
+  // browsers blend in sRGB: the scrim over a white photo, the worst any photo can be
+  const over = [4, 22, 25].map((c) => a * c + (1 - a) * 255);
+  assert.ok(contrast([255, 255, 255], over) >= 4.5, "white on the scrim over white: " + contrast([255, 255, 255], over).toFixed(2));
 });

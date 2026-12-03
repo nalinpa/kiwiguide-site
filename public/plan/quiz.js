@@ -252,6 +252,15 @@ function heroPhotos(t, first) {
   return out;
 }
 
+// The first view of the trip page, with its bar stuck to the foot (V2 fix 5), never ends on a line the bar cuts in half, or presses
+// against it. fold: the bar's top; boxes: [top, bottom] of what could be cut, in page order. The first
+// that reaches past fold - room (cut, or with less than room to spare above the bar) and starts above the fold, and how far it moves
+// down to start room under the bar's top; null when the fold falls in a gap with room to spare.
+function foldShift(fold, boxes, room) {
+  for (var i = 0; i < boxes.length; i++) if (boxes[i][0] < fold && boxes[i][1] > fold - room) return { at: i, by: Math.ceil(fold - boxes[i][0] + room) };
+  return null;
+}
+
 // Every middle dot in a screen becomes the centred one (the font's own sits off to the left).
 function dots(html) { return html.split("·").join(SEP.trim()); }
 
@@ -507,7 +516,7 @@ function stepFromHash(hash) {
 }
 
 if (typeof module !== "undefined") {
-  module.exports = { STEPS: STEPS, TOWNS: TOWNS, BANDS: BANDS, MIN_DAYS: MIN_DAYS, minDays: minDays, leastFrom: leastFrom, endsFor: endsFor, finishCards: finishCards, PACES: PACES, WHO: WHO, AGES: AGES, HEARD: HEARD, LONG_DRIVES: LONG_DRIVES, longDrive: longDrive, backStep: backStep, deckStart: deckStart, cardsFor: cardsFor, deckAnswers: deckAnswers, deckYes: deckYes, deckAnswer: deckAnswer, deckKey: deckKey, ACTIVITIES: ACTIVITIES, monthsOf: monthsOf, startDateFor: startDateFor, seasonOf: seasonOf, seasonLine: seasonLine, stepFromHash: stepFromHash, tripPhotos: tripPhotos, heroPhotos: heroPhotos, stopPhoto: stopPhoto, SEP: SEP, dots: dots, firstOpenStep: firstOpenStep, cleanState: cleanState, activitiesFor: activitiesFor, answersFor: answersFor, revealState: revealState, breakLine: breakLine, measureParams: measureParams, driveLine: driveLine, whyBoxes: whyBoxes, summaryLine: summaryLine, retryLoad: retryLoad, waitScreen: waitScreen, includedFor: includedFor, onAndroid: onAndroid, isoDay: isoDay, plusDays: plusDays, dateOk: dateOk, firstPick: firstPick, pickedDate: pickedDate, whenOf: whenOf, monthAdd: monthAdd, monthName: monthName, dayName: dayName, calOpens: calOpens, monthGrid: monthGrid, tripRange: tripRange, dayIn: dayIn, calMonths: calMonths, viewFor: viewFor };
+  module.exports = { STEPS: STEPS, TOWNS: TOWNS, BANDS: BANDS, MIN_DAYS: MIN_DAYS, minDays: minDays, leastFrom: leastFrom, endsFor: endsFor, finishCards: finishCards, PACES: PACES, WHO: WHO, AGES: AGES, HEARD: HEARD, LONG_DRIVES: LONG_DRIVES, longDrive: longDrive, backStep: backStep, deckStart: deckStart, cardsFor: cardsFor, deckAnswers: deckAnswers, deckYes: deckYes, deckAnswer: deckAnswer, deckKey: deckKey, ACTIVITIES: ACTIVITIES, monthsOf: monthsOf, startDateFor: startDateFor, seasonOf: seasonOf, seasonLine: seasonLine, stepFromHash: stepFromHash, tripPhotos: tripPhotos, heroPhotos: heroPhotos, foldShift: foldShift, stopPhoto: stopPhoto, SEP: SEP, dots: dots, firstOpenStep: firstOpenStep, cleanState: cleanState, activitiesFor: activitiesFor, answersFor: answersFor, revealState: revealState, breakLine: breakLine, measureParams: measureParams, driveLine: driveLine, whyBoxes: whyBoxes, summaryLine: summaryLine, retryLoad: retryLoad, waitScreen: waitScreen, includedFor: includedFor, onAndroid: onAndroid, isoDay: isoDay, plusDays: plusDays, dateOk: dateOk, firstPick: firstPick, pickedDate: pickedDate, whenOf: whenOf, monthAdd: monthAdd, monthName: monthName, dayName: dayName, calOpens: calOpens, monthGrid: monthGrid, tripRange: tripRange, dayIn: dayIn, calMonths: calMonths, viewFor: viewFor };
 }
 
 // ---- the page ----
@@ -618,16 +627,18 @@ if (typeof document !== "undefined") (function () {
   // photo, as the account step's card. Only the answers to the steps before this one (Back to a question never shows its own
   // answer): where it goes (From the start town until the finish is in), how long (the rough length until the days are in), and
   // when (the season, then the month, then the trip's dates as whenLabel says them; none for Not sure yet). The dates alone once
-  // there are some, as the account step's card has them (they say how long).
+  // there are some, as the account step's card has them (they say how long). Not on the calendar: its own line says the route and
+  // the days, and the dates picked as they are picked, more exactly than the month here would (V2 fix 18). Each part after the first
+  // keeps its "·" in front of it, whole (V2 fix 17: a line never ends on a "·").
   function soFar(name) {
     var at = S[name], past = function (n) { return at > S[n]; }, out = [];
-    if (at <= S.start || at >= S.account || /^break/.test(name)) return "";
+    if (at <= S.start || at >= S.account || /^break/.test(name) || name === "dates") return "";
     out.push(!past("finish") ? "From " + town(st.start).name : st.end === st.start ? town(st.start).name + " and back" : town(st.start).name + " →\u00a0" + town(st.end).name);
     var dated = past("dates") && !!(whenOf(st, new Date()) || {}).date;
     if (past("days") && !dated) out.push(days(st.days)); else if (past("band") && !past("days")) out.push(bandOf(st.band).label);
     var when = past("dates") ? whenLabel(st.days) : past("month") && st.month ? MONTH_NAMES[st.month.month] + " " + st.month.year : past("season") && st.season !== "unsure" ? labelOf(SEASONS, st.season) : "";
     if (when) out.push(when);
-    return '<div class="q-sofar"><img src="' + esc(town(st.start).img) + '" alt="" width="640" height="360"><div><p>Your trip so far</p><p>' + out.map(function (x, i) { return i ? '<span class="q-nb">' + esc(x) + "</span>" : esc(x); }).join(" · ") + "</p></div></div>"; // (a length or a date kept whole)
+    return '<div class="q-sofar"><img src="' + esc(town(st.start).img) + '" alt="" width="640" height="360"><div><p>Your trip so far</p><p>' + out.map(function (x, i) { return i ? ' <span class="q-nb">· ' + esc(x) + "</span>" : esc(x); }).join("") + "</p></div></div>"; // (a length or a date kept whole)
   }
 
   // The trips for the answers, built once per set of answers, each stop with its place's photo and categories.
@@ -655,6 +666,8 @@ if (typeof document !== "undefined") (function () {
   // The reveal's trip as the app shows it (tripview.js): Trip | Days on a phone, both side by side from 1024px.
   // Repainted on its own, so a tap on a day keeps the page where it is.
   var tv = { pick: null, view: "trip", day: 0 };
+  // What the sticky bar could cut at the foot of the trip page's first view (clearFold, V2 fix 5)
+  var TRIP_FOLD = ".q-main > .q-paytrip p, .q-why li, .q-miss, .q-sect, .tv-switch, .tv-row", FOLD_ROOM = 12;
   var WIDE = matchMedia("(min-width: 1024px)"); // side by side: the same query as styles.css
   // Every trip shows whole (owner, 2026-12-02): a locked one, still to be unlocked, looks and works like any other, and only its
   // button and the line under it differ. Seeing it isn't owning it: the checks before each save ask locked, not what is shown.
@@ -728,6 +741,7 @@ if (typeof document !== "undefined") (function () {
     TripView.place(el);
     var tab = el.querySelector('.tv-tab[aria-pressed="true"]'), strip = tab.parentNode;
     strip.scrollLeft = tab.offsetLeft - (strip.clientWidth - tab.offsetWidth) / 2; // the open day's tab in view, without moving the page
+    clearFold(root, ".q-tbar", TRIP_FOLD); // (a view switched at the top of the page)
   }
   // G-2: "Why this trip?", where the long sentence was: its heading (for screen readers only: the rows are seen joined to the
   // trip's card, styles.css) and its rows (a list, in the page's order), none if no row. Each reads as one sentence, their answer
@@ -833,14 +847,15 @@ if (typeof document !== "undefined") (function () {
     // The trip so far (Round 2's break, styles.css .q-paytrip.q-brk): its title on the sign-yellow band, a card on it of the start
     // town's card photo (the only big one: places' own photos are 400px), then two of its featured places in their own photos (not
     // Food or Stay, nor the place the card shows: TOWNS site), once the builder's data is in and the town has two; else the card
-    // photo alone. Under them where it goes and its days, as the account step's card says them; then the break's line and its
-    // button, together under the band.
+    // photo alone. Under them where it goes and its days, as the account step's card says them, then the break's line, led by the
+    // town's name (V2 fix 14), all in the card; its button under the band.
     break1: function () {
       var b = breakLine(1, st), t = town(st.start), d = load.status === "ready" && load.data.towns[t.id];
       var more = d ? d.placeIds.map(placeOf).filter(function (p) { return p && p.featured && p.id !== t.site && plainStop(p); }).slice(0, 2).map(function (p) { return p.thumb; }) : [];
       return '<h1 tabindex="-1">' + esc(b.head) + '</h1><div class="q-paytrip q-brk">' + hero([t.img].concat(more.length === 2 ? more : [])) +
-        "<p>" + esc(t.name + (st.end === st.start ? " and back" : " →\u00a0" + town(st.end).name)) + '</p><p><span class="q-nb">' + days(st.days) + "</span></p></div>" +
-        '<p class="q-brk-body">' + esc(b.body) + '</p><button type="button" class="q-cta q-next" data-act="next">' + esc(b.next) + "</button>";
+        "<p>" + esc(t.name + (st.end === st.start ? " and back" : " →\u00a0" + town(st.end).name)) + '</p><p><span class="q-nb">' + days(st.days) + "</span></p>" +
+        '<p class="q-brk-body"><b>' + esc(t.name) + ".</b> " + esc(b.body) + "</p></div>" +
+        '<button type="button" class="q-cta q-next" data-act="next">' + esc(b.next) + "</button>";
     },
     season: function () {
       return '<div class="q-ask"><h1 tabindex="-1">Which NZ season are you picking?</h1><p class="q-lead">Southern hemisphere seasons!</p></div>' +
@@ -977,7 +992,7 @@ if (typeof document !== "undefined") (function () {
       var trip = '<div class="q-paytrip q-acct-trip"><img src="' + esc(home.img) + '" alt="" width="640" height="360"><div><p>' + esc(home.name + (st.end === st.start ? " and back" : " →\u00a0" + town(st.end).name)) +
         '</p><p><span class="q-nb">' + esc((whenOf(st, new Date()) || {}).date ? w : days(st.days) + (w ? " · " + w : "")) + "</span></p></div></div>";
       var dby = ' aria-describedby="q-err"';
-      // the email box sits just above Create account (owner's pick, 2026-12-03), in the email form. Apple and Google still take its
+      // the email box sits just above Build my trip (owner's pick, 2026-12-03), in the email form. Apple and Google still take its
       // tick (goApple, goGoogle), but only someone who opened the form and ticked it first has one to give: otherwise it's a no
       var box = mode === "create" ? '<label class="q-optin"><input type="checkbox" id="q-optin"' + (acct.optIn ? " checked" : "") + "><span>Email me now and then to ask for feedback and share Kiwi Guide news</span></label>" : "";
       var google = mode === "forgot" ? "" : (APPLE_ON ? '<button type="button" class="q-apple" data-act="apple">' + A_MARK + "<span>Continue with Apple</span></button>" : "") +
@@ -990,7 +1005,7 @@ if (typeof document !== "undefined") (function () {
         '<div id="q-mail" class="q-mail"' + (mode === "forgot" ? "" : ' role="region" aria-labelledby="q-mail-btn"') + (open ? "" : " hidden") + ">" +
         '<form id="q-form" class="q-form" novalidate><label>Email<input id="q-email" type="email" name="email" autocomplete="email" inputmode="email" required' + dby + "></label>" + pass +
         '<p class="q-error" id="q-err" role="alert">' + esc(acct.error) + "</p>" + box +
-        '<button type="submit" class="q-cta" id="q-go">' + (mode === "forgot" ? "Send reset email" : mode === "signin" ? "Sign in" : "Create account") + "</button></form>" +
+        '<button type="submit" class="q-cta" id="q-go">' + (mode === "forgot" ? "Send reset email" : mode === "signin" ? "Sign in" : "Build my trip") + "</button></form>" + // (create: it signs up, then on to the trips built: afterSignIn)
         (mode === "create" ? "" : '<p class="q-alt">' + (mode === "signin" ? to("forgot", "Forgot password?") : to("create", "Create account")) + "</p>") + "</div>" + // (Sign in and Create account: under the title)
         (mode === "create" ? '<p class="q-terms">By creating an account you agree to the <a href="/terms/">Terms</a> and <a href="/privacy/">Privacy Policy</a>.</p>' : "");
     },
@@ -1129,6 +1144,7 @@ if (typeof document !== "undefined") (function () {
     fitCards();
     root.scrollTop = 0;
     window.scrollTo(0, 0);
+    clearFold(root, ".q-tbar", TRIP_FOLD);
     var h = root.querySelector("h1");
     if (h) h.focus({ preventScroll: true });
     if (name === "account") {
@@ -1147,8 +1163,30 @@ if (typeof document !== "undefined") (function () {
     var tall = all.map(function (b) { return b.offsetHeight > 96; });
     all.forEach(function (b, i) { b.classList.toggle("q-fit", tall[i]); });
   }
-  window.addEventListener("resize", fitCards);
-  if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", fitCards);
+  // (and the trip page's first view, laid out again: clearFold)
+  function relayout() {
+    fitCards();
+    clearFold(root, ".q-tbar", TRIP_FOLD);
+  }
+  window.addEventListener("resize", relayout);
+  if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", relayout);
+
+  // V2 fix 5: at the top of the trip page, the first thing the sticky bar's top edge would cut, or press against, starts just under
+  // it instead (foldShift): a margin over it (CSSOM, which the CSP allows), so the first view ends on whole things with room above
+  // the bar (what it could cut: TRIP_FOLD). Set afresh each time; nothing moves once the page has been scrolled.
+  function clearFold(box, barSel, sel) {
+    var bar = box.querySelector(barSel);
+    if (!bar) return;
+    Array.prototype.forEach.call(box.querySelectorAll(".q-fold"), function (e) { e.classList.remove("q-fold"); e.style.marginTop = ""; });
+    if (box.scrollTop) return;
+    for (var n = 0; n < 4; n++) {
+      var all = Array.prototype.filter.call(box.querySelectorAll(sel), function (e) { return e.offsetParent !== null && !bar.contains(e); });
+      var s = foldShift(bar.getBoundingClientRect().top, all.map(function (e) { var r = e.getBoundingClientRect(); return [r.top, r.bottom]; }), FOLD_ROOM);
+      if (!s) return;
+      all[s.at].style.marginTop = parseFloat(getComputedStyle(all[s.at]).marginTop) + s.by + "px";
+      all[s.at].classList.add("q-fold");
+    }
+  }
 
   // The days picker: the number, the slider and the chips move together.
   function setDays(n) {

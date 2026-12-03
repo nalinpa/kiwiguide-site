@@ -644,8 +644,8 @@ if (typeof document !== "undefined") (function () {
   // review: a line never starts or ends on a "·", styles.css .q-sofar-more).
   function soFar(name) {
     var at = S[name], past = function (n) { return at > S[n]; }, out = [];
-    if (at <= S.start || at >= S.account || /^break/.test(name) || name === "dates") return "";
-    out.push(!past("finish") ? "From " + town(st.start).name : st.end === st.start ? town(st.start).name + " and back" : town(st.start).name + " →\u00a0" + town(st.end).name);
+    if (at <= S.start || at >= S.account || /^break/.test(name) || name === "dates" || name === "into") return ""; // (What are you into?: the cards alone, owner 2026-12-04)
+    out.push(!past("finish") ? "From " + town(st.start).name : st.end === st.start ? town(st.start).name + " loop" :town(st.start).name + " →\u00a0" + town(st.end).name);
     var dated = past("dates") && !!(whenOf(st, new Date()) || {}).date;
     if (past("days") && !dated) out.push(days(st.days)); else if (past("band") && !past("days")) out.push(bandOf(st.band).label);
     var when = past("dates") ? whenLabel(st.days) : past("month") && st.month ? MONTH_NAMES[st.month.month] + " " + st.month.year : past("season") && st.season !== "unsure" ? labelOf(SEASONS, st.season) : "";
@@ -871,12 +871,12 @@ if (typeof document !== "undefined") (function () {
       var b = breakLine(1, st), t = town(st.start), d = load.status === "ready" && load.data.towns[t.id];
       var more = d ? d.placeIds.map(placeOf).filter(function (p) { return p && p.featured && p.id !== t.site && plainStop(p); }).slice(0, 2).map(function (p) { return p.thumb; }) : [];
       return '<h1 tabindex="-1">' + esc(b.head) + '</h1><div class="q-paytrip q-brk">' + hero([t.img].concat(more.length === 2 ? more : [])) +
-        "<p>" + esc(t.name + (st.end === st.start ? " and back" : " →\u00a0" + town(st.end).name)) + '</p><p><span class="q-nb">' + days(st.days) + "</span></p>" +
+        "<p>" + esc(t.name + (st.end === st.start ? " loop" :" →\u00a0" + town(st.end).name)) + '</p><p><span class="q-nb">' + days(st.days) + "</span></p>" +
         '<p class="q-brk-body"><b>' + esc(t.name) + ".</b> " + esc(b.body) + "</p></div>" +
         '<button type="button" class="q-cta q-next" data-act="next">' + esc(b.next) + "</button>";
     },
     season: function () {
-      return '<div class="q-ask q-ask-long"><h1 tabindex="-1">Which NZ season are you picking?</h1><p class="q-lead">Southern hemisphere seasons!</p></div>' +
+      return '<div class="q-ask q-ask-long"><h1 tabindex="-1">When are you travelling?</h1><p class="q-lead">Southern hemisphere seasons!</p></div>' +
         SEASONS.map(function (s) { return choice(s.label, s.hint + ". " + s.feel, "season", s.id, st.season === s.id); }).join("") +
         choice("Not sure yet", "Set your dates later in the app.", "season", "unsure", st.season === "unsure");
     },
@@ -940,7 +940,7 @@ if (typeof document !== "undefined") (function () {
     // Picking a trip shows it (one trip: render shows it on its own); nothing is saved here.
     choice: function () {
       var list = options(), photos = tripPhotos(list);
-      return '<p class="q-kicker">' + (list.length === 1 ? "1 trip fits " : list.length + " trips fit ") + (st.end === st.start ? town(st.start).name + " and back" : town(st.start).name + " to " + town(st.end).name) + " · " + days(st.days) + '</p><h1 tabindex="-1">Which one sounds like you?</h1>' +
+      return '<p class="q-kicker">' + (list.length === 1 ? "1 trip fits " : list.length + " trips fit ") + (st.end === st.start ? "a " + town(st.start).name + " loop" : town(st.start).name + " to " + town(st.end).name) + " · " + days(st.days) + '</p><h1 tabindex="-1">Which one sounds like you?</h1>' +
         list.map(function (t, n) {
           var built = t.kind === "built";
           return '<button type="button" class="q-trip" data-act="pick" data-val="' + esc(t.key) + '">' + (photos[n] ? '<img src="' + esc(photos[n]) + '" alt="" width="640" height="240">' : "") +
@@ -971,7 +971,7 @@ if (typeof document !== "undefined") (function () {
       // and when: the dates alone when there are some (they say how long), else its days too
       var span = (whenOf(st, new Date()) || {}).date ? w : days(t.days.length) + (w ? " · " + w : "");
       return '<p class="q-kicker">Your trip</p><h1 tabindex="-1">' + groups(t.label) + "</h1>" +
-        '<div class="q-paytrip">' + hero(photosOf(t)) + "<p>" + esc(areaName(t.start) + (t.end === t.start ? " and back" : " → " + areaName(t.end))) + '</p><p><span class="q-nb">' + esc(span) + "</span></p></div>" +
+        '<div class="q-paytrip">' + hero(photosOf(t)) + "<p>" + esc(areaName(t.start) + (t.end === t.start ? " loop" :" → " + areaName(t.end))) + '</p><p><span class="q-nb">' + esc(span) + "</span></p></div>" +
         // the button: right after the trip's name for the keyboard and screen readers, as before (the owner, 2026-11-23 and
         // 2026-11-26), and seen in a bar stuck to the bottom of the screen, as the paywall's (styles.css .q-tbar). Its status and
         // error lines over it take no space while empty; the dialog's own error line stands in while it is up
@@ -1007,7 +1007,7 @@ if (typeof document !== "undefined") (function () {
       var title = mode === "forgot" ? "Reset your password" : mode === "signin" ? "Sign in and we’ll build your trip" : "Create your free account and we’ll build your trip";
       var lead = mode === "forgot" ? "We will email you a link to choose a new password." : mode === "signin" ? "Use your Kiwi Guide account. New here? " + to("create", "Create account") : "Already have one? " + to("signin", "Sign in");
       // (where it goes kept whole, or broken before the arrow, never after it)
-      var trip = '<div class="q-paytrip q-acct-trip"><img src="' + esc(home.img) + '" alt="" width="640" height="360"><div><p>' + esc(home.name + (st.end === st.start ? " and back" : " →\u00a0" + town(st.end).name)) +
+      var trip = '<div class="q-paytrip q-acct-trip"><img src="' + esc(home.img) + '" alt="" width="640" height="360"><div><p>' + esc(home.name + (st.end === st.start ? " loop" :" →\u00a0" + town(st.end).name)) +
         '</p><p><span class="q-nb">' + esc((whenOf(st, new Date()) || {}).date ? w : days(st.days) + (w ? " · " + w : "")) + "</span></p></div></div>";
       var dby = ' aria-describedby="q-err"';
       // the email box sits just above Build my trip (owner's pick, 2026-12-03), in the email form. Apple and Google still take its
@@ -1446,14 +1446,13 @@ if (typeof document !== "undefined") (function () {
       acct = { mode: "signin", error: authErrorMessage(err.code), note: "", existing: null, email: err.email || acct.email, optIn: false };
       return render();
     }
-    // a sign-up with an email that already has an account: Sign in instead, with the email and password as typed, so one tap
-    // signs in (owner, 2026-12-04: Sign in was only at the top of the page, out of sight under the form)
-    if (err && !session && shown === "account" && acct.mode === "create" && String(err.code || "").split(/[\s:]/)[0] === "EMAIL_EXISTS") {
-      var pw = document.getElementById("q-pass").value;
-      acct = { mode: "signin", error: authErrorMessage("EMAIL_EXISTS"), note: "", existing: null, email: acct.email, optIn: false };
+    // a sign-up with an email that has an account, whose password wasn't the one typed (or it was made with Google or Apple):
+    // Sign in, the email kept, the password empty and in view, the error under it (owner, 2026-12-04)
+    if (err && !session && shown === "account" && acct.mode === "create" && err.code === "EXISTS_OTHER_PASSWORD") {
+      acct = { mode: "signin", error: authErrorMessage(err.code), note: "", existing: null, email: acct.email, optIn: false };
       render();
-      document.getElementById("q-pass").value = pw;
-      var b = document.getElementById("q-go"); b.focus(); b.scrollIntoView({ block: "center" }); // (the error just above it; no keyboard)
+      setErr(acct.error, "q-pass");
+      var f = document.getElementById("q-pass"); f.focus({ preventScroll: true }); f.scrollIntoView({ block: "center" });
       return;
     }
     if (err && typeof err.code === "string") { setDisabled(false); var m = authErrorMessage(err.code); setErr(m, fieldFor(err.code)); return; }
@@ -1663,7 +1662,7 @@ if (typeof document !== "undefined") (function () {
     showU('<h2 id="u-h">Unlock this trip</h2>' + (ANDROID && '<p class="q-warn">' + ANDROID + "</p>") +
       '<div class="q-paytrip">' + hero(photosOf(t)) +
         // its name in groups that wrap whole (styles.css .q-grp); where it goes, then its days and dates on a line of their own
-        "<p>" + groups(t.label) + "</p><p>" + esc(areaName(t.start) + (t.end === t.start ? " and back" : " → " + areaName(t.end))) + ' <span class="q-nb">' +
+        "<p>" + groups(t.label) + "</p><p>" + esc(areaName(t.start) + (t.end === t.start ? " loop" :" → " + areaName(t.end))) + ' <span class="q-nb">' +
         days(t.days.length) + (w ? " · " + esc(w) : "") + "</span></p></div>" +
       // (the day strip only with the trip view: tripview.js lost on the way, one dropped request, leaves the rest to sell)
       "<p>" + WORDS.paid + "</p>" + includedList(o) + (window.TripView ? dayStrip(t) : "") + SHOTS + HOW + FAQ,
@@ -2061,8 +2060,19 @@ if (typeof document !== "undefined") (function () {
     if (acct.mode === "forgot") {
       return run(function () { return resetPassword(net, email); }, function () { setDisabled(false); setErr("If that email has an account, a reset link is on its way.", null, true); });
     }
+    var pw = passEl.value;
     run(function () {
-      return acct.mode === "signin" ? signIn(net, email, passEl.value) : createAccount(net, email, passEl.value);
+      if (acct.mode === "signin") return signIn(net, email, pw);
+      // an email that already has an account: signed in with what was typed, as Sign in would (owner, 2026-12-04: a switch to
+      // Sign in with the same error read as nothing happening). A password that isn't its own goes on to Sign in (fail).
+      // ponytail: their opt-in tick isn't saved (afterSignIn saves it for new accounts only); add it if the owner asks
+      return createAccount(net, email, pw).catch(function (err) {
+        if (String((err && err.code) || "").split(/[\s:]/)[0] !== "EMAIL_EXISTS") throw err;
+        return signIn(net, email, pw).catch(function (e) {
+          if (/^(INVALID_LOGIN_CREDENTIALS|INVALID_PASSWORD)\b/.test(String((e && e.code) || ""))) throw { code: "EXISTS_OTHER_PASSWORD" };
+          throw e;
+        });
+      });
     }, function (s) { afterSignIn(s, "email", acct.optIn); });
   });
 

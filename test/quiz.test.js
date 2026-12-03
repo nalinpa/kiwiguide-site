@@ -348,7 +348,7 @@ test("the break buttons name the true next step: break 1's the when question, br
   assert.deepEqual([after(2), Q.breakLine(2, { vibes: ["nature"] }).next], ["into", "Next: what you’re into"]);
   assert.match(src, /act === "next" && \/\^break\/\.test\(STEPS\[step\]\)\) location\.replace\("#" \+ \(step \+ 1\)\);/);
   // the season question asks when; the cards ask what they're into
-  assert.match(src, /season: function \(\) \{\s*return '<div class="q-ask q-ask-long"><h1 tabindex="-1">Which NZ season are you picking\?<\/h1>/);
+  assert.match(src, /season: function \(\) \{\s*return '<div class="q-ask q-ask-long"><h1 tabindex="-1">When are you travelling\?<\/h1>/); // (owner's words, 2026-12-04)
   // (the cards' question and count are for screen readers only: no band over the cards, owner 2026-12-04)
   assert.match(src, /'<div class="q-deck-head q-ask q-vh"><h1 tabindex="-1">What are you into\?<\/h1>'/);
   // both breaks draw their button with these words (break 1's own drawing and photoBreak, break 2's): pagewire.test.js draws them

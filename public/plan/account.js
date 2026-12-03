@@ -304,6 +304,7 @@ function tripDates(start, end) {
 function authErrorMessage(code) {
   var c = String(code || "").split(/[\s:]/)[0];
   if (c === "EMAIL_EXISTS") return "That email already has an account. Sign in instead.";
+  if (c === "EXISTS_OTHER_PASSWORD") return "That email already has an account. Sign in with its password, or with Google or Apple.";
   if (c === "WEAK_PASSWORD") return "Choose a password with at least 6 characters.";
   if (c === "INVALID_LOGIN_CREDENTIALS" || c === "INVALID_PASSWORD" || c === "EMAIL_NOT_FOUND") return "The email or password is wrong.";
   if (c === "NEED_CONFIRMATION" || c === "FEDERATED_USER_ID_ALREADY_LINKED") return "That email already has a password account. Sign in with your password instead.";

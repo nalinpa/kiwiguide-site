@@ -32,6 +32,7 @@ function boot(answers, w0 = {}) {
     const m = opts.method || "GET";
     if (url === "/plan/builder-data.json") return res(200, w.data || data);
     if (url.includes("accounts:signUp") && w.signUpError) return res(400, { error: { message: w.signUpError } }); // (an email that has an account, say)
+    if (url.includes("accounts:signInWithPassword") && w.signInError) return res(400, { error: { message: w.signInError } });
     if (url.includes("identitytoolkit")) return res(200, { idToken: w.login.idToken, email: "a@b.nz", localId: w.login.localId });
     if (url.includes("firestore")) return res(200, {});
     const path = url.replace("https://commerce-staging.blacksands.app/v1/apps/southislandguide", "COMMERCE").replace("https://api.blacksands.app/v1/southislandguide/itineraries", "TRIPS");
@@ -3698,7 +3699,7 @@ test("G-3: their trip on the paywall: its name, start and finish, days and when 
   const month = new Date(summer()[0].year, summer()[0].month).toLocaleString("en", { month: "long" }) + " " + summer()[0].year;
   for (const [what, answers, key, route, expect, w0] of [
     ["a built one-way", CHRIST_QT(), BUILT4, "Christchurch → Queenstown", "4 days"],
-    ["a built loop", ANSWERS("christchurch", "christchurch", 2), BUILT, "Christchurch and back", "2 days"],
+    ["a built loop", ANSWERS("christchurch", "christchurch", 2), BUILT, "Christchurch loop", "2 days"],
     ["a hand-checked trip in a month", SUMMER(), HAND, "Christchurch → Queenstown", "4 days ∙ " + month],
     ["a built trip in a month", SUMMER(), BUILT4, "Christchurch → Queenstown", "4 days ∙ " + month],
     ["a built trip in a season", { ...CHRIST_QT(), season: "autumn", date: "unsure" }, BUILT4, "Christchurch → Queenstown", "4 days ∙ Autumn"],
@@ -5074,7 +5075,7 @@ test("the trip so far, under the answers of every question after the first: only
     start: undefined, band: "From Christchurch", days: "From Christchurch ∙ A long weekend", finish: "From Christchurch ∙ 4 days", break1: undefined,
     season: to + " ∙ 4 days", month: to + " ∙ 4 days ∙ Summer", dates: undefined, // (the calendar's own line instead: V2 fix 18)
     pace: to + " ∙ " + dates, drive: to + " ∙ " + dates, who: to + " ∙ " + dates, age: to + " ∙ " + dates, vibe: to + " ∙ " + dates, break2: undefined,
-    into: to + " ∙ " + dates, food: to + " ∙ " + dates, heard: to + " ∙ " + dates, account: undefined,
+    into: undefined, food: to + " ∙ " + dates, // (What are you into?: the cards alone, owner 2026-12-04) heard: to + " ∙ " + dates, account: undefined,
   };
   for (const [name, line] of Object.entries(want)) {
     await p.go(name);
@@ -5123,9 +5124,9 @@ test("the photo breaks: break 1 is the trip so far (Round 2): the start town's c
   for (const [start, end, days, route, places] of [
     ["christchurch", "queenstown", 4, "Christchurch → Queenstown", ["awaroa-godley-head-loop", "bridle-path"]],
     // Larnach Castle is featured, but it's what the card photo shows (TOWNS site): the next two
-    ["dunedin", "dunedin", 4, "Dunedin and back", ["royal-albatross-centre", "st-clair-hot-salt-water-pool"]],
+    ["dunedin", "dunedin", 4, "Dunedin loop", ["royal-albatross-centre", "st-clair-hot-salt-water-pool"]],
     // its one featured place is the card photo's: the card photo alone
-    ["queenstown", "queenstown", 3, "Queenstown and back", []],
+    ["queenstown", "queenstown", 3, "Queenstown loop", []],
   ]) {
     const p = boot(ANSWERS(start, end, days));
     await tick();
@@ -5178,33 +5179,80 @@ test("V2 fix 12: the email form's button says Build my trip when creating an acc
 });
 
 // ---- The owner's phone round (2026-12-04): signing in after a sign-up with an email that has an account ----
-test("sign-up with an email that already has an account: Sign in instead, the email and password kept, and one tap signs in", async () => {
-  const go = (p) => (p.html().match(/<button type="submit" class="q-cta" id="q-go" aria-describedby="q-err">([^<]*)<\/button>/) || [])[1];
+// (2026-12-04, later: the switch with the same error read as nothing happening, so the typed password is tried first)
+const authCalls = (p, from = 0) => p.w.asked.slice(from).filter((a) => /identitytoolkit/.test(a)).map((a) => a.match(/accounts:(\w+)/)[1]);
+test("sign-up with an email that already has an account and its own password: signed in, on to the trips, as a sign-in (no sign-up counted, no opt-in saved)", async () => {
   const p = boot(CHRIST_QT(), { email: "", signUpError: "EMAIL_EXISTS" });
   await tick();
   p.w.email = "has@b.nz";
   await p.click("email");
   p.root.fire("submit", { preventDefault() {} });
   await tick(20);
+  assert.deepEqual(authCalls(p), ["signUp", "signInWithPassword"]);
+  assert.equal(step(p), "choice");
+  assert.match(p.html(), /data-act="pick"/, "the trips");
+  assert.ok(!p.w.events.some(([n]) => n === "sign_up"), "not a new account");
+  assert.ok(!p.w.asked.some((a) => /firestore/.test(a)), "no opt-in written");
+});
+test("sign-up with an email that already has an account, a password not its own (or a Google or Apple account): Sign in, the email kept, the password empty, focused and marked, and its password signs in", async () => {
+  const go = (p) => (p.html().match(/<button type="submit" class="q-cta" id="q-go" aria-describedby="q-err">([^<]*)<\/button>/) || [])[1];
+  const p = boot(CHRIST_QT(), { email: "", signUpError: "EMAIL_EXISTS", signInError: "INVALID_LOGIN_CREDENTIALS" });
+  await tick();
+  p.w.email = "has@b.nz";
+  await p.click("email");
+  p.root.fire("submit", { preventDefault() {} });
+  await tick(20);
+  assert.deepEqual(authCalls(p), ["signUp", "signInWithPassword"]);
   assert.equal(step(p), "account");
   assert.equal(go(p), "Sign in", "the form is Sign in now");
   assert.match(p.html(), /<h1 tabindex="-1">Sign in and we’ll build your trip<\/h1>/);
-  assert.match(p.html(), /<p class="q-error" id="q-err" role="alert">That email already has an account\. Sign in instead\.<\/p>/);
+  assert.equal(p.text("q-err"), "That email already has an account. Sign in with its password, or with Google or Apple.");
   assert.deepEqual(mailForm(p), { open: true, expanded: "true" }, "the form open");
-  assert.equal(p.w.emailSet, "has@b.nz", "the email kept: the last thing put in the field");
-  assert.equal(p.w.passSet, "pw", "the password put back as typed");
-  // into the form drawn anew, so after render(); then Sign in focused and scrolled to, its button described by the error
-  assert.match(CODE, /render\(\);\s*document\.getElementById\("q-pass"\)\.value = pw;\s*var b = document\.getElementById\("q-go"\); b\.focus\(\); b\.scrollIntoView\(\{ block: "center" \}\);/, "focus on Sign in, scrolled into view");
-  // the tap: a sign-in, not another sign-up, and on to the trips
-  p.w.signUpError = null;
+  assert.equal(p.w.emailSet, "has@b.nz", "the email kept");
+  assert.equal(p.w.passSet, undefined, "the password not put back: it wasn't this account's");
+  assert.equal(p.el("q-pass").getAttribute("aria-invalid"), "true", "the password marked");
+  assert.equal(p.focus, "the password field");
+  // its own password: a sign-in, not another sign-up, and on to the trips
+  p.w.signUpError = p.w.signInError = null;
   const before = p.w.asked.length;
   p.root.fire("submit", { preventDefault() {} });
   await tick(20);
-  assert.deepEqual(p.w.asked.slice(before).filter((a) => /identitytoolkit/.test(a)).map((a) => a.match(/accounts:(\w+)/)[1]), ["signInWithPassword"]);
+  assert.deepEqual(authCalls(p, before), ["signInWithPassword"]);
   assert.equal(step(p), "choice");
-  // only a sign-up switches (signing in with a wrong password stays a wrong password), and only on the account step: an answer
-  // that comes back after Back was tapped mid-call takes the old in-place error path, which minds missing fields
-  assert.match(CODE, /shown === "account" && acct\.mode === "create" && String\(err\.code \|\| ""\)\.split\(\/\[\\s:\]\/\)\[0\] === "EMAIL_EXISTS"/);
+});
+test("sign-up with an email that already has an account, and the sign-in after it fails another way (too many tries): that error, in the create form", async () => {
+  const p = boot(CHRIST_QT(), { email: "", signUpError: "EMAIL_EXISTS", signInError: "TOO_MANY_ATTEMPTS_TRY_LATER : Access disabled" });
+  await tick();
+  p.w.email = "has@b.nz";
+  await p.click("email");
+  p.root.fire("submit", { preventDefault() {} });
+  await tick(20);
+  assert.equal(step(p), "account");
+  assert.equal(p.text("q-err"), "Too many tries. Wait a few minutes and try again.");
+  assert.match(p.html(), /<h1 tabindex="-1">Create your free account/, "still the create form");
+  // another sign-up error is shown as before, with no sign-in tried
+  const q = boot(CHRIST_QT(), { email: "", signUpError: "WEAK_PASSWORD : Password should be at least 6 characters" });
+  await tick();
+  q.w.email = "new@b.nz";
+  await q.click("email");
+  q.root.fire("submit", { preventDefault() {} });
+  await tick(20);
+  assert.deepEqual(authCalls(q), ["signUp"]);
+  assert.equal(q.text("q-err"), "Choose a password with at least 6 characters.");
+});
+test("a trip that ends where it starts is a loop, never 'and back' (owner, 2026-12-04): the trip so far and the cards' line", async () => {
+  const p = boot(ANSWERS("christchurch", "christchurch", 2), { email: "" });
+  await tick();
+  await p.go("season");
+  assert.equal(soFar(p), "Christchurch loop ∙ 2 days");
+  await p.go("account");
+  p.w.email = "new@b.nz";
+  await p.click("email");
+  p.root.fire("submit", { preventDefault() {} });
+  await tick(20);
+  assert.equal(step(p), "choice");
+  assert.match(p.html(), /<p class="q-kicker">\d+ trips? fits? a Christchurch loop . 2 days<\/p>/);
+  assert.doesNotMatch(CODE, /" and back"/, "nowhere in the planner");
 });
 
 // ---- Task V2, fix round 1 (I1, M8 of its review): the first view's photos are sized only with the page at its top ----

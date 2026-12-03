@@ -225,12 +225,15 @@ test("after Google sign-in the save flow runs as for email: list, then POST", as
   assert.equal(f.calls[1].opts.headers.Authorization, "Bearer FT");
 });
 
-test("create account refuses a confirm that doesn't match, without calling signUp", async () => {
+// One password field and a show/hide button, no Confirm password (owner, 2026-12-03): what was typed goes to signUp as it is,
+// and the mismatch error has no field to come from
+test("create account: one password, no confirm: it signs up once with the email and password as typed", async () => {
   const f = fake(() => res(200, { idToken: "T", email: "a@b.co" }));
-  await assert.rejects(createAccount(f, "a@b.co", "pw1234", "pw12345"), { code: "PASSWORDS_DIFFER" });
-  assert.equal(f.calls.length, 0);
-  assert.match(authErrorMessage("PASSWORDS_DIFFER"), /^The passwords don't match\.$/);
-  assert.equal((await createAccount(f, "a@b.co", "pw1234", "pw1234")).idToken, "T");
+  assert.equal((await createAccount(f, "a@b.co", "pw1234")).idToken, "T");
+  assert.equal(f.calls.length, 1);
+  assert.match(f.calls[0].url, /accounts:signUp\?/);
+  assert.deepEqual(JSON.parse(f.calls[0].opts.body), { email: "a@b.co", password: "pw1234", returnSecureToken: true });
+  assert.equal(authErrorMessage("PASSWORDS_DIFFER"), authErrorMessage("SOMETHING_ELSE"), "no message of its own");
 });
 
 test("signInWithGoogle: Identity Toolkit's 200 with errorMessage and no idToken (returnIdpCredential) means a password account; the email is kept", async () => {

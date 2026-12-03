@@ -439,7 +439,7 @@ footer .brand { text-decoration: none; }
 .q-back { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--bar); color: var(--ink); display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
 .q-back[hidden] { display: none; }
 .q-bar { flex: 1; height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
-.q-bar div { height: 100%; width: 8%; background: var(--accent); border-radius: 4px; transition: width 0.25s ease; }
+.q-bar div { height: 100%; width: 8%; min-width: 2rem; background: var(--accent); border-radius: 4px; transition: width 0.25s ease; } /* (at least a short bar: the start's 5% would be a dot) */
 .q-brand { font-weight: 800; font-size: 0.875rem; color: var(--ink); text-decoration: none; flex-shrink: 0; }
 .q-main { touch-action: manipulation; flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; padding: 8px 16px 24px; display: flex; flex-direction: column; gap: 12px; }
 /* (a trip's name can hold a word wider than a 320px screen at 200% text, Queenstown or Christchurch: hyphenated where the browser
@@ -455,8 +455,9 @@ footer .brand { text-decoration: none; }
    Safari has no min-height: min-content to say so here) */
 .q-btn.q-fit { max-height: none; flex-grow: 0; }
 .q-btn small { display: block; margin-top: 2px; font-size: 0.875rem; font-weight: 400; color: var(--muted); }
-.q-btn:hover, .q-trip:hover { border-color: var(--accent); }
-.q-town { position: relative; flex: 1 0 176px; max-height: 300px; padding: 0; border: 0; border-radius: 20px; overflow: hidden; background: var(--night); box-shadow: 0 6px 18px var(--shade); color: #fff; }
+.q-trip:hover { border-color: var(--accent); }
+.q-btn:hover { border-color: color-mix(in srgb, var(--ink) 45%, var(--line)); }
+.q-town { position: relative; flex: 1 0 8.5rem; max-height: 300px; padding: 0; border: 0; border-radius: 20px; overflow: hidden; background: var(--night); box-shadow: 0 6px 18px var(--shade); color: #fff; }
 .q-town img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .q-town-text { position: absolute; inset: auto 0 0; display: flex; flex-direction: column; gap: 4px; padding: 64px 16px 14px; background: linear-gradient(180deg, rgba(4, 22, 25, 0) 0%, rgba(4, 22, 25, 0.9) 40%); }
 .q-town-text strong { font-size: 1.375rem; font-weight: 800; line-height: 1.2; }
@@ -499,38 +500,74 @@ footer .brand { text-decoration: none; }
 .q-round-yes { border-color: var(--yes); background: var(--yes); color: #fff; }
 .q-round-no { border-color: var(--no); background: var(--no); color: #fff; }
 @media (max-height: 720px) { .q-deck-head .q-lead { display: none; } }
-/* The reveal */
-.q-when { margin: 0; color: var(--muted); }
-.q-when b { color: var(--ink); }
-/* G-2: Why this trip? Boxes with an edge, each a label then its line; two to a row where they fit, one at larger text */
-.q-why h2 { margin: 4px 0 8px; max-width: none; font-size: 1.0625rem; font-weight: 800; letter-spacing: normal; line-height: 1.3; }
-.q-why ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); gap: 8px; }
-.q-why li { padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--bar); line-height: 1.35; overflow-wrap: anywhere; }
-.q-why b { display: block; margin-bottom: 2px; font-size: 0.8125rem; color: var(--muted); }
-.q-why span { font-weight: 600; }
+/* The reveal, the trip's page: a result, not a step. Its top is the paywall's sign-yellow band (burnt orange in dark; the colours
+   are .quiz's, below), from the header down to just under the trip's card (.q-paytrip draws it in the page), with the quiz's
+   progress bar off; Back is the same round button where it was. Its button is in the paywall's bar, stuck to the bottom (.q-tbar) */
+.quiz:has(.q-tbar) .q-head, .quiz:has(.q-form) .q-head, .quiz:has(.q-brk) .q-head, .quiz:has(.q-ask) .q-head { background: var(--q-band); } /* (the account step's, the photo breaks' and the questions' too: below) */
+.quiz:has(.q-tbar) .q-bar { visibility: hidden; }
+/* Back: R2's cream circle, ringed in a deeper band colour so its shape shows on the band (3:1 or more), its arrow in the band's ink */
+.quiz:has(.q-tbar) .q-back, .quiz:has(.q-form) .q-back, .quiz:has(.q-brk) .q-back, .quiz:has(.q-ask) .q-back { border: 1.5px solid color-mix(in srgb, var(--q-on-band) 65%, var(--q-band)); background: color-mix(in srgb, var(--bar) 72%, transparent); color: var(--q-on-band); }
+.quiz:has(.q-tbar) .q-brand, .quiz:has(.q-form) .q-brand, .quiz:has(.q-brk) .q-brand, .quiz:has(.q-ask) .q-brand, .q-main:has(> .q-tbar) > .q-kicker, .q-main:has(> .q-tbar) > h1 { color: var(--q-on-band); }
+.quiz:has(.q-tbar) .q-head :focus-visible, .quiz:has(.q-form) .q-head :focus-visible, .quiz:has(.q-brk) .q-head :focus-visible, .quiz:has(.q-ask) .q-head :focus-visible { outline-color: var(--q-on-band); }
+/* the words above the card stay over its band (a flex or grid item's shadow covers the items before it); the name the loudest */
+.q-main:has(> .q-tbar) > .q-kicker, .q-main:has(> .q-tbar) > h1 { position: relative; }
+.q-main:has(> .q-tbar) > h1 { margin: 0; font-weight: 800; }
+/* One gap inside a section (the page's 12px), one between sections (32px: 20px more) */
+.q-main > .q-paytrip { margin: 0; }
+.q-main > .q-paytrip p { font-size: 1.0625rem; } /* the paywall's card, at the trip page's text size */
+.q-main:has(> .q-tbar) { padding-bottom: 0; } /* at the end too, the bar sits on the bottom edge */
+/* the bar: the paywall's, the column's full width; seen after everything else, first for the keyboard (quiz.js reveal) */
+.q-main > .q-tbar { order: 1; z-index: 3; margin-inline: -16px; padding: 10px 16px; }
+.q-tbar .q-status { margin: 0 0 8px; }
+.q-tbar .q-status:empty { margin: 0; }
+.q-tbar #q-unlock-line { margin: 6px 0 0; text-align: center; font-size: 0.9375rem; font-weight: 400; line-height: 1.35; color: var(--ink); } /* small, in ink */
+/* A section's heading (Day by day): a step above an item's name, a section's gap above it */
+.q-sect { margin: 20px 0 0; max-width: none; font-size: 1.3125rem; font-weight: 800; letter-spacing: normal; line-height: 1.3; }
+.q-vh { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* for screen readers only */
+/* G-2: Why this trip? Seen as the trip card's lower part, joined to its bottom edge, one shape on the band: these are this trip's
+   reasons. (For the keyboard and screen readers it stays after the bar, as before: the bar is seen at the bottom, so the two
+   meet.) It carries the band instead of the card, and the card sits over it (positioned: a later item's shadow covers earlier
+   ones). A row a reason: its subject's picture in a soft circle, then one sentence, their answer in bold */
+.q-main > .q-paytrip:has(+ .q-tbar + .q-why) { position: relative; border-bottom: 0; border-radius: 20px 20px 0 0; box-shadow: none; }
+.q-main > .q-why { margin: -12px 0 20px; padding: 2px 16px; border: 1px solid var(--line); border-radius: 0 0 20px 20px; background: var(--bar); box-shadow: 0 16px 28px -20px var(--shade-deep), 0 calc(16px - 100vmax) 0 100vmax var(--q-band); }
+.q-why ul { list-style: none; margin: 0; padding: 0; }
+.q-why li { display: flex; align-items: center; gap: 12px; padding: 10px 0; font-size: 1rem; line-height: 1.4; color: var(--muted); overflow-wrap: anywhere; }
+.q-why li + li { border-top: 1px solid var(--line); }
+.q-why-i { flex: none; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: var(--q-warm); color: var(--q-glyph); }
+.q-why-i .tv-i { width: 1.25rem; height: 1.25rem; }
+.q-why b { font-weight: 700; color: var(--ink); }
+.q-why li > span:last-child { text-wrap: balance; } /* no word left alone on a line */
 .q-nb { white-space: nowrap; }
-.q-link.q-restart { align-self: center; min-height: 44px; padding: 0 12px; font-size: 0.9375rem; font-weight: 600; color: var(--muted); }
-.q-season { margin: 12px 0 0; color: var(--muted); line-height: 1.45; }
+/* The foot: one left edge, the season's tip a warm note, then Start again and the bar, the page's own gap apart */
+.q-link.q-restart { align-self: flex-start; min-height: 44px; padding: 0; font-size: 0.9375rem; font-weight: 600; color: var(--muted); }
+.q-actions:has(> .q-restart) { margin: 0; }
+.q-season { margin: 0; padding: 12px 16px; border-radius: 16px; background: var(--q-warm); color: var(--ink); line-height: 1.45; }
 .q-actions { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
 .q-days { display: flex; flex-direction: column; gap: 12px; }
 /* The reveal's trip as the app shows it (plan/tripview.js): Trip | Days on a phone */
 .tv-i { width: 20px; height: 20px; flex-shrink: 0; }
-.tv-switch { display: flex; padding: 3px; border-radius: 12px; background: var(--line); }
-.tv-switch button { flex: 1; min-height: 40px; border: 0; border-radius: 9px; background: none; color: var(--ink); font: inherit; font-size: 0.9375rem; font-weight: 600; cursor: pointer; }
-.tv-switch [aria-pressed="true"] { background: var(--bar); color: var(--ink); font-weight: 700; box-shadow: 0 1px 3px var(--shade); }
+/* the switch: both sides in ink on white, framed; the one shown ringed in ink, its words heavier (a shape, not a colour) */
+.tv-switch { display: flex; gap: 4px; padding: 3px; border: 1px solid var(--line); border-radius: 12px; background: var(--bar); }
+.tv-switch button { flex: 1; min-height: 40px; border: 1.5px solid transparent; border-radius: 9px; background: none; color: var(--ink); font: inherit; font-size: 0.9375rem; font-weight: 600; cursor: pointer; }
+.tv-switch [aria-pressed="true"] { border-color: var(--ink); font-weight: 800; }
 .tv-on-trip .tv-days, .tv-on-days .tv-trip { display: none; }
 .tv-list { list-style: none; margin: 0; padding: 0; }
-.tv-row { display: flex; align-items: flex-start; gap: 14px; width: 100%; padding: 14px 0 0; border: 0; background: none; color: var(--tv-text); font: inherit; text-align: left; cursor: pointer; }
-.tv-pic { width: 72px; height: 72px; border-radius: 12px; border: 1px solid var(--tv-photoEdge); object-fit: cover; flex-shrink: 0; box-sizing: border-box; }
+.tv-row { position: relative; display: flex; align-items: flex-start; gap: 14px; width: 100%; padding: 14px 0 0; border: 0; background: none; color: var(--tv-text); font: inherit; text-align: left; cursor: pointer; }
+.tv-pic { width: 88px; height: 88px; border-radius: 14px; border: 1px solid var(--tv-photoEdge); object-fit: cover; flex-shrink: 0; box-sizing: border-box; }
 .tv-nopic { display: flex; align-items: center; justify-content: center; background: var(--tv-bgElevated); color: var(--tv-borderStrong); }
-.tv-body { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 86px; padding-bottom: 14px; border-bottom: 1px solid var(--tv-line); box-sizing: border-box; }
-.tv-body > .tv-i { color: var(--tv-textMuted); }
+.tv-body { flex: 1; min-width: 0; display: flex; align-items: flex-start; gap: 8px; min-height: 102px; padding-bottom: 14px; border-bottom: 1px solid var(--tv-line); box-sizing: border-box; }
+/* the words from the photo's top; the arrow level with the photo's middle, every row alike, beside the first lines only, so
+   the lines under them (the drive it starts with, a warning) have the row's whole width */
+.tv-body > .tv-i { position: absolute; right: 0; top: calc(14px + (88px - 20px) / 2); color: var(--tv-textMuted); }
+.tv-date, .tv-route, .tv-best, .tv-meta, .tv-open, .tv-over { padding-right: 28px; } /* clear of the arrow's column, every line */
+.tv-main .q-warn { margin-right: 28px; }
 .tv-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .tv-date { font-size: 0.875rem; font-weight: 600; color: var(--tv-text2); }
 .tv-route { font-size: 1.0625rem; line-height: 22px; font-weight: 700; overflow-wrap: anywhere; }
+.tv-best { font-size: 0.9375rem; line-height: 1.35; overflow-wrap: anywhere; } /* the day's best place, its photo's (quiz.js paintTrip) */
 .tv-meta { font-size: 0.875rem; color: var(--tv-textMuted); }
-.tv-open { display: flex; align-items: center; gap: 6px; margin-top: 2px; font-size: 0.8125rem; font-weight: 600; color: var(--tv-text2); }
-.tv-open .tv-i { width: 15px; height: 15px; color: var(--tv-textMuted); }
+.tv-open { display: flex; align-items: flex-start; gap: 6px; text-wrap: balance; margin-top: 2px; font-size: 0.8125rem; font-weight: 600; color: var(--tv-text2); }
+.tv-open .tv-i { width: 15px; height: 15px; margin-top: 2px; color: var(--tv-textMuted); }
 .tv-over { margin-top: 2px; font-size: 0.8125rem; font-weight: 700; color: var(--tv-warning); }
 .tv-main .q-warn { display: block; margin: 6px 0 0; }
 .tv-row:focus-visible, .tv-tab:focus-visible, .tv-switch button:focus-visible { outline: 3px solid var(--kiwi); outline-offset: 2px; }
@@ -568,10 +605,13 @@ footer .brand { text-decoration: none; }
 button.q-cta { border: 0; font-family: inherit; cursor: pointer; }
 button.q-cta:disabled { opacity: 0.6; cursor: default; }
 .q-stack { flex-direction: column; align-items: stretch; }
-.q-form { display: flex; flex-direction: column; gap: 14px; }
-.q-form label { display: flex; flex-direction: column; gap: 6px; font-size: 0.9375rem; font-weight: 600; }
-.q-form input { font: inherit; font-size: 1.0625rem; padding: 14px; border: 2px solid var(--line); border-radius: 12px; background: var(--bar); color: var(--ink); width: 100%; box-sizing: border-box; }
-.q-form input:focus-visible { outline: 3px solid var(--kiwi); outline-offset: 2px; }
+.q-form { display: flex; flex-direction: column; gap: 12px; }
+.q-form label { display: flex; flex-direction: column; gap: 4px; font-size: 0.9375rem; font-weight: 600; line-height: 1.3; }
+.q-form input { font: inherit; font-size: 1.0625rem; line-height: 1.35; padding: 11px 14px; border: 2px solid color-mix(in srgb, var(--ink) 55%, var(--paper)); border-radius: 12px; background: var(--bar); color: var(--ink); width: 100%; box-sizing: border-box; }
+/* a field with focus (the email field has it on arrival): its edge in ink and a soft ring, calm but plain; an outline left for
+   forced colours, where shadows don't show. Coming after this, a field in error keeps its red edge while it has focus */
+.q-form input:focus-visible { outline: 2px solid transparent; border-color: var(--ink); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 16%, transparent); }
+.q-form .q-error:empty { min-height: 0; margin-block: -6px; } /* no room kept while there is nothing to say */
 .q-error { margin: 0; min-height: 1.4em; color: var(--err); font-weight: 600; }
 .q-error.q-ok { color: var(--ink); }
 .q-form input[aria-invalid="true"] { border-color: var(--err); }
@@ -605,28 +645,90 @@ button.q-cta:disabled { opacity: 0.6; cursor: default; }
 .q-up:disabled { opacity: 0.6; cursor: default; }
 .q-up svg { flex: none; }
 .q-body { flex: 1 0 auto; padding-block: 20px 24px; }
-.q-page h2 { font-size: 1.625rem; }
+.q-page h2 { font-size: 1.625rem; font-weight: 800; }
 .q-page h2:focus { outline: none; } /* focused so it is read out first, as the quiz's titles are */
-.q-pay h3 { margin: 20px 0 12px; font-size: 1.0625rem; font-weight: 800; }
+.q-pay h3 { margin: 28px 0 10px; font-size: 1.3125rem; font-weight: 800; } /* a step above an item's name; more room above than below */
 .q-inc { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
-.q-inc li { display: flex; align-items: flex-start; gap: 12px; font-size: 0.9375rem; line-height: 1.4; color: var(--muted); }
-.q-inc svg { flex-shrink: 0; width: 26px; height: 26px; padding: 5px; border-radius: 50%; background: var(--teal); color: #fff; }
+.q-inc li { display: flex; align-items: flex-start; gap: 14px; font-size: 0.9375rem; line-height: 1.45; color: var(--muted); }
+/* What's included: each picture on a teal tile, the list on a warm panel (its colour: .q-pay below) */
+.q-inc svg { flex-shrink: 0; width: 2.5rem; height: 2.5rem; padding: 0.5rem; border-radius: 12px; background: var(--teal); color: var(--kiwi); }
+.q-inc:not(.q-how) { padding: 14px 16px 16px; border-radius: 20px; background: var(--q-warm); gap: 14px; }
 .q-inc b { display: block; color: var(--ink); font-size: 1rem; }
 /* G-4: How it works, numbered: the number in a circle, as on the done page, growing with the text */
 .q-how .q-n { display: flex; align-items: center; justify-content: center; flex-shrink: 0; width: 1.625rem; height: 1.625rem; border-radius: 50%; background: var(--kiwi); color: #12292c; font-size: 0.875rem; font-weight: 800; }
 /* G-3: their trip, under the paywall's title: its name, then where, how long and when; text, not a button */
-.q-paytrip { margin: 0 0 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--bar); overflow-wrap: anywhere; }
-.q-paytrip p { margin: 0; font-size: 0.9375rem; line-height: 1.35; color: var(--muted); }
-.q-paytrip p:first-child { margin-bottom: 2px; font-size: 1rem; font-weight: 800; color: var(--ink); }
-.q-pay-bar { position: sticky; bottom: 0; z-index: 1; flex: none; padding-block: 12px; border-top: 1px solid var(--line); background: var(--bar); box-shadow: 0 -10px 16px -12px var(--shade-deep); }
+/* It sits whole on the page's sign-yellow band: a second shadow in the band's colour, as wide as the page, from the top down to
+   16px under the card (spread 100vmax, moved up by as much less 16px); a shadow adds no scrolling, and words above it stay on top */
+.q-paytrip { margin: 4px 0 28px; padding: 0; border: 1px solid var(--line); border-radius: 20px; background: var(--bar); overflow: hidden; overflow-wrap: anywhere; box-shadow: 0 16px 28px -20px var(--shade-deep), 0 calc(16px - 100vmax) 0 100vmax var(--q-band); }
+/* the name balanced, its parts kept whole while they fit (.q-grp); its days and dates on a line of their own (quiz.js showPrice) */
+.q-paytrip p { margin: 0; padding: 0 16px; font-size: 0.9375rem; line-height: 1.4; color: var(--muted); }
+.q-paytrip p:first-of-type { padding-block: 14px 2px; font-size: 1.0625rem; font-weight: 800; color: var(--ink); text-wrap: balance; }
+.q-paytrip p:last-child { padding-bottom: 14px; }
+.q-grp { display: inline-block; }
+.q-paytrip .q-nb { display: block; }
+/* the trip's own photos on top of it (quiz.js heroPhotos): one big, two stacked; two side by side; one alone */
+.q-hero { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 3px; aspect-ratio: 2 / 1; background: var(--line); }
+.q-hero img { grid-row: span 2; width: 100%; height: 100%; object-fit: cover; }
+.q-hero img:only-child { grid-column: 1 / -1; }
+.q-hero img:nth-child(2):not(:last-child), .q-hero img:nth-child(3) { grid-row: auto; }
+.q-pay-bar { position: sticky; bottom: 0; z-index: 1; flex: none; padding-block: 10px 0; border-top: 1px solid var(--line); background: var(--bar); box-shadow: 0 -10px 16px -12px var(--shade-deep); }
 .q-page > :not(.q-body):has(.q-pay-bar) { position: sticky; bottom: 0; z-index: 1; flex: none; } /* a wrapper round the bar sticks in its place */
 .q-pay-bar, .q-top, .q-body { padding-inline: max(20px, calc((100% - 480px) / 2)); }
 .q-pay-bar .q-error { margin: 0 0 8px; line-height: 1.35; }
 .q-pay-bar .q-error:empty { margin: 0; min-height: 0; }
 .q-pay-bar .q-actions { margin: 0; gap: 0; }
-.q-pay-bar .q-again { min-height: 44px; border: 0; }
-.q-pay-bar .q-once { margin: 0; text-align: center; font-size: 0.8125rem; color: var(--muted); }
-.q-pay-bar .q-once a { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 6px; }
+.q-pay-bar .q-again { min-height: 44px; border: 0; text-decoration: underline; text-underline-offset: 0.2em; }
+/* one line under the button: One payment. No subscription. the strongest, then Paid via Stripe. and Terms quieter */
+.q-pay-bar .q-once { margin: 8px 0 0; text-align: center; font-size: 0.8125rem; color: var(--muted); }
+.q-pay-bar .q-once a { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 6px; margin-block: -10px; } /* 44px to tap, without spacing out its line */
+.q-pay-bar .q-once b { font-weight: 600; color: var(--ink); }
+/* One action colour on the paywall: Unlock alone is green (.q-cta); Close and Back are ink, Not now in the bar quieter. The
+   list's warm panel, the screen's cool one, and the sign-yellow band at the top of the selling page (burnt orange in dark), never green */
+.quiz, .q-pay { --q-warm: #fff4d4; --q-cool: #e3efee; --q-band: #ffc20e; --q-on-band: #0b0b0b; --q-glyph: #095c65; } /* (the trip's page has the band too) */
+.q-pay .q-again { color: var(--ink); }
+.q-pay .q-pay-bar .q-again { font-size: 0.875rem; font-weight: 400; color: var(--muted); }
+.q-page .q-body > p { line-height: 1.45; }
+@media (prefers-color-scheme: dark) { .quiz, .q-pay { --q-warm: #3d1d12; --q-cool: #132f32; --q-band: #9a3412; --q-on-band: var(--ink); --q-glyph: #ffc20e; } }
+/* The band (drawn by the card, .q-paytrip) runs from the top of the page, behind the title, to just under the card */
+.q-body:has(> .q-paytrip) { padding-top: 16px; }
+.q-body:has(> .q-paytrip) h2 { padding-right: 52px; color: var(--q-on-band); } /* clear of the X */
+.q-body > h2 + .q-warn { position: relative; background: var(--bar); } /* over the band, with its own ground */
+/* There Back to your trip is a round X at the top right of the band, in the column, and scrolls away with it (Not now stays in the bar) */
+.q-x { display: none; }
+.q-page:has(.q-paytrip) .q-top { position: absolute; top: 0; left: 0; right: 0; display: flex; justify-content: flex-end; padding-block: 8px 0; border: 0; background: none; pointer-events: none; }
+.q-page:has(.q-paytrip) .q-up { justify-content: center; width: 44px; margin: 0 -6px 0 0; padding: 0; border-radius: 50%; background: color-mix(in srgb, var(--bar) 72%, transparent); color: var(--q-on-band); pointer-events: auto; }
+.q-page:has(.q-paytrip) .q-up > :not(.q-x) { display: none; }
+.q-page:has(.q-paytrip) .q-x { display: block; }
+.q-page:has(.q-paytrip) .q-up:focus-visible { outline: 3px solid var(--q-on-band); outline-offset: 2px; }
+.q-inc-note { margin: 0 0 10px; color: var(--ink); }
+/* The long page's other parts (quiz.js dayStrip, SHOTS, FAQ). A strip scrolls sideways, one card at a time, and is a tab stop */
+.q-strip { margin-inline: -4px; padding: 4px; scroll-padding-inline: 4px; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; }
+.q-strip::-webkit-scrollbar { display: none; } /* no bar drawn under it: the next card's edge shows there is more */
+.q-strip > ol, .q-strip > ul { list-style: none; margin: 0; padding: 0; display: flex; gap: 12px; }
+.q-strip li { flex: 0 0 9.5rem; scroll-snap-align: start; }
+/* the days: as the trip page's rows, a photo on top */
+.q-dcards { align-items: flex-start; } /* each card as tall as its own words */
+.q-dcards li { display: flex; flex-direction: column; padding-bottom: 12px; border: 1px solid var(--line); border-radius: 16px; background: var(--bar); overflow: hidden; font-size: 0.875rem; line-height: 1.4; color: var(--muted); }
+.q-dcards img, .q-dc-none { width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; margin-bottom: 10px; }
+.q-dc-none { display: block; background: var(--q-warm); }
+.q-dcards li > span, .q-dcards b { padding-inline: 12px; }
+.q-dc-day { font-weight: 600; }
+.q-dcards b { color: var(--ink); font-size: 1rem; line-height: 1.3; overflow-wrap: anywhere; }
+/* the app's screen, close up on a light panel, with its caption */
+.q-shot { margin: 0; padding: 16px; border-radius: 20px; background: var(--q-cool); }
+.q-shot img { width: 100%; border: 1px solid var(--line); border-radius: 18px; }
+.q-shot figcaption { margin-top: 10px; font-size: 0.9375rem; font-weight: 600; line-height: 1.4; color: var(--ink); }
+/* One indent for the three lists: 16px in, a 2.5rem marker (picture, number, + or −), 14px, then the words */
+.q-how, .q-faq { padding-inline: 16px; }
+.q-how .q-n { margin-inline: 0.4375rem; } /* its 1.625rem circle in a 2.5rem place */
+/* questions: the browser's own open and close, a quiet + or − in place of its marker */
+.q-faq details { border-bottom: 1px solid var(--line); }
+.q-faq summary { display: flex; align-items: center; gap: 14px; min-height: 52px; font-weight: 800; color: var(--ink); cursor: pointer; list-style: none; }
+.q-faq summary::-webkit-details-marker { display: none; }
+.q-faq summary::before { content: "+"; flex: none; display: grid; place-items: center; width: 1.75rem; height: 1.75rem; margin-inline: 0.375rem; border: 1.5px solid currentColor; border-radius: 50%; color: var(--muted); font-weight: 600; }
+.q-faq details[open] summary::before { content: "\2212"; }
+.q-faq summary:focus-visible { outline: 3px solid var(--kiwi); outline-offset: 2px; border-radius: 6px; }
+.q-faq p { margin: 0 0 16px; padding-left: calc(2.5rem + 14px); color: var(--muted); line-height: 1.45; }
 /* A short screen (a phone held sideways, page zoom, larger text: rem follows the text size): a smaller bar, so there is room to
    read the list. Up to 460px high its words stop growing before they push the list off (the title, the line and the list
    don't); from there the cap rises, and by 660px they all grow fully. Normal text is never capped. */
@@ -637,6 +739,7 @@ body.q-calm > .q-head, body.q-calm > .q-main { pointer-events: none; }
   .q-up { font-size: min(1rem, max(20px, 20px + (100vh - 460px) * 0.06)); }
   .q-body { padding-block: 12px 16px; }
   .q-page h2 { font-size: 1.25rem; }
+  .q-hero { aspect-ratio: 3 / 1; } /* the photos a band, so the list still has room */
   .q-pay-bar { padding-block: 6px 0; }
   .q-pay-bar .q-error { margin-bottom: 4px; font-size: min(0.875rem, max(18px, 18px + (100vh - 460px) * 0.05)); line-height: 1.3; }
   .q-pay-bar .q-actions { display: grid; grid-template-columns: 1fr auto; column-gap: 8px; }
@@ -655,7 +758,7 @@ body.q-calm > .q-head, body.q-calm > .q-main { pointer-events: none; }
 /* A very short screen (in px, so larger text doesn't count): the caption leaves out For iPhone and iPad, to keep room for the list.
    On Android the notice under the title still says it (fix round 1) */
 @media (max-height: 480px) {
-  .q-once .q-devices { display: none; }
+  .q-once .q-secure { display: none; }
 }
 .q-alt, .q-terms { margin: 0; text-align: center; }
 .q-terms { font-size: 0.8125rem; line-height: 1.45; color: var(--muted); margin-top: auto; }
@@ -672,7 +775,7 @@ body.q-calm > .q-head, body.q-calm > .q-main { pointer-events: none; }
 .q-again { min-height: 56px; padding: 0 18px; border: 2px solid var(--line); border-radius: 16px; background: none; color: var(--accent); font: inherit; font-weight: 600; cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .q-bar div { transition: none; } .q-loading::before, .q-cta.q-wait::before { display: none; } }
 /* Apple's own button: black, white in dark mode (Apple's sign-in button rules, not the site's palette) */
-.q-apple { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; min-height: 56px; margin-bottom: 12px; border-radius: 16px; background: #000; color: #fff; border: 1px solid #000; font: inherit; font-size: 1.0625rem; font-weight: 600; cursor: pointer; }
+.q-apple { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; min-height: 56px; border-radius: 16px; background: #000; color: #fff; border: 1px solid #000; font: inherit; font-size: 1.0625rem; font-weight: 600; cursor: pointer; }
 .q-apple:hover { background: #1f1f1f; }
 .q-apple:focus-visible { outline: 3px solid var(--kiwi); outline-offset: 2px; }
 .q-apple:disabled { opacity: 0.6; cursor: default; }
@@ -681,8 +784,6 @@ body.q-calm > .q-head, body.q-calm > .q-main { pointer-events: none; }
 .q-google:hover { background: #f6f8f9; }
 .q-google:focus-visible { outline: 3px solid var(--kiwi); outline-offset: 2px; }
 .q-google:disabled { opacity: 0.6; cursor: default; }
-.q-or { display: flex; align-items: center; gap: 12px; margin: 16px 0; color: var(--muted); font-size: 0.875rem; }
-.q-or::before, .q-or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 .q-status:empty, .q-main > .q-error:empty { margin: -6px 0; min-height: 0; }
 .q-status { margin: 0; text-align: center; color: var(--muted); font-weight: 600; }
 /* The trip builder's questions: pick lists, the days picker, the trip choice, the reveal's day notes */
@@ -690,17 +791,21 @@ body.q-calm > .q-head, body.q-calm > .q-main { pointer-events: none; }
 .q-pick > span:first-child { flex: 1; }
 .q-btn:not(.q-pick) { position: relative; padding-right: 44px; }
 .q-btn:not(.q-pick)::after { content: ""; position: absolute; right: 20px; top: 50%; width: 9px; height: 9px; border-top: 2.5px solid var(--muted); border-right: 2.5px solid var(--muted); transform: translateY(-50%) rotate(45deg); }
-.q-chk { width: 26px; height: 26px; border-radius: 8px; border: 2px solid var(--muted); flex-shrink: 0; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 800; font-size: 0.9rem; }
-.q-chip.q-on { border-color: var(--accent); background: rgba(255, 194, 14, 0.2); }
-.q-btn.q-on { border-color: var(--yes); background: rgba(27, 127, 59, 0.1); }
-.q-on .q-chk { background: var(--yes); border-color: var(--yes); }
+.q-chk { width: 26px; height: 26px; border-radius: 8px; border: 2px solid var(--muted); flex-shrink: 0; display: flex; align-items: center; justify-content: center; color: var(--bar); font-weight: 800; font-size: 0.9rem; }
+/* Picked (now, or before: Back to a question): a teal ring (the calendar's picked days' colour, light and dark), and a tick where
+   the arrow was, or in its box; green is the main button's alone. The ring 3px, its third line a shadow inside, so nothing moves */
+.q-chip.q-on, .q-btn.q-on { border-color: var(--tv-selected); box-shadow: inset 0 0 0 1px var(--tv-selected); }
+.q-chip.q-on { font-weight: 800; }
+.q-on .q-chk { background: var(--tv-selected); border-color: var(--tv-selected); }
+.q-btn.q-on:not(.q-pick)::before { content: ""; position: absolute; right: 12px; top: 50%; width: 26px; height: 26px; margin-top: -13px; border-radius: 50%; background: var(--tv-selected); }
+.q-btn.q-on:not(.q-pick)::after { right: 19px; width: 12px; height: 6px; border: solid var(--bar); border-width: 0 0 2.5px 2.5px; transform: translateY(-75%) rotate(-45deg); }
 .q-next { flex: 0 0 auto; margin-top: auto; }
 .q-stepper { display: flex; align-items: center; justify-content: center; gap: 24px; margin: 16px 0 8px; }
 .q-step { width: 64px; height: 64px; border-radius: 50%; border: 2px solid var(--line); background: var(--bar); color: var(--ink); font: inherit; font-size: 2rem; line-height: 1; display: flex; align-items: center; justify-content: center; cursor: pointer; }
 .q-num { margin: 0; text-align: center; min-width: 110px; }
 .q-num strong { display: block; font-size: 4rem; line-height: 1; font-weight: 800; }
 .q-num span { color: var(--muted); font-weight: 600; }
-.q-range { width: calc(100% - 24px); height: 28px; margin: 12px 12px 0; accent-color: var(--accent); cursor: pointer; }
+.q-range { width: calc(100% - 24px); height: 28px; margin: 12px 12px 0; accent-color: var(--tv-selected); cursor: pointer; }
 .q-ends { display: flex; justify-content: space-between; margin: 0 12px; color: var(--muted); font-size: 0.8125rem; font-weight: 600; }
 .q-chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 12px; }
 .q-chip { min-width: 48px; min-height: 44px; padding: 8px 12px; border: 2px solid var(--line); border-radius: 12px; background: var(--bar); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
@@ -725,9 +830,11 @@ body.q-calm > .q-head, body.q-calm > .q-main { pointer-events: none; }
 .q-cal-sum { margin: 0; text-align: center; line-height: 1.4; }
 .q-cal-sum b { font-weight: 800; }
 .q-cal-sum span { display: block; color: var(--muted); }
-/* I don't know my dates yet, with its line under it */
-.q-unsure { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding-block: 8px; }
-.q-unsure small { font-size: 0.875rem; font-weight: 400; color: var(--muted); }
+/* The quiet ways past a question, as the paywall's Not now: words in ink, underlined, no box, 44px to tap. I don’t know my dates yet
+   with its line under it (not underlined: an inline block takes no underline); Skip on the age and how they heard (at the foot: below) */
+.q-unsure, .q-skip { min-height: 44px; padding: 6px 12px; border: 0; background: none; color: var(--ink); text-decoration: underline; text-underline-offset: 0.2em; }
+.q-unsure { display: block; text-align: center; line-height: 1.4; }
+.q-unsure small { display: inline-block; width: 100%; font-size: 0.875rem; font-weight: 400; color: var(--muted); }
 .q-badge { align-self: flex-start; padding: 2px 8px; border-radius: 6px; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
 .q-sugg { background: var(--kiwi); color: #12292c; }
 .q-built { background: var(--line); color: var(--ink); }
@@ -735,29 +842,33 @@ body.q-calm > .q-head, body.q-calm > .q-main { pointer-events: none; }
 .q-warn { margin: 0 0 8px; padding: 8px 12px; border-radius: 12px; border: 2px solid var(--accent); font-weight: 600; font-size: 0.875rem; line-height: 1.35; }
 .q-warn b { color: var(--accent); }
 .q-act { margin: 8px 0 0; padding: 8px 12px; border-radius: 12px; background: rgba(255, 194, 14, 0.2); font-weight: 600; font-size: 0.9375rem; line-height: 1.35; }
-/* The photo breaks: the photo fills the screen under the header */
-.quiz.q-photo { background: var(--night); }
-.q-photo .q-head { background: linear-gradient(180deg, rgba(4, 22, 25, 0.55), rgba(4, 22, 25, 0)); }
-.q-photo .q-back { background: transparent; color: #fff; border-color: rgba(255, 255, 255, 0.5); }
-.q-photo .q-bar { background: rgba(255, 255, 255, 0.35); }
-.q-photo .q-brand { color: var(--kiwi); }
-.q-brk { position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; background: var(--night); color: #fff; }
-.q-brk > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.q-brk-text { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 80px max(20px, calc(50% - 360px)) calc(24px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(180deg, rgba(4, 22, 25, 0), rgba(4, 22, 25, 0.86) 55%); }
-.q-main .q-brk-line { margin: 0; max-width: 32ch; font-size: 1.625rem; line-height: 1.25; }
-.q-brk-text small { font-size: 0.8125rem; opacity: 0.85; }
 .q-kiwi { min-height: 56px; border: 0; border-radius: 16px; background: var(--kiwi); color: #12292c; font: inherit; font-size: 1.125rem; font-weight: 800; cursor: pointer; }
-/* Break 1: the town photo is a thumbnail, so a card at its own size (never stretched), centred, the line under it */
-.q-brk-card { background: var(--paper); color: var(--ink); justify-content: flex-start; align-items: center; padding: 88px 20px calc(24px + env(safe-area-inset-bottom, 0px)); }
-.q-brk-card > img { position: static; width: auto; height: auto; max-width: 100%; max-height: 52vh; border-radius: 20px; box-shadow: 0 12px 30px var(--shade-deep); }
-.q-brk-card .q-brk-text { flex: 1; width: 100%; max-width: 560px; padding: 24px 0 0; background: none; }
-.q-brk-body { margin: 0; font-size: 1.0625rem; line-height: 1.45; }
-.q-brk .q-cta { flex: 0 0 auto; width: 100%; margin-top: auto; }
-.q-brk:not(.q-brk-card) .q-cta { margin-top: 6px; }
+/* The photo breaks (quiz.js), as the trip page's top: the sign-yellow band (burnt orange in dark) from the header to just under the
+   photos, which draw it, the title on it and the progress bar in the band's colours, as the account step's (below). The photos take
+   the height the screen has left, so the button sits at the foot of the screen; on a short screen they keep 200px (no more with
+   larger text) and the step scrolls. Break 1 is Round 2's, the trip page's card (.q-paytrip); break 2 Round 3's (the owner's
+   picks, 2026-12-03) */
+.q-main > .q-brk { flex: 1 0 auto; display: flex; flex-direction: column; margin: 4px 0 24px; }
+.q-brk .q-hero { flex: 1 0 200px; min-height: 200px; aspect-ratio: auto; }
+.q-brk-body { margin: 0; font-size: 1.0625rem; line-height: 1.45; text-wrap: pretty; }
+/* Break 1, the trip so far: the card (.q-paytrip) draws the band, the card photo the big one, across the top; two places' photos side
+   by side under it (the trip card's grid, turned for a tall space), the card's own lines under them. The band ends 16px under the
+   card, then 20px of page before the line, the button with it */
+.q-paytrip.q-brk .q-hero { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: minmax(0, 2fr) minmax(0, 1fr); }
+.q-paytrip.q-brk .q-hero img { grid-row: auto; }
+.q-paytrip.q-brk .q-hero img:first-child { grid-column: 1 / -1; }
+.q-paytrip.q-brk .q-hero img:only-child { grid-row: 1 / -1; }
+/* Break 2: the line on the band too, under the title, in the band's ink; the photo draws the band. Under the band, the band's warm
+   tint, so no cold cut above the button, right under the photo. One left edge: the credit sits on the photo's right corner */
+.quiz:has(.q-brk:not(.q-paytrip)) { background: var(--q-warm); }
+.q-main:has(> .q-brk:not(.q-paytrip)) > .q-brk-body { position: relative; margin-top: -6px; color: var(--q-on-band); } /* over the band, as the title */
+.q-main:has(> .q-brk:not(.q-paytrip)) > :is(h1, .q-brk-body) { z-index: 1; } /* over the photo's band (it is positioned, for its credit) */
+.q-main > .q-brk:not(.q-paytrip) { position: relative; border-radius: 20px; overflow: hidden; box-shadow: 0 16px 28px -20px var(--shade-deep), 0 calc(16px - 100vmax) 0 100vmax var(--q-band); }
+/* the licence's credit, in its own words: white on a dark scrim (8:1 or more over any photo), at the photo's bottom right */
+.q-brk-credit { position: absolute; right: 8px; bottom: 8px; max-width: min(80%, 22rem); box-sizing: border-box; padding: 4px 8px; border-radius: 8px; background: rgba(4, 22, 25, 0.75); color: #fff; font-size: 0.8125rem; line-height: 1.35; }
 /* Quiz on iPad: phones and Split View (under 768px) stay as above */
 @media (min-width: 768px) {
   .quiz { max-width: 760px; }
-  .q-main .q-brk-line { font-size: 2.25rem; }
   .q-main { padding-inline: 24px; }
   .q-main h1 { font-size: 2.5rem; }
   .q-btn { font-size: 1.25rem; }
@@ -770,9 +881,18 @@ body.q-calm > .q-head, body.q-calm > .q-main { pointer-events: none; }
      the quiz's edge (the scroller's overflow-x), not at the deck's */
   .q-deck, .q-deck-btns { width: 100%; max-width: 520px; margin-inline: auto; }
   .q-deck { max-height: 660px; overflow-x: visible; }
-  .q-main:has(> .q-form) { width: 100%; max-width: 520px; margin-inline: auto; }
+  .q-main:has(.q-form), .q-main:has(> .q-brk) { padding-inline: max(24px, calc((100% - 520px) / 2)); } /* the account step and the breaks 520px at most, their band (below) the header's width */
+  .q-main > .q-tbar { margin-inline: -24px; padding-inline: max(24px, calc((100% - 432px) / 2)); } /* its words 480px at most, centred */
 }
 @media (min-width: 1024px) {
+  /* The trip's page: its card beside Why this trip?, over the trip list and the open day */
+  /* (max-content rows: the page is taller than the screen, so auto rows would stay at their least, and the card has none) */
+  .q-main:has(> .q-tbar) { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); grid-auto-rows: max-content; column-gap: 32px; align-content: start; }
+  .q-main:has(> .q-tbar) > * { grid-column: 1 / -1; }
+  .q-main:has(> .q-tbar) > .q-paytrip { grid-column: 1; }
+  /* the reasons the card's right part, joined to its right edge across the column gap, as tall as it */
+  .q-main:has(> .q-tbar) > .q-why { grid-column: 2; display: flex; flex-direction: column; justify-content: center; margin: 0 0 0 -32px; border-radius: 0 20px 20px 0; }
+  .q-main > .q-paytrip:has(+ .q-tbar + .q-why) { border-bottom: 1px solid var(--line); border-right: 0; border-radius: 20px 0 0 20px; }
   /* The reveal side by side, as the app on a wide screen: the trip list and the open day, no Trip | Days switch */
   .quiz:has(.tv) { max-width: 1180px; }
   .q-days { display: grid; grid-template-columns: 2fr 3fr; gap: 0 32px; align-items: start; }
@@ -787,15 +907,66 @@ body.q-calm > .q-head, body.q-calm > .q-main { pointer-events: none; }
      "Runs past 10 PM" keeps the app's warning colour in dark (4.73:1) and takes the text colour in light (below). */
   .tv-row[aria-current="true"] .tv-meta { color: var(--tv-text2); }
   .tv-row[aria-current="true"] .q-warn b { color: var(--tv-text); }
-  .tv-pic { width: 56px; height: 56px; border-radius: 10px; }
+  .tv-pic { width: 72px; height: 72px; border-radius: 12px; }
   .tv-body { min-height: 0; padding-bottom: 0; border-bottom: 0; }
+  .tv-date, .tv-route, .tv-best, .tv-meta, .tv-open, .tv-over { padding-right: 0; } /* (no arrow side by side) */
+  .tv-main .q-warn { margin-right: 0; }
   .tv-route { min-height: 0; }
   /* an h2: not the site's 22ch heading width or tight tracking, so the route takes the panel's width, as in the app */
   .tv-head { display: flex; flex-direction: column; gap: 2px; margin: 8px 0 0; max-width: none; letter-spacing: normal; font-size: 0.875rem; font-weight: 400; color: var(--tv-text2); }
   .tv-head b { font-size: 1.375rem; font-weight: 700; line-height: 1.25; color: var(--tv-text); }
-  .q-main:has(> .q-form) { width: 100%; max-width: 520px; margin-inline: auto; }
 }
 @media (min-width: 1024px) and (prefers-color-scheme: light) { .tv-row[aria-current="true"] .tv-over { color: var(--tv-text); } }
-.q-optin { display: flex; align-items: center; gap: 12px; min-height: 44px; font-size: 1rem; line-height: 1.35; cursor: pointer; }
-.q-optin input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--accent); }
-.q-optin input:focus-visible { outline: 3px solid var(--kiwi); outline-offset: 2px; }
+/* the email box, in the form above Create account: a row, not a field's label (.q-form label), its box not a field */
+.q-form .q-optin { display: flex; flex-direction: row; align-items: center; gap: 12px; min-height: 44px; font-size: 0.875rem; font-weight: 400; line-height: 1.4; color: var(--muted); cursor: pointer; } /* a caption, under the labels' size */
+.q-optin input { flex: none; width: 24px; height: 24px; margin: 0; padding: 0; border: 0; accent-color: var(--ink); }
+.q-optin input:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.q-optin span, .q-main:has(.q-form) > .q-terms { text-wrap: pretty; } /* no word left alone on a line */
+.q-main:has(.q-form) > .q-terms { margin-top: 12px; } /* under the ways in (Apple, Google, email), a group's gap away, not at the screen's foot */
+/* The account step (quiz.js account): the trip page's sign-yellow top (burnt orange in dark), from the header down to just
+   under the trip's card, which draws it (.q-paytrip). Over it the title and the line under it, in the band's ink; the progress
+   bar stays, in the band's own colours. Green is the Create account button's alone: the other ways in are neutral, and every
+   focus ring on the step is in ink, not the site's yellow */
+.quiz:has(.q-form) .q-bar, .quiz:has(.q-brk) .q-bar, .quiz:has(.q-ask) .q-bar { background: color-mix(in srgb, var(--bar) 55%, transparent); }
+.quiz:has(.q-form) .q-bar div, .quiz:has(.q-brk) .q-bar div, .quiz:has(.q-ask) .q-bar div { background: var(--q-glyph); }
+.q-main:has(.q-form) > h1, .q-main:has(.q-form) > .q-lead, .q-main:has(> .q-brk) > h1 { position: relative; color: var(--q-on-band); }
+.q-main:has(.q-form) > h1, .q-main:has(> .q-brk) > h1 { margin: 0; font-weight: 800; }
+.q-main:has(.q-form) > .q-lead { margin: -6px 0 0; font-weight: 400; text-wrap: balance; }
+.q-main:has(.q-form) .q-link { color: inherit; font-weight: 600; }
+.q-main:has(.q-form) :is(button, a):focus-visible { outline-color: var(--ink); }
+/* the trip's card: the start town's photo at its left, where the trip goes and when beside it; the band ends 16px under it */
+.q-main > .q-acct-trip { display: flex; margin: 4px 0 32px; } /* the band 16px under it, then 28px of page before Apple: more than between groups */
+.q-acct-trip img { flex: none; align-self: stretch; width: 6rem; height: auto; min-height: 5.5rem; object-fit: cover; background: var(--q-warm); }
+.q-acct-trip div { display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+/* Continue with email: as wide as Apple and Google, neutral (green is Create account's alone), its form under it once open */
+.q-mailbtn { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; min-height: 56px; border-radius: 16px; background: var(--bar); color: var(--ink); border: 1px solid color-mix(in srgb, var(--ink) 55%, var(--paper)); font: inherit; font-size: 1.0625rem; font-weight: 600; cursor: pointer; }
+.q-mailbtn:disabled { opacity: 0.6; cursor: default; }
+.q-mail:not([hidden]) { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
+/* the password and its show/hide button, 44px square at the field's right edge, in the field's own box */
+.q-field { display: flex; flex-direction: column; gap: 4px; }
+.q-pw { position: relative; display: block; }
+.q-form .q-pw input { padding-right: 52px; }
+.q-eye { position: absolute; top: 0; bottom: 0; right: 2px; display: grid; place-items: center; width: 44px; height: 44px; margin-block: auto; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--muted); cursor: pointer; }
+.q-eye svg + svg, .q-eye[aria-pressed="true"] svg:first-child { display: none; }
+.q-eye[aria-pressed="true"] svg + svg { display: block; }
+.q-eye:focus-visible { outline-offset: -3px; }
+/* The questions (quiz.js, each step’s .q-ask): the sign-yellow band of the account step and the photo breaks (burnt orange in dark),
+   kept to the header and the question, with the line under it if there is one, in the band’s ink. The answers sit on the page
+   under it, and the trip so far at the screen’s foot (.q-sofar) */
+.q-main > .q-ask { display: flex; flex-direction: column; gap: 8px; margin: -8px -16px 8px; padding: 8px 16px 24px; background: var(--q-band); color: var(--q-on-band); }
+.q-main > .q-ask h1 { margin: 0; font-weight: 800; color: inherit; }
+.q-ask .q-kicker, .q-ask .q-lead { margin: 0; color: inherit; }
+.q-ask .q-lead { font-weight: 400; text-wrap: pretty; }
+.q-main:has(> .q-ask) :is(button, a):focus-visible { outline-color: var(--ink); } /* rings in ink, as the account step’s */
+/* The trip so far (quiz.js soFar): labelled, on the warm panel of the paywall’s list, the start town’s photo at its left as on the
+   account step’s card. Not a button: no edge, no arrow. At the screen’s foot, the answers’ spare room above it. A step’s own
+   button (Next, Skip) is seen under it, though it comes first for the keyboard, as before; the calendar’s buttons stay under its
+   summary, and the trip so far under them */
+.q-main > .q-sofar { display: flex; align-items: center; gap: 12px; margin-top: auto; padding: 8px 14px 8px 8px; border-radius: 16px; background: var(--q-warm); }
+.q-main:has(> .q-sofar) > :is(.q-next, .q-skip) { order: 1; margin-top: 0; }
+.q-sofar img { flex: none; width: 3.5rem; height: 3.5rem; border-radius: 10px; object-fit: cover; }
+.q-sofar div { min-width: 0; }
+.q-sofar p { margin: 0; font-size: 0.9375rem; line-height: 1.35; }
+.q-sofar p:first-child { font-weight: 600; color: var(--muted); }
+.q-sofar p + p { font-weight: 800; color: var(--ink); text-wrap: pretty; overflow-wrap: anywhere; }
+@media (min-width: 768px) { .q-main > .q-ask { margin-inline: -24px; padding-inline: 24px; } }

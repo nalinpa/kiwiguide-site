@@ -89,11 +89,14 @@ test("where does your trip finish: only the towns the days can reach; the start 
   assert.equal(Q.cleanState({ ...full, end: "nowhere" }, NOV20).end, null);
   assert.equal(Q.cleanState({ ...full, end: "constructor" }, NOV20).end, null);
   assert.equal(Q.cleanState({ ...full, end: "constructor" }, NOV20).days, 12);
-  // the start leads to the length; the two length screens never read the finish (it isn't chosen yet)
+  // the start leads to the length; the two length screens never read the finish (it isn't chosen yet). The grey line over each
+  // question has gone (owner, 2026-12-03): the question alone on the band, and the trip so far under it (soFar) says From <start>
+  // until the finish is in (pagewire.test.js: the trip so far)
   assert.match(src, /st\.start = v; st\.pick = null; save\(\); loadData\(\); go\(S\.band\); \}/);
-  assert.match(src, /'<p class="q-kicker">From ' \+ town\(st\.start\)\.name \+ '<\/p><h1 tabindex="-1">How long have you got\?<\/h1>'/);
-  assert.match(src, /'<p class="q-kicker">' \+ esc\(bandOf\(st\.band\)\.label\) \+ '<\/p><h1 tabindex="-1">How many days\?<\/h1>/);
-  assert.match(src, /'<p class="q-kicker">' \+ days\(st\.days\) \+ " from " \+ home\.name \+ '<\/p><h1 tabindex="-1">Where does your trip finish\?<\/h1>'/);
+  assert.match(src, /'<div class="q-ask"><h1 tabindex="-1">How long have you got\?<\/h1><\/div>'/);
+  assert.match(src, /'<div class="q-ask"><h1 tabindex="-1">How many days\?<\/h1><p class="q-lead">' \+ "Pick anything from " \+ n \+ " to 21\.<\/p>" \+\s*'<\/div>/);
+  assert.match(src, /'<div class="q-ask"><h1 tabindex="-1">Where does your trip finish\?<\/h1><\/div>'/);
+  assert.match(src, /out\.push\(!past\("finish"\) \? "From " \+ town\(st\.start\)\.name : /);
   // the progress bar grows in the order asked
   assert.match(src, /var PROGRESS = \{ start: 5, band: 10, days: 15, finish: 20, break1: 25, season: 30,/);
   // the towns on offer, in the towns' order
@@ -168,9 +171,13 @@ test("no driving question where the start and the finish are far apart for the d
     assert.equal(Q.longDrive(s.id, e.id, d), mins / d > 120, `${s.id} to ${e.id} in ${d} days: ${mins} minutes`);
   }
   assert.deepEqual(Q.LONG_DRIVES, { christchurch: { picton: 3 }, picton: { christchurch: 3 }, dunedin: { christchurch: 3, picton: 5, nelson: 5 }, invercargill: { christchurch: 4, picton: 6, nelson: 7 } });
-  // after How active?: straight to Who's travelling with Happy to drive set, and its kicker the pace, not a driving answer
+  // after How active?: straight to Who's travelling with Happy to drive set, and it never shows a driving answer they didn't give:
+  // the question alone (its grey line of answers has gone: owner, 2026-12-03), and the trip so far under it has no driving in it
   assert.match(src, /act === "pace"\) \{ answered\("pace", v\); st\.pace = v; st\.pick = null; var far = longDrive\(st\.start, st\.end, st\.days\); if \(far\) st\.drive = 360; save\(\); go\(far \? S\.who : S\.drive\); \}/);
-  assert.match(src, /esc\(longDrive\(st\.start, st\.end, st\.days\) \? labelOf\(PACES, st\.pace\) : DRIVES\.filter\(function \(d\) \{ return d\.id === st\.drive; \}\)\[0\]\.hint\)/);
+  assert.match(src, /who: function \(\) \{\s*return '<div class="q-ask"><h1 tabindex="-1">Who’s travelling\?<\/h1><\/div>' \+\s*WHO\.map/);
+  const soFar = src.slice(src.indexOf("  function soFar("), src.indexOf("\n  }\n", src.indexOf("  function soFar(")));
+  assert.ok(soFar.length > 100);
+  assert.doesNotMatch(soFar, /drive|DRIVES/);
 });
 
 test("how active: Easy, Some walking, Lots of walking", () => {
@@ -328,6 +335,22 @@ test("breakLine: the start town and days, then the vibe's photo", () => {
   assert.equal(b2.line, "Over 500 places on the island. Picking the ones that fit you.");
   assert.match(b2.credit, /^Photo: .*Michal Klajban, CC BY-SA 4\.0/);
   assert.ok(Q.breakLine(2, { vibes: [] }).credit);
+  // on screen (the flow gauntlet's picks, owner 2026-12-03): break 1 is the trip so far (Round 2), the town's line under its card;
+  // break 2 the owner's line split at its full stop (Round 3), word for word
+  assert.deepEqual([b1.head, b1.body], ["Your trip so far", Q.TOWNS.find((x) => x.id === "dunedin").fact]);
+  assert.deepEqual([b2.head, b2.body], ["Over 500 places on the island", "Picking the ones that fit you."]);
+});
+
+test("the break buttons name the true next step: break 1's the when question, break 2's the cards; Next goes one step on", () => {
+  const after = (n) => Q.STEPS[Q.STEPS.indexOf("break" + n) + 1];
+  assert.deepEqual([after(1), Q.breakLine(1, { start: "picton", days: 5 }).next], ["season", "Next: when you’re going"]);
+  assert.deepEqual([after(2), Q.breakLine(2, { vibes: ["nature"] }).next], ["into", "Next: what you’re into"]);
+  assert.match(src, /act === "next" && \/\^break\/\.test\(STEPS\[step\]\)\) location\.replace\("#" \+ \(step \+ 1\)\);/);
+  // the season question asks when; the cards ask what they're into
+  assert.match(src, /season: function \(\) \{\s*return '<div class="q-ask"><h1 tabindex="-1">Which NZ season are you picking\?<\/h1>/);
+  assert.match(src, /'<div class="q-deck-head q-ask"><h1 tabindex="-1">What are you into\?<\/h1>'/);
+  // both breaks draw their button with these words (break 1's own drawing and photoBreak, break 2's): pagewire.test.js draws them
+  assert.equal((src.match(/<button type="button" class="q-cta q-next" data-act="next">' \+ esc\(b\.next\) \+ "<\/button>"/g) || []).length, 2, "one in each break");
 });
 
 test("measure params: kind, days, start, end, pace, drive, and nothing typed", () => {
@@ -345,32 +368,40 @@ const look = (id) => data.places[id];
 // a trip of the days given: [town, driveMinutes, overLimit, ...places]
 const tripOf = (kind, start, end, ...days) => ({ kind, start, end, missing: [], days: days.map(([town, driveMinutes, overLimit, ...ids]) => ({ town, driveMinutes, overLimit, items: ids.map((siteId) => ({ siteId })) })) });
 const ST = (more) => ({ ...full, start: "christchurch", end: "queenstown", days: 3, pace: "some", drive: 240, into: [], activities: [], food: true, ...more });
-const box = (boxes, label) => (boxes.find((b) => b.label === label) || {}).line;
+// Each row (the trip page's round 3, owner 2026-12-03): their answer (said), then what the trip does with it (reason), one sentence
+const box = (boxes, label) => (boxes.find((b) => b.label === label) || {}).said;
+const reason = (boxes, label) => (boxes.find((b) => b.label === label) || {}).line;
 
 test("G-2: why this trip: pace, driving, interests and food, in that order, each only when it's true of the trip; nothing from who's travelling, their age or how they heard", () => {
   const t = tripOf("built", "christchurch", "queenstown", ["tekapo", 150, false, "bridle-path", "akaroa-harbour-lookout", "a-la-baguette"], ["wanaka", 240, false, "glacier-hot-pools"], ["queenstown", 60, false, "allans-beach"]);
   const st = ST({ into: ["Scenic", "Walks", "Culture"], activities: ["hot-pools"] });
   assert.deepEqual(Q.whyBoxes(t, st, look), [
-    { label: "Pace", line: "Some walking" },
-    { label: "Driving", line: "Kept moderate where possible" }, // (fix round 1: what the trip aims for)
-    { label: "Interests", line: "Scenic, Walks and Hot pools" }, // Culture: nothing in this trip is
-    { label: "Food", line: "Food tips included" },
+    { label: "Pace", said: "Some walking", line: "so your days keep their walks." },
+    { label: "Driving", said: "Some driving", line: "so drives are kept moderate where possible." }, // (fix round 1: what the trip aims for)
+    { label: "Interests", said: "Scenic, Walks and Hot pools", line: "so the trip picks places like these first." }, // Culture: nothing in this trip is
+    { label: "Food", said: "Food tips", line: "so each day keeps its places to eat." },
   ]);
   // the same for a hand-checked trip, and whatever they said about who, their age and how they heard
   assert.deepEqual(Q.whyBoxes(t, { ...st, who: "family", age: "60+", heard: "friend" }, look), Q.whyBoxes(t, st, look));
   // a hand-checked trip: the same, but for Driving (built trips only: fix round 1)
   assert.deepEqual(Q.whyBoxes({ ...t, kind: "suggested" }, st, look), Q.whyBoxes(t, st, look).filter((b) => b.label !== "Driving"));
-  for (const p of Q.PACES) assert.equal(box(Q.whyBoxes(t, { ...st, pace: p.id }, look), "Pace"), p.label);
+  // every pace: its own answer, and what that pace does to every trip (builder.js personalise)
+  assert.deepEqual(Q.PACES.map((p) => [box(Q.whyBoxes(t, { ...st, pace: p.id }, look), "Pace"), reason(Q.whyBoxes(t, { ...st, pace: p.id }, look), "Pace")]), [
+    ["Easy", "so a busy day skips its longest walk."], ["Some walking", "so your days keep their walks."], ["Lots of walking", "so a day with no long walk gets one where it fits."],
+  ]);
 });
 
 // G-2, fix round 1 (owner, 2026-12-02): "the trips attempt to keep driving lower or mid tier depending on their choices": the box
-// says what the trip aims for, by their answer, with no hours and no figure to set against a day's own
-const AIM = { 120: "Kept short where possible", 240: "Kept moderate where possible", 360: "Longer drives are fine" };
+// says what the trip aims for, by their answer, with no hours and no figure to set against a day's own. Round 3 of the trip page: their
+// answer (SAID), then the aim (AIM), one sentence
+const AIM = { 120: "so drives are kept short where possible.", 240: "so drives are kept moderate where possible.", 360: "so longer drives are fine." };
+const SAID = { 120: "A little driving", 240: "Some driving", 360: "Happy to drive" };
 test("G-2: driving: what the trip aims for, by their answer, when they were asked and a day has driving; no hours, no figures", () => {
   const over = tripOf("built", "christchurch", "queenstown", ["tekapo", 330, true, "bridle-path"], ["wanaka", 90, false, "bridle-path"], ["queenstown", 0, false, "bridle-path"]);
   const under = tripOf("built", "christchurch", "queenstown", ["tekapo", 60, false, "bridle-path"], ["queenstown", 30, false]);
-  const line = (t, st) => box(Q.whyBoxes(t, st, look), "Driving");
+  const line = (t, st) => reason(Q.whyBoxes(t, st, look), "Driving");
   for (const t of [over, under]) assert.deepEqual([120, 240, 360].map((drive) => line(t, ST({ drive }))), [AIM[120], AIM[240], AIM[360]], "the same words, a day over their limit or not");
+  for (const t of [over, under]) assert.deepEqual([120, 240, 360].map((drive) => box(Q.whyBoxes(t, ST({ drive }), look), "Driving")), [SAID[120], SAID[240], SAID[360]], "their answer, whatever the day");
   // a hand-checked trip isn't planned with the driving answer (its route is the owner's): no Driving box, whatever the answer
   for (const t of [over, under]) assert.deepEqual([120, 240, 360].map((drive) => line({ ...t, kind: "suggested" }, ST({ drive }))), [undefined, undefined, undefined], "hand-checked: no box");
   // not asked (a long way in few days: quiz.js longDrive, the quiz set Happy to drive): no box, however much driving
@@ -382,7 +413,7 @@ test("G-2: driving: what the trip aims for, by their answer, when they were aske
   const still = tripOf("built", "christchurch", "christchurch", ["christchurch", 0, false, "bridle-path"], ["christchurch", undefined, undefined]);
   assert.equal(line(still, ST({ end: "christchurch", days: 2 })), undefined);
   // no hours or minutes: nothing to compare with a day's own figure
-  for (const x of Object.values(AIM)) assert.doesNotMatch(x, /\d|hour|\bh\b|min/);
+  for (const x of [...Object.values(AIM), ...Object.values(SAID)]) assert.doesNotMatch(x, /\d|hour|\bh\b|min/);
   // the day's warning is as it was
   assert.equal(Q.driveLine(330, 240), "About 5 h 30 of driving. Over your 4 h limit.");
 });
@@ -403,15 +434,17 @@ test("G-2: interests: only those they picked that this trip has a place for, in 
   assert.equal(pick([], []), undefined, "nothing picked: no box");
   // one the page says there's nothing for ("Nothing for … on this route.") is never listed, whatever the places say
   assert.equal(pick(["Scenic"], ["hot-pools"], { missing: ["hot-pools"] }), "Scenic");
+  // what the trip does with them: one line, however many
+  assert.equal(reason(Q.whyBoxes(t, ST({ into: ["Scenic", "Walks", "Nature", "Water"], activities: ["wildlife"] }), look), "Interests"), "so the trip picks places like these first.");
 });
 
-test("G-2: food: 'Food tips included' if they wanted them and the trip has some; 'No food tips, as you asked' if not and it has none; else no box", () => {
+test("G-2: food: 'Food tips' if they wanted them and the trip has some; 'No food tips' if not and it has none; else no row", () => {
   const withFood = tripOf("built", "christchurch", "queenstown", ["tekapo", 60, false, "bridle-path", "a-la-baguette"]);
   const eatsToo = tripOf("built", "christchurch", "queenstown", ["tekapo", 60, false, "bridle-path", "cardrona-hotel"]); // Food and Culture
   const none = tripOf("built", "christchurch", "queenstown", ["tekapo", 60, false, "bridle-path"]);
-  const food = (t, yes) => box(Q.whyBoxes(t, ST({ food: yes }), look), "Food");
-  assert.deepEqual([food(withFood, true), food(eatsToo, true), food(none, true)], ["Food tips included", "Food tips included", undefined]);
-  assert.deepEqual([food(none, false), food(withFood, false), food(eatsToo, false)], ["No food tips, as you asked", undefined, undefined]);
+  const food = (t, yes) => { const b = Q.whyBoxes(t, ST({ food: yes }), look); return box(b, "Food") && box(b, "Food") + ", " + reason(b, "Food"); };
+  assert.deepEqual([food(withFood, true), food(eatsToo, true), food(none, true)], ["Food tips, so each day keeps its places to eat.", "Food tips, so each day keeps its places to eat.", undefined]);
+  assert.deepEqual([food(none, false), food(withFood, false), food(eatsToo, false)], ["No food tips, so places to eat are left out.", undefined, undefined]);
 });
 
 test("G-2: every box is true of the real trips, built and hand-checked, for a mix of answers; the pace is one every trip is planned with", () => {
@@ -427,11 +460,11 @@ test("G-2: every box is true of the real trips, built and hand-checked, for a mi
   let skipped = 0;
   for (const st of answers) for (const t of B.buildTrips(data, packG, Q.answersFor(st))) {
     const why = st.start + ">" + st.end + " " + st.days + " " + t.key, boxes = Q.whyBoxes(t, st, look), places = t.days.flatMap((d) => d.items.map((it) => look(it.siteId)));
-    kinds.add(t.kind); boxes.forEach((b) => seen.add(b.label + ": " + b.line.replace(/\d+/g, "N")));
+    kinds.add(t.kind); boxes.forEach((b) => seen.add(b.label + ": " + (b.said + ", " + b.line).replace(/\d+/g, "N")));
     assert.equal(box(boxes, "Pace"), Q.PACES.find((p) => p.id === st.pace).label, why);
     const most = Math.max(0, ...t.days.map((d) => d.driveMinutes || 0)), asked = !Q.longDrive(st.start, st.end, st.days);
     assert.ok(t.days.every((d) => !d.driveMinutes || d.driveMinutes <= st.drive || d.overLimit), why + ": the limit as the builder marks it");
-    assert.equal(box(boxes, "Driving"), most && asked && t.kind === "built" ? AIM[st.drive] : undefined, why);
+    assert.equal(reason(boxes, "Driving"), most && asked && t.kind === "built" ? AIM[st.drive] : undefined, why);
     if (most && !asked) skipped++;
     const has = [...st.into.filter((c) => places.some((p) => p.category.includes(c))).map((c) => Q.cardsFor(data, 6).find((x) => x.into === c).label), ...st.activities.filter((a) => places.some((p) => p.activities.includes(a))).map((a) => Q.ACTIVITIES.find((x) => x.id === a).label)];
     const interests = box(boxes, "Interests");
@@ -442,11 +475,11 @@ test("G-2: every box is true of the real trips, built and hand-checked, for a mi
       assert.ok(t.missing.every((a) => !shown.includes(Q.ACTIVITIES.find((x) => x.id === a).label)), why);
     }
     const eats = places.some((p) => p.category.includes("Food"));
-    assert.equal(box(boxes, "Food"), st.food && eats ? "Food tips included" : !st.food && !eats ? "No food tips, as you asked" : undefined, why);
+    assert.equal(box(boxes, "Food"), st.food && eats ? "Food tips" : !st.food && !eats ? "No food tips" : undefined, why);
   }
   assert.deepEqual([...kinds].sort(), ["built", "suggested"]);
   assert.ok(skipped > 0, "a trip with driving whose question was skipped: no box");
-  for (const x of ["Driving: " + AIM[120], "Driving: " + AIM[240], "Driving: " + AIM[360], "Food: Food tips included", "Food: No food tips, as you asked", "Interests: "]) assert.ok([...seen].some((s) => s.startsWith(x)), x + " in " + [...seen].join(" | "));
+  for (const x of [120, 240, 360].map((d) => "Driving: " + SAID[d] + ", " + AIM[d]).concat(["Food: Food tips, so each day keeps its places to eat.", "Food: No food tips, so places to eat are left out.", "Interests: "])) assert.ok([...seen].some((s) => s.startsWith(x)), x + " in " + [...seen].join(" | "));
   // planned with the pace, both kinds: the same hand-checked trip and the same built trip differ by pace (builder.js personalise)
   for (const key of ["south-island-in-14-days-from-christchurch", "built-christchurch-14-loop"]) {
     const of = (pace) => B.buildTrips(data, packG, Q.answersFor(ST({ start: "christchurch", end: "christchurch", days: 14, drive: 360, pace }))).find((t) => t.key === key).days;
@@ -624,11 +657,12 @@ test("picking a trip shows it, one trip shows on its own; nothing saves until Sa
 
 test("account screen: the owner's framing, sign-in only (no save), then the trip cards", () => {
   const acc = screen("account", "nothing");
-  // (F-2, F-3: the kicker and the line under the title, mode by mode: pagewire.test.js)
-  assert.ok(acc.includes(`'<p class="q-kicker">Next, your trip</p>'`));
-  assert.ok(acc.includes(`"Create your free account and we'll build your trip"`));
-  assert.ok(acc.includes(`"Sign in and we'll build your trip"`));
-  assert.ok(acc.includes(`"You'll see every day of your trip next."`));
+  // (F-2, F-3: the title and the line under it, mode by mode: pagewire.test.js.) The title says the trip comes next; the grey
+  // kicker over it and the line about seeing every day have gone (owner, 2026-12-03): under the title, the way to the other mode
+  assert.ok(!acc.includes("q-kicker"), "no kicker");
+  assert.ok(acc.includes(`"Create your free account and we’ll build your trip"`));
+  assert.ok(acc.includes(`"Sign in and we’ll build your trip"`));
+  assert.ok(acc.includes(`"Already have one? " + to("signin", "Sign in")`));
   assert.ok(!acc.includes("thisTrip") && !acc.includes("session") && !acc.includes("q-dialog"), "no trip, no Saving to, no dialog");
   assert.ok(!src.includes("Save your trip"));
   // every sign-in ends in afterSignIn: the session, sign_up for a new account, the cards
@@ -649,20 +683,26 @@ test("account screen: the owner's framing, sign-in only (no save), then the trip
 });
 
 // Owner, 2026-11-26: "this is a separate step... ie show them the trip with a button to get the app / view / save in app"
-test("reveal: only the trip, one button at the top (Save and open in the app); no Saved to, no App Store; Start again at the bottom", () => {
+// The trip page's round 4 (owner, 2026-12-03): the one button is in the paywall's bar, stuck to the bottom of the screen (re-approved),
+// and still first for the keyboard, right after the trip's name and card
+test("reveal: only the trip, one button (Save and open in the app) in a bar stuck to the bottom, first after the trip's card; no Saved to, no App Store; Start again at the bottom", () => {
   const css = readFileSync(new URL("../public/styles.css", import.meta.url), "utf8");
   const reveal = screen("reveal", "done");
   assert.ok(!reveal.includes("Saved to "), "no Saved to line");
   assert.ok(!reveal.includes("app-store-badge") && !reveal.includes("q-steps") && !reveal.includes("savedInfo"), "no App Store steps, no saved state");
   assert.equal((src.match(/data-act="save"/g) || []).length, 1);
-  const btn = reveal.indexOf('data-act="save"'), tvAt = reveal.indexOf('<div id="tv"'), again = reveal.indexOf('data-act="again">Start again</button>');
-  assert.ok(reveal.indexOf('class="q-when"') < btn && btn < tvAt, "under the when line, before the trip");
+  const card = reveal.indexOf(`'<div class="q-paytrip">' + hero(photosOf(t))`), bar = reveal.indexOf(`'<div class="q-pay-bar q-tbar">`), btn = reveal.indexOf('data-act="save"'), tvAt = reveal.indexOf('<div id="tv"'), again = reveal.indexOf('data-act="again">Start again</button>');
+  assert.ok(card > 0 && card < bar && bar < btn && btn < tvAt, "after the trip's card, in the bar, before the trip");
   assert.ok(tvAt < reveal.indexOf("+ notes") && reveal.indexOf("+ notes") < again, "Start again after the trip view and the notes");
   assert.ok(again > reveal.indexOf("q-season"), "at the bottom");
-  // no blank gap under the button: the empty status and error lines take no space, the live regions stay
+  // the bar: the paywall's, stuck to the bottom of the screen, and seen after everything else (its place for the keyboard stays)
+  assert.match(css, /\.q-pay-bar \{ position: sticky; bottom: 0;/);
+  assert.match(css, /\.q-main > \.q-tbar \{ order: 1;/);
+  // no blank gap in the bar: its empty status and error lines take no space, the live regions stay
   assert.ok(reveal.includes('id="q-status" role="status"') && reveal.includes('id="q-err" role="alert"'));
-  assert.match(css, /\.q-status:empty, \.q-main > \.q-error:empty \{ margin: -6px 0; min-height: 0; \}/);
-  assert.ok(!src.includes("q-bottom") && !css.includes("q-bottom"), "no sticky bar left");
+  assert.match(css, /\.q-tbar \.q-status:empty \{ margin: 0; \}/);
+  assert.match(css, /\.q-pay-bar \.q-error:empty \{ margin: 0; min-height: 0; \}/);
+  assert.ok(!src.includes("q-bottom") && !css.includes("q-bottom"), "the old bottom bar stays gone: the bar is the paywall's");
   // saving goes to the app step, the saved info names the trip picked
   assert.match(src, /function finish\(email, title, kept\) \{[^]*?pick: st\.pick[^]*?go\(S\.done\);\s*\}/);
 });
@@ -739,12 +779,32 @@ test("tripPhotos: a different photo for each trip, never Food, from day 2 on", (
   assert.deepEqual(Q.tripPhotos([{ days: [{ free: true, items: [] }] }]), [""]);
 });
 
+// The paywall's round 4 (and the trip page's card): up to three of the trip's own photos, its card photo first
+test("heroPhotos: none for a card that shows a default, then the card photo, then the other days' (each day's first plain stop): the one halfway along and the last", () => {
+  const day = (thumb, category = ["Scenic"]) => ({ items: [{ thumb, category }] });
+  const trip = (...thumbs) => ({ days: thumbs.map((t) => (Array.isArray(t) ? day(...t) : day(t))) });
+  // 0: the card shows a default (no stop of the trip has its own photo), or nothing: no photos, whatever the other days have
+  assert.deepEqual(Q.heroPhotos(trip("a.webp", "b.webp"), "/img/places/scenic.webp"), []);
+  assert.deepEqual(Q.heroPhotos(trip("a.webp", "b.webp"), ""), []);
+  // 1: no other day has a photo of its own (a day of one town, a Food or Stay stop only, the same photo again)
+  assert.deepEqual(Q.heroPhotos(trip("a.webp"), "a.webp"), ["a.webp"]);
+  assert.deepEqual(Q.heroPhotos(trip("a.webp", ["f.webp", ["Food"]], ["s.webp", ["Stay"]], "a.webp"), "a.webp"), ["a.webp"]);
+  // 2: one other
+  assert.deepEqual(Q.heroPhotos(trip("a.webp", "b.webp"), "a.webp"), ["a.webp", "b.webp"]);
+  assert.deepEqual(Q.heroPhotos(trip("a.webp", "b.webp", "b.webp", "b.webp"), "a.webp"), ["a.webp", "b.webp"], "repeats count once");
+  // 3: two or more others: the one halfway along and the last
+  assert.deepEqual(Q.heroPhotos(trip("a.webp", "b.webp", "c.webp"), "a.webp"), ["a.webp", "b.webp", "c.webp"]);
+  assert.deepEqual(Q.heroPhotos(trip("a.webp", "b.webp", "c.webp", "d.webp", "e.webp"), "a.webp"), ["a.webp", "c.webp", "e.webp"]);
+  // the card's photo may be another day's (tripPhotos keeps the cards' photos apart): first, and not again
+  assert.deepEqual(Q.heroPhotos(trip("a.webp", "b.webp", "c.webp"), "c.webp"), ["c.webp", "a.webp", "b.webp"]);
+});
+
 test("dots: no middle dot survives into a rendered screen", () => {
   const out = Q.dots('<h2>Day 1 <span>· Queenstown</span></h2><p>3 days · Back in</p>');
   assert.ok(!out.includes("·"));
   assert.ok(out.includes("∙ Queenstown") && out.includes("3 days ∙ Back in"));
   const src = readFileSync(new URL("../public/plan/quiz.js", import.meta.url), "utf8");
-  assert.ok(src.includes("root.innerHTML = dots(screens[STEPS[step]]())"), "render passes every screen through dots");
+  assert.ok(src.includes("root.innerHTML = dots(screens[STEPS[step]]() + soFar(name));"), "render passes every screen, and the trip so far under it, through dots");
 });
 
 test("a stop with no photo gets its fallback URL; a real photo wins", () => {
@@ -831,10 +891,10 @@ test("paused still wins: none of the payment code runs before the paused page re
   for (const w of ["var unlock", "startUnlock", "STRIPE_JS", "createEmbeddedCheckoutPage"]) assert.ok(pageSrc.indexOf(w) > ret, w + " is after the paused return");
 });
 
-test("a free trip keeps Save and open in the app; a bought one shows Unlock This Trip", () => {
+test("a free trip keeps Save and open in the app; a bought one shows Unlock this trip", () => {
   const reveal = screen("reveal", "done");
   assert.ok(reveal.includes('data-act="save">\' + (acct.error ? "Try again" : "Save and open in the app")'), "the free trip's button as before");
-  assert.ok(reveal.includes('data-act="unlock">\' + (acct.error ? "Try again" : "Unlock This Trip")'), "the bought trip's button");
+  assert.ok(reveal.includes('data-act="unlock">\' + (acct.error ? "Try again" : "Unlock this trip")'), "the bought trip's button (sentence case: the paywall's round 4)");
   assert.match(reveal, /var lock = locked\(t\)/);
   // a free trip is the only one the Save button can save, even from a stale button
   assert.match(fn("doSave"), /^  function doSave\(\) \{\s*if \(locked\(thisTrip\(\)\)\) return startUnlock\(\);/);
@@ -863,11 +923,13 @@ test("the whole trip shows before it's unlocked: the view and its taps never ask
   assert.match(fn("doSave"), /if \(locked\(thisTrip\(\)\)\) return startUnlock\(\);/);
   assert.match(fn("doReplace"), /if \(locked\(thisTrip\(\)\) \|\| !acct\.existing\) return;/);
   assert.equal((pageSrc.match(/\blocked\(/g) || []).length, 5, "locked itself, and those four");
-  // the owner's line; nothing left of the old view
-  assert.ok(screen("reveal", "done").includes("(lock ? '<p class=\"q-lead\" id=\"q-unlock-line\">' + UNLOCK_LINE.locked + '</p>"));
-  assert.ok(pageSrc.includes("locked: \"Here's your whole trip. Unlock it to save it to Trips and change it in the app.\""), "its words");
+  // the line under the button, in its bar, for every trip: what saving or unlocking adds, for what the account is known to have
+  // (the trip page's round 3: tripOffer, not locked; pagewire.test.js has it trip by trip); nothing left of the old view
+  assert.ok(screen("reveal", "done").includes(`'<p class="q-lead" id="q-unlock-line">' + unlockLine(t) + "</p></div>"`));
+  assert.ok(pageSrc.includes('var UNLOCK_LINE = { more: "Save it, change anything, get every place in the guide.", trip: "Save it to Trips and change anything.", credit: "Save it at no charge: you’ve paid for a trip.", owned: "Included with your Premium, yours to change.", free: "This trip is free." };'), "its words");
+  assert.match(fn("unlockLine"), /var o = tripOffer\(t, acctEnt\);/);
   const css = readFileSync(new URL("../public/styles.css", import.meta.url), "utf8");
-  assert.doesNotMatch(src + css, /\btaste|tv-?locked|to see every day/i); // (F-2's "You'll see every day of your trip next." is the sign-up's)
+  assert.doesNotMatch(src + css, /\btaste|tv-?locked|to see every day/i);
   // from 1024px the day shows beside the list, so the switch and the tabs are hidden: its rows open the days
   assert.match(css, /\.tv-switch, \.tv-tabs, \.tv-body > \.tv-i \{ display: none; \}/);
 });
@@ -920,16 +982,21 @@ test("analytics: paywall_shown, begin_checkout and purchase carry the offer's ow
   assert.match(fn("afterUnlock"), /track\("trip_saved", Object\.assign\(\{ trip: st\.pick, replaced: !!u\.replace \}, measureParams\(thisTrip\(\), st\)\)\);/);
 });
 
+// The paywall's round 4 (owner, 2026-12-03): one line under the trip for every offer (paid), and the offer's own note leading into
+// What's included (bundle and premium the same words; trip: why the list is the trip alone)
 test("the price dialog: the label from the offer, the plan's own words", () => {
   assert.match(fn("showPrice"), /priceLabel\(u\.offer\.priceCents, u\.offer\.currency\)/);
   for (const line of [
-    "Your trip, saved to Trips and yours to change. Premium is included: every place in the guide, and every trip feature.",
-    "Your trip, saved to Trips and yours to change.",
-    "Every place in the guide and every trip feature, this trip included.",
+    'paid: "Pay once and your trip is saved to your account, ready in the free Kiwi Guide app."',
+    'bundle: "You also get all of this in the app:"',
+    'trip: "Your account has Premium already, so you pay for this trip only."',
+    'premium: "You also get all of this in the app:"',
     "You've paid for a trip that isn't saved yet. Unlock this one at no charge.",
-    '<h2 id="u-h">Unlock This Trip</h2>',
+    '<h2 id="u-h">Unlock this trip</h2>',
   ]) assert.ok(pageSrc.includes(line), line);
-  assert.doesNotMatch(pageSrc, /Itinerary|\bPlans\b|Location/);
+  assert.ok(fn("showPrice").includes('"<p>" + WORDS.paid + "</p>" + includedList(o)'), "paid: under the trip, for every offer");
+  assert.ok(fn("includedList").includes('esc(o.offer === "premium" ? WORDS.premium : o.bundle ? WORDS.bundle : WORDS.trip)'), "the offer's note, leading into its list");
+  assert.doesNotMatch(pageSrc, /Unlock This Trip<|Itinerary|\bPlans\b|Location/);
 });
 
 // ---- Task P: the long paywall, "What's included" (owner, 2026-12-02) ----

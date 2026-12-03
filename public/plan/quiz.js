@@ -2,16 +2,18 @@
 // The pure functions at the top are tested (test/quiz.test.js); the page code at the bottom only runs in a browser.
 
 var PHOTO = "https://api.blacksands.app/images/southislandguide/";
-// fact: the first photo break's line, after "<Town>, <N> days." (the owner's words, 2026-11-23)
+// fact: the first photo break's line, under where the trip goes and its days (the owner's words, 2026-11-23). site: the featured place
+// its photo shows, which that break leaves out of its photos (Christchurch's tram isn't featured). sub: the start screen card's
+// line, one short line to take in at a glance before the tap
 var TOWNS = [
-  { id: "queenstown", out: "Fly out of Queenstown", name: "Queenstown", sub: "Fly in to the lakes and mountains, with Wānaka and Milford Sound close by.", fact: "Lake and mountains in every direction and more adventure than you could pack into a month.", img: PHOTO + "a6904a0d-2c8e-4f25-b533-e51241d6665e.webp" },
-  { id: "christchurch", out: "Fly out of Christchurch", name: "Christchurch", sub: "Fly in to the Garden City, then inland to Tekapo and Mount Cook or up the coast to Kaikōura.", fact: "A garden city with fresh energy, great food and a lively bar scene, and the beach and the Port Hills both close by.", img: PHOTO + "2f5a12e0-dfbc-4fcd-a7bc-f86ca3e0e0dd.webp" },
-  { id: "picton", out: "Take the ferry back to Wellington", name: "Picton", sub: "Off the ferry from Wellington, into the Marlborough Sounds, Nelson and Abel Tasman.", fact: "A laid-back harbour town at the edge of the Marlborough Sounds with boat trips, bush walks and wineries close by.", img: PHOTO + "7711e2f4-268e-4f3e-ab25-30d72a357cbe.webp" },
+  { id: "queenstown", out: "Fly out of Queenstown", name: "Queenstown", sub: "Lakes, mountains and Milford Sound", fact: "Lake and mountains in every direction and more adventure than you could pack into a month.", img: PHOTO + "a6904a0d-2c8e-4f25-b533-e51241d6665e.webp", site: "skyline-queenstown-gondola-and-luge" },
+  { id: "christchurch", out: "Fly out of Christchurch", name: "Christchurch", sub: "The Garden City, Tekapo and Kaikōura", fact: "A garden city with fresh energy, great food and a lively bar scene, and the beach and the Port Hills both close by.", img: PHOTO + "2f5a12e0-dfbc-4fcd-a7bc-f86ca3e0e0dd.webp" },
+  { id: "picton", out: "Take the ferry back to Wellington", name: "Picton", sub: "Off the ferry from Wellington", fact: "A laid-back harbour town at the edge of the Marlborough Sounds with boat trips, bush walks and wineries close by.", img: PHOTO + "7711e2f4-268e-4f3e-ab25-30d72a357cbe.webp", site: "queen-charlotte-track-day-walk" },
   // Larnach Castle, Moturoa / Rabbit Island, Stirling Point (Bluff): featured places in each town
   // more: behind the start screen's "Other towns" button (the owner, 2026-11-23)
-  { id: "dunedin", out: "Fly out of Dunedin", name: "Dunedin", sub: "Wildlife, castles and steep streets, then south to the Catlins or inland to Central Otago.", fact: "A southern city with real character and a wild peninsula where albatross, penguins and seals live just out of town.", img: PHOTO + "6bdb19f2-c7e1-4601-bfd2-0c4265831f74.webp", more: true },
-  { id: "nelson", out: "Fly out of Nelson", name: "Nelson", sub: "Golden beaches and Abel Tasman on the sunny top of the island.", fact: "The sunniest spot in the country with golden beaches and Abel Tasman a short drive away.", img: PHOTO + "8d44a03a-d3ba-4c71-ba59-a25faf23e4b5.webp", more: true },
-  { id: "invercargill", out: "Fly out of Invercargill", name: "Invercargill", sub: "The far south: Bluff, the Catlins and Fiordland.", fact: "Friendly and unhurried and your way in to Bluff, the Catlins and the ferry across to Stewart Island.", img: PHOTO + "a2f24963-ec1c-4a10-a50c-31733b302595.webp", more: true },
+  { id: "dunedin", out: "Fly out of Dunedin", name: "Dunedin", sub: "Wildlife, castles and steep streets", fact: "A southern city with real character and a wild peninsula where albatross, penguins and seals live just out of town.", img: PHOTO + "6bdb19f2-c7e1-4601-bfd2-0c4265831f74.webp", site: "larnach-castle", more: true },
+  { id: "nelson", out: "Fly out of Nelson", name: "Nelson", sub: "Golden beaches and Abel Tasman", fact: "The sunniest spot in the country with golden beaches and Abel Tasman a short drive away.", img: PHOTO + "8d44a03a-d3ba-4c71-ba59-a25faf23e4b5.webp", site: "moturoa-rabbit-island", more: true },
+  { id: "invercargill", out: "Fly out of Invercargill", name: "Invercargill", sub: "The far south: Bluff and the Catlins", fact: "Friendly and unhurried and your way in to Bluff, the Catlins and the ferry across to Stewart Island.", img: PHOTO + "a2f24963-ec1c-4a10-a50c-31733b302595.webp", site: "stirling-point-bluff", more: true },
 ];
 
 var STEPS = ["start", "band", "days", "finish", "break1", "season", "month", "dates", "pace", "drive", "who", "age", "vibe", "break2", "into", "food", "heard", "account", "choice", "reveal", "done"];
@@ -241,6 +243,15 @@ function tripPhotos(list) {
   });
 }
 
+// The paywall's photos, up to three: the trip's card photo, then of the other days' photos (each day's first plain stop), the
+// one halfway along and the last. Only places' own photos: a trip whose card shows a default (no stop has a photo) gets none.
+function heroPhotos(t, first) {
+  var c = [], out = first && first.indexOf("/img/") !== 0 ? [first] : [];
+  t.days.forEach(function (d) { var i = d.items.filter(plainStop)[0]; if (i && i.thumb !== first && c.indexOf(i.thumb) < 0) c.push(i.thumb); });
+  if (out.length) [c[(c.length - 1) >> 1], c[c.length - 1]].forEach(function (p) { if (p && out.indexOf(p) < 0) out.push(p); });
+  return out;
+}
+
 // Every middle dot in a screen becomes the centred one (the font's own sits off to the left).
 function dots(html) { return html.split("·").join(SEP.trim()); }
 
@@ -336,17 +347,18 @@ function revealState(load, ans, build) {
   return build(load.data, load.pack, ans);
 }
 
-// The photo breaks: 1 after "Where does your trip finish?" (the start town's card photo), 2 after the vibe.
+// The photo breaks: 1 after "Where does your trip finish?" (the start town's card photo), 2 after the vibe. Each: its title (head),
+// the line under it (body), its photo and the photo's credit, its button, saying the step it opens (next: always the one after it,
+// quiz.js "next"), and line, the owner's words in one string (test/quiz.test.js)
 function breakLine(n, st) {
   if (n === 1) {
     var t = TOWNS.filter(function (x) { return x.id === st.start; })[0];
-    // the photo is a thumbnail, so it shows as a card at its own size, not full screen
-    var head = t.name + ", " + st.days + " days.";
-    return { line: head + " " + t.fact, head: t.name + ", " + st.days + "\u00a0days.", body: t.fact, img: t.img, credit: "", card: true };
+    return { line: t.name + ", " + st.days + " days. " + t.fact, head: "Your trip so far", body: t.fact, next: "Next: when you’re going", img: t.img, credit: "" };
   }
   var vibes = st.vibes || [];
   var p = VIBE_PHOTOS.filter(function (x) { return vibes.indexOf(x.vibe) >= 0; })[0] || VIBE_PHOTOS[VIBE_PHOTOS.length - 1];
-  return { line: "Over 500 places on the island. Picking the ones that fit you.", img: p.img, credit: p.credit };
+  var head = "Over 500 places on the island", body = "Picking the ones that fit you.";
+  return { line: head + ". " + body, head: head, body: body, next: "Next: what you’re into", img: p.img, credit: p.credit };
 }
 
 // Back never lands on a photo break: from the screen after one it goes to the question before it. Nor on the driving
@@ -422,34 +434,42 @@ function driveLine(minutes, limit) {
 }
 
 // What a trip aims for with the driving answer (owner, 2026-12-02: "the trips attempt to keep driving lower or mid tier depending
-// on their choices"): no hours, so nothing to set against a day's own figure
-var DRIVE_AIM = { 120: "Kept short where possible", 240: "Kept moderate where possible", 360: "Longer drives are fine" };
+// on their choices"): an aim, not a cap (the route search only costs a day's minutes over the answer, builder.js step), and no
+// hours, so nothing to set against a day's own figure
+var DRIVE_AIM = { 120: "so drives are kept short where possible.", 240: "so drives are kept moderate where possible.", 360: "so longer drives are fine." };
+var DRIVE_SAID = { 120: "A little driving", 240: "Some driving", 360: "Happy to drive" };
+// What the pace does to every trip, built or hand-checked (builder.js personalise): Easy takes a busy day's longest walk out
+// (more than three stops, two walks or more: the longest that isn't featured, never its only walk; the quiz's own words); no other pace
+// takes a walk out (so Some walking's days keep theirs); Lots of walking gives a day with no walk of two hours or more one, from its towns, when one fits.
+var PACE_WHY = { easy: "so a busy day skips its longest walk.", some: "so your days keep their walks.", hikes: "so a day with no long walk gets one where it fits." };
 
-// "Why this trip?" (G-2, owner 2026-12-02): up to four boxes, { label, line }, each true of the trip t as built (its final days)
-// for the answers st; look(id) is a place. A box that can't be proved is left out. Nothing from who's travelling, their age or
+// "Why this trip?" (G-2, owner 2026-12-02; reasons, round 3): up to four rows, { label, said, line }: their answer (said), then
+// what the trip does with it, each true of the trip t as built (its final days) for the answers st; look(id) is a place. label
+// names the row's subject (its picture). A row that can't be proved is left out. Nothing from who's travelling, their age or
 // how they heard. (It replaces the trip page's long sentence, summaryLine, which the app's copy is still tested with.)
-// - Pace: their answer. Every trip, built or hand-checked, is planned with it (builder.js personalise: Easy takes out a day's
-//   longest walk, Lots of walking adds the long ones, and the pace decides what else goes in and how late).
+// - Pace: their answer and what it does (PACE_WHY).
 // - Driving: what the trip aims for with their answer (DRIVE_AIM), when they were asked (not when longDrive skipped the question)
 //   and a day has driving (driveMinutes). Fix round 1: no hours, as a day's row and its warning count differently; built trips
 //   only, as a hand-checked trip's route is the owner's and isn't planned with the answer.
 // - Interests: what they said yes to on the cards (kinds of place, activities) that a place in the trip is, in the cards' order,
-//   never one the page says there's nothing for (missing); three, then "and N more".
-// - Food: tips wanted and the trip has a place to eat, or not wanted and it has none.
+//   never one the page says there's nothing for (missing); three, then "and N more". A match counts first wherever the builder
+//   picks a place (builder.js ranked, fitScore).
+// - Food: tips wanted and the trip has a place to eat, or not wanted and it has none. "Yes" keeps every day plan's places to eat
+//   (builder.js personalise: never taken out as a repeat; "No" takes out every place that is only food).
 function whyBoxes(t, st, look) {
-  var places = [], boxes = [{ label: "Pace", line: labelOf(PACES, st.pace) }];
+  var places = [], boxes = [{ label: "Pace", said: labelOf(PACES, st.pace), line: PACE_WHY[st.pace] }];
   t.days.forEach(function (d) { d.items.forEach(function (it) { places.push(look(it.siteId)); }); });
   var has = function (key, id) { return places.some(function (p) { return p[key].indexOf(id) >= 0; }); };
   var drives = t.days.some(function (d) { return d.driveMinutes > 0; });
-  if (t.kind === "built" && drives && !longDrive(st.start, st.end, st.days)) boxes.push({ label: "Driving", line: DRIVE_AIM[st.drive] });
+  if (t.kind === "built" && drives && !longDrive(st.start, st.end, st.days)) boxes.push({ label: "Driving", said: DRIVE_SAID[st.drive], line: DRIVE_AIM[st.drive] });
   var picked = [];
   DECK.forEach(function (c) {
     if (c.into && st.into.indexOf(c.into) >= 0 && has("category", c.into)) picked.push(labelOf(INTO, c.into));
     if (c.act && st.activities.indexOf(c.act) >= 0 && t.missing.indexOf(c.act) < 0 && has("activities", c.act)) picked.push(labelOf(ACTIVITIES, c.act));
   });
-  if (picked.length) boxes.push({ label: "Interests", line: picked.length > 3 ? picked.slice(0, 3).join(", ") + " and " + (picked.length - 3) + " more" : and(picked) });
+  if (picked.length) boxes.push({ label: "Interests", said: picked.length > 3 ? picked.slice(0, 3).join(", ") + " and " + (picked.length - 3) + " more" : and(picked), line: "so the trip picks places like these first." });
   var eats = has("category", "Food");
-  if (st.food === eats) boxes.push({ label: "Food", line: eats ? "Food tips included" : "No food tips, as you asked" });
+  if (st.food === eats) boxes.push(eats ? { label: "Food", said: "Food tips", line: "so each day keeps its places to eat." } : { label: "Food", said: "No food tips", line: "so places to eat are left out." });
   return boxes;
 }
 
@@ -487,7 +507,7 @@ function stepFromHash(hash) {
 }
 
 if (typeof module !== "undefined") {
-  module.exports = { STEPS: STEPS, TOWNS: TOWNS, BANDS: BANDS, MIN_DAYS: MIN_DAYS, minDays: minDays, leastFrom: leastFrom, endsFor: endsFor, finishCards: finishCards, PACES: PACES, WHO: WHO, AGES: AGES, HEARD: HEARD, LONG_DRIVES: LONG_DRIVES, longDrive: longDrive, backStep: backStep, deckStart: deckStart, cardsFor: cardsFor, deckAnswers: deckAnswers, deckYes: deckYes, deckAnswer: deckAnswer, deckKey: deckKey, ACTIVITIES: ACTIVITIES, monthsOf: monthsOf, startDateFor: startDateFor, seasonOf: seasonOf, seasonLine: seasonLine, stepFromHash: stepFromHash, tripPhotos: tripPhotos, stopPhoto: stopPhoto, SEP: SEP, dots: dots, firstOpenStep: firstOpenStep, cleanState: cleanState, activitiesFor: activitiesFor, answersFor: answersFor, revealState: revealState, breakLine: breakLine, measureParams: measureParams, driveLine: driveLine, whyBoxes: whyBoxes, summaryLine: summaryLine, retryLoad: retryLoad, waitScreen: waitScreen, includedFor: includedFor, onAndroid: onAndroid, isoDay: isoDay, plusDays: plusDays, dateOk: dateOk, firstPick: firstPick, pickedDate: pickedDate, whenOf: whenOf, monthAdd: monthAdd, monthName: monthName, dayName: dayName, calOpens: calOpens, monthGrid: monthGrid, tripRange: tripRange, dayIn: dayIn, calMonths: calMonths, viewFor: viewFor };
+  module.exports = { STEPS: STEPS, TOWNS: TOWNS, BANDS: BANDS, MIN_DAYS: MIN_DAYS, minDays: minDays, leastFrom: leastFrom, endsFor: endsFor, finishCards: finishCards, PACES: PACES, WHO: WHO, AGES: AGES, HEARD: HEARD, LONG_DRIVES: LONG_DRIVES, longDrive: longDrive, backStep: backStep, deckStart: deckStart, cardsFor: cardsFor, deckAnswers: deckAnswers, deckYes: deckYes, deckAnswer: deckAnswer, deckKey: deckKey, ACTIVITIES: ACTIVITIES, monthsOf: monthsOf, startDateFor: startDateFor, seasonOf: seasonOf, seasonLine: seasonLine, stepFromHash: stepFromHash, tripPhotos: tripPhotos, heroPhotos: heroPhotos, stopPhoto: stopPhoto, SEP: SEP, dots: dots, firstOpenStep: firstOpenStep, cleanState: cleanState, activitiesFor: activitiesFor, answersFor: answersFor, revealState: revealState, breakLine: breakLine, measureParams: measureParams, driveLine: driveLine, whyBoxes: whyBoxes, summaryLine: summaryLine, retryLoad: retryLoad, waitScreen: waitScreen, includedFor: includedFor, onAndroid: onAndroid, isoDay: isoDay, plusDays: plusDays, dateOk: dateOk, firstPick: firstPick, pickedDate: pickedDate, whenOf: whenOf, monthAdd: monthAdd, monthName: monthName, dayName: dayName, calOpens: calOpens, monthGrid: monthGrid, tripRange: tripRange, dayIn: dayIn, calMonths: calMonths, viewFor: viewFor };
 }
 
 // ---- the page ----
@@ -523,6 +543,10 @@ if (typeof document !== "undefined") (function () {
   var PAUSED = false;
   var A_MARK = '<svg width="20" height="20" viewBox="0 0 814 1000" aria-hidden="true"><path fill="currentColor" d="M788 341c-6 4-108 62-108 190 0 148 130 200 134 202-1 3-21 72-69 142-43 62-88 124-156 124s-86-40-164-40c-77 0-104 41-167 41s-107-58-157-129C43 788 0 671 0 560c0-178 116-272 230-272 61 0 111 40 149 40 37 0 94-42 163-42 26 0 120 2 182 92zM554 175c28-34 49-81 49-128 0-7-1-13-2-19-46 2-101 31-134 70-26 30-50 77-50 124 0 7 1 14 2 16 3 1 8 1 12 1 41 0 93-28 123-64z"/></svg>';
   var G_MARK = '<svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z"/><path fill="#FBBC05" d="M10.5 28.7a14.5 14.5 0 0 1 0-9.4l-7.9-6.1a24 24 0 0 0 0 21.6l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>';
+  // Continue with email's envelope; the password's eye, and the eye struck through while it shows (styles.css .q-eye)
+  var M_MARK = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 7l8.5 6 8.5-6"/></svg>';
+  var EYE = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>' +
+    '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/></svg>';
   // Paused wins on every way in (a reload, a link back from Google or Apple, an old address): nothing below runs, so no trip
   // is built, no sign-in or save request goes out, and no later render can replace this page.
   if (PAUSED) {
@@ -590,7 +614,21 @@ if (typeof document !== "undefined") (function () {
   function offered() { return activitiesFor(load.data, startMonth()); }
   function cards() { return cardsFor(load.data, startMonth()); }
   function least() { return leastFrom(st.start); }
-  function fromTo() { return st.end === st.start ? "From " + town(st.start).name + " and back" : town(st.start).name + " to " + town(st.end).name; }
+  // The trip so far, at the foot of every question after the first (render; styles.css .q-sofar): labelled, with the start town's
+  // photo, as the account step's card. Only the answers to the steps before this one (Back to a question never shows its own
+  // answer): where it goes (From the start town until the finish is in), how long (the rough length until the days are in), and
+  // when (the season, then the month, then the trip's dates as whenLabel says them; none for Not sure yet). The dates alone once
+  // there are some, as the account step's card has them (they say how long).
+  function soFar(name) {
+    var at = S[name], past = function (n) { return at > S[n]; }, out = [];
+    if (at <= S.start || at >= S.account || /^break/.test(name)) return "";
+    out.push(!past("finish") ? "From " + town(st.start).name : st.end === st.start ? town(st.start).name + " and back" : town(st.start).name + " →\u00a0" + town(st.end).name);
+    var dated = past("dates") && !!(whenOf(st, new Date()) || {}).date;
+    if (past("days") && !dated) out.push(days(st.days)); else if (past("band") && !past("days")) out.push(bandOf(st.band).label);
+    var when = past("dates") ? whenLabel(st.days) : past("month") && st.month ? MONTH_NAMES[st.month.month] + " " + st.month.year : past("season") && st.season !== "unsure" ? labelOf(SEASONS, st.season) : "";
+    if (when) out.push(when);
+    return '<div class="q-sofar"><img src="' + esc(town(st.start).img) + '" alt="" width="640" height="360"><div><p>Your trip so far</p><p>' + out.map(function (x, i) { return i ? '<span class="q-nb">' + esc(x) + "</span>" : esc(x); }).join(" · ") + "</p></div></div>"; // (a length or a date kept whole)
+  }
 
   // The trips for the answers, built once per set of answers, each stop with its place's photo and categories.
   var cache = { k: "", list: null };
@@ -623,8 +661,19 @@ if (typeof document !== "undefined") (function () {
   // An account the page hasn't read (or couldn't) is never taken for premium: only an answer saying premium makes a
   // hand-checked trip owned (saved like a free one, W12). Its button still re-reads the account before saving.
   var acctEnt = null, entLoading = false;
-  // the line above a hand-checked trip's button (BF-11: the owner's words; plain text, so a late answer can swap them in place)
-  var UNLOCK_LINE = { locked: "Here's your whole trip. Unlock it to save it to Trips and change it in the app.", owned: "It's included with your Premium. Save it to Trips and change it in the app." };
+  // The line under the trip's button: what saving or unlocking adds, for what the account is known to have (tripOffer). Plain
+  // text, so a late answer can swap it in place (showOwned). The page reads a built trip's account only at Unlock (readEnt reads
+  // a hand-checked trip's), so until then a built trip has the line that is true whatever the account has.
+  // - more: a hand-checked trip is unlocked by Premium, and a built trip's bundle has Premium in it (includedFor: every place
+  //   in the guide, change anything)
+  // - trip: a built trip alone (the account has Premium already; or it isn't read yet, and every built trip's unlock leaves the
+  //   account with Premium: the bundle has it, and the trip alone is sold only to an account with it)
+  // - credit: a trip paid for already, saved at no charge (WORDS.credit); owned: a hand-checked trip with Premium; free: its template's
+  var UNLOCK_LINE = { more: "Save it, change anything, get every place in the guide.", trip: "Save it to Trips and change anything.", credit: "Save it at no charge: you’ve paid for a trip.", owned: "Included with your Premium, yours to change.", free: "This trip is free." };
+  function unlockLine(t) {
+    var o = tripOffer(t, acctEnt);
+    return UNLOCK_LINE[o.kind === "free" || o.kind === "owned" || o.kind === "credit" ? o.kind : t.kind === "suggested" || o.bundle ? "more" : "trip"];
+  }
   function locked(t) {
     var k = tripOffer(t, acctEnt).kind;
     return k !== "free" && k !== "owned";
@@ -646,22 +695,29 @@ if (typeof document !== "undefined") (function () {
   function showOwned() {
     var t = thisTrip(), b = root.querySelector('[data-act="unlock"]'), line = document.getElementById("q-unlock-line"), el = document.getElementById("tv");
     if (!b || !line || !t || t.kind !== "suggested" || t.free) return; // only a hand-checked trip's screen has both
-    var lock = locked(t), words = lock ? UNLOCK_LINE.locked : UNLOCK_LINE.owned;
+    var lock = locked(t), words = unlockLine(t);
     if (line.textContent === words) return;
     var y = el.getBoundingClientRect().top, past = line.getBoundingClientRect().top < root.getBoundingClientRect().top;
     line.textContent = words;
-    if (!acct.error) b.textContent = lock ? "Unlock This Trip" : "Save and open in the app"; // else it says Try again, as reveal() has it
+    if (!acct.error) b.textContent = lock ? "Unlock this trip" : "Save and open in the app"; // else it says Try again, as reveal() has it
     if (past) root.scrollTop += el.getBoundingClientRect().top - y;
   }
+  // the trip with each day's date, as tripBody dates the saved trip (the trip page and the paywall's days)
+  function dated(t) { var start = startDateFor(st, new Date()); return Object.assign({}, t, { days: t.days.map(function (d, i) { return Object.assign({}, d, { date: addDays(start, i) }); }) }); }
+  function placeOf(id) { return load.data.places[id]; }
   function paintTrip() {
-    var el = document.getElementById("tv"), t = thisTrip(), P = load.pack, start = startDateFor(st, new Date());
-    var look = function (id) { return load.data.places[id]; };
-    t = Object.assign({}, t, { days: t.days.map(function (d, i) { return Object.assign({}, d, { date: addDays(start, i) }); }) }); // dated as tripBody dates the saved trip
-    var n = tv.day = TripView.clampDay(tv.day, t), rows = TripView.tripRows(t, P, look), row = rows[n];
-    rows.forEach(function (r) { r.warn = r.overLimit ? driveLine(r.overLimit, st.drive) : ""; });
+    var el = document.getElementById("tv"), t = dated(thisTrip()), P = load.pack;
+    var n = tv.day = TripView.clampDay(tv.day, t), rows = TripView.tripRows(t, P, placeOf), row = rows[n];
+    rows.forEach(function (r, i) {
+      r.warn = r.overLimit ? driveLine(r.overLimit, st.drive) : "";
+      // the day's best place named, with its photo: the paywall's day cards' rule (dayStrip); none, the row as the app has it
+      var best = t.days[i].items.filter(plainStop)[0];
+      if (best) { r.photo = best.thumb; r.best = best.siteName; }
+    });
     el.className = "q-days tv tv-on-" + tv.view;
     el.innerHTML = dots('<div class="tv-switch">' + ["trip", "days"].map(function (v) {
-      return '<button type="button" data-act="tv-view" data-val="' + v + '" aria-pressed="' + (tv.view === v) + '">' + (v === "trip" ? "Trip" : "Days") + "</button>";
+      // each named for what it shows: every day in a list (the app's TripOverview), or one day's hours, a day at a time
+      return '<button type="button" data-act="tv-view" data-val="' + v + '" aria-pressed="' + (tv.view === v) + '">' + (v === "trip" ? "Overview" : "Hour by hour") + "</button>";
     }).join("") + "</div>" +
       '<div class="tv-trip">' + TripView.renderTrip(rows, n) + "</div>" +
       // a tab stop of its own, so a keyboard can scroll the side by side day (WebKit gives a scroller none)
@@ -669,18 +725,27 @@ if (typeof document !== "undefined") (function () {
         return '<button type="button" class="tv-tab" data-act="tv-tab" data-val="' + i + '" aria-pressed="' + (i === n) + '">Day ' + (i + 1) +
           "<small>" + esc(new Date(d.date + "T00:00:00").toLocaleDateString("en-NZ", { day: "numeric", month: "short" })) + "</small></button>";
       }).join("") + "</div>" +
-      '<h2 class="tv-head"><span>' + esc(row.dateLabel) + "</span>" + (row.route ? "<b>" + esc(row.route) + "</b>" : "") + "</h2>" +
+      '<h2 class="tv-head"><span>' + esc(row.dateLabel) + "</span>" + (row.route ? "<b>" + TripView.routeHtml(row.route) + "</b>" : "") + "</h2>" +
       (row.warn ? '<p class="q-warn"><b>Long drive.</b> ' + esc(row.warn) + "</p>" : "") +
-      TripView.renderDay(TripView.dayView(t, n, P, look)) + "</div>");
+      TripView.renderDay(TripView.dayView(t, n, P, placeOf)) + "</div>");
     TripView.place(el);
     var tab = el.querySelector('.tv-tab[aria-pressed="true"]'), strip = tab.parentNode;
     strip.scrollLeft = tab.offsetLeft - (strip.clientWidth - tab.offsetWidth) / 2; // the open day's tab in view, without moving the page
   }
-  // G-2: "Why this trip?", where the long sentence was: a heading and its boxes (a list, in the page's order), none if no box
+  // G-2: "Why this trip?", where the long sentence was: its heading (for screen readers only: the rows are seen joined to the
+  // trip's card, styles.css) and its rows (a list, in the page's order), none if no row. Each reads as one sentence, their answer
+  // in bold, after its subject's picture in a soft circle (the app's icons, tripview.js; none if that file didn't load)
+  var WHY_ICON = { Pace: "footprints", Driving: "car", Interests: "camera", Food: "utensils" };
   function whySection(t) {
     var boxes = whyBoxes(t, st, function (id) { return load.data.places[id]; });
-    return boxes.length ? '<div class="q-why"><h2>Why this trip?</h2><ul role="list">' + boxes.map(function (b) { return "<li><b>" + esc(b.label) + "</b> <span>" + esc(b.line) + "</span></li>"; }).join("") + "</ul></div>" : "";
+    return boxes.length ? '<div class="q-why"><h2 class="q-vh">Why this trip?</h2><ul role="list">' + boxes.map(function (b) {
+      return '<li><span class="q-why-i">' + (window.TripView ? TripView.icon(WHY_ICON[b.label]) : "") + "</span><span><b>" + esc(b.said) + "</b>, " + esc(b.line) + "</span></li>";
+    }).join("") + "</ul></div>" : "";
   }
+  // The trip's own photos on its card, the trip page's and the paywall's: the photo its card had on the cards step first
+  // (tripPhotos keeps the cards' photos apart), then two more of its own (heroPhotos); one big and two stacked (styles.css .q-hero)
+  function photosOf(t) { var list = options(), n = typeof list === "string" ? -1 : list.indexOf(t); return heroPhotos(t, n < 0 ? tripPhotos([t])[0] : tripPhotos(list)[n]); }
+  function hero(photos) { return photos.length ? '<div class="q-hero">' + photos.map(function (src) { return '<img src="' + esc(src) + '" alt="" width="640" height="480" />'; }).join("") + "</div>" : ""; }
   function endLabel(t) { return t.end === t.start ? "Loop · back in " + areaName(t.start) : "Ends in " + areaName(t.end); }
   function routeLine(t) {
     var names = [areaName(t.start)];
@@ -706,15 +771,18 @@ if (typeof document !== "undefined") (function () {
       return '<button type="button" class="q-btn q-pick' + (on ? " q-on" : "") + '" data-act="toggle" data-val="' + esc(x.id) + '" aria-pressed="' + on + '"><span>' + esc(x.label) + "<small>" + esc(x.hint) + '</small></span><span class="q-chk" aria-hidden="true">' + (on ? "✓" : "") + "</span></button>";
     }).join("") + '<button type="button" class="q-cta q-next" data-act="picked" data-val="' + key + '">' + (draft.length ? "Next" : "Skip") + "</button>";
   }
+  // A photo break, as the trip page's top (styles.css .q-brk), break 2's (Round 3): its title and line on the sign-yellow band, its
+  // photo (the credit on its corner), then its button. Break 1 has Round 2's card (screens.break1; the owner's picks, 2026-12-03)
   function photoBreak(b) {
-    return '<div class="q-brk' + (b.card ? " q-brk-card" : "") + '"><img src="' + esc(b.img) + '" alt=""><div class="q-brk-text"><h1 class="q-brk-line" tabindex="-1">' + esc(b.head || b.line) + "</h1>" + (b.body ? '<p class="q-brk-body">' + esc(b.body) + "</p>" : "") +
-      (b.credit ? "<small>" + esc(b.credit) + "</small>" : "") + '<button type="button" class="q-cta q-next" data-act="next">Next</button></div></div>';
+    return '<h1 tabindex="-1">' + esc(b.head) + '</h1><p class="q-brk-body">' + esc(b.body) + "</p>" +
+      '<div class="q-brk">' + hero([b.img]) + (b.credit ? '<small class="q-brk-credit">' + esc(b.credit) + "</small>" : "") + "</div>" +
+      '<button type="button" class="q-cta q-next" data-act="next">' + esc(b.next) + "</button>";
   }
-  // When they're going, in the trip page's words (the paywall's trip too, G-3): trip t's dates when a day was picked (C-3), else the
-  // month chosen, else the season; "" when not sure
-  function whenLabel(t) {
+  // When they're going, in the trip page's words (the paywall's trip and the account step's too, G-3): a trip of n days' dates when a
+  // day was picked (C-3), else the month chosen, else the season; "" when not sure
+  function whenLabel(n) {
     var w = whenOf(st, new Date());
-    return !w ? "" : w.date ? tripDates(w.date, tripRange(w.date, t.days.length).last) : w.month !== null ? MONTH_NAMES[w.month] + " " + w.year : labelOf(SEASONS, w.season);
+    return !w ? "" : w.date ? tripDates(w.date, tripRange(w.date, n).last) : w.month !== null ? MONTH_NAMES[w.month] + " " + w.year : labelOf(SEASONS, w.season);
   }
   // F-1: on Android, the paywall (first, under its title) and the done page say the app is for iPhone and iPad. A warning: paying works the same
   var ANDROID = onAndroid(window.navigator) ? "<b>Kiwi Guide isn't available on Android.</b> To use your trip, you'll need an iPhone or iPad." : "";
@@ -724,7 +792,7 @@ if (typeof document !== "undefined") (function () {
       // Queenstown, Christchurch and Picton, then "Somewhere else?" with Dunedin's photo for the rest (owner, 2026-11-23),
       // open already when the visitor picked one of them
       var all = allTowns || town(st.start) && town(st.start).more, more = TOWNS.filter(function (t) { return t.more; });
-      return '<p class="q-kicker">Plan your South Island trip in a minute</p><h1 tabindex="-1">Where do you start?</h1>' +
+      return '<div class="q-ask"><p class="q-kicker">Plan your South Island trip in a minute</p><h1 tabindex="-1">Where do you start?</h1></div>' +
         TOWNS.filter(function (t) { return all || !t.more; }).map(function (t) {
           return '<button type="button" class="q-town" data-act="start" data-val="' + t.id + '"><img src="' + t.img + '" alt="" width="640" height="360">' +
             '<span class="q-town-text"><strong>' + t.name + "</strong><span>" + esc(t.sub) + "</span></span></button>";
@@ -741,7 +809,7 @@ if (typeof document !== "undefined") (function () {
         return '<button type="button" class="q-town' + (cls || "") + '" data-act="finish" data-val="' + t.id + '"><img src="' + t.img + '" alt="" width="640" height="360">' +
           '<span class="q-town-text"><strong>' + esc(title) + "</strong><span>" + esc(line) + "</span></span></button>";
       };
-      return '<p class="q-kicker">' + days(st.days) + " from " + home.name + '</p><h1 tabindex="-1">Where does your trip finish?</h1>' +
+      return '<div class="q-ask"><h1 tabindex="-1">Where does your trip finish?</h1></div>' +
         (f.home ? card(home, "Finish back in " + home.name, "A loop, back where you started", " q-home") : "") +
         f.towns.map(function (id) { var t = town(id); return card(t, t.name, t.out); }).join("") +
         (!f.behind.length ? "" : '<button type="button" class="q-town" data-act="other-ends"><img src="' + town(f.behind[0]).img + '" alt="" width="640" height="360">' +
@@ -749,13 +817,13 @@ if (typeof document !== "undefined") (function () {
     },
     // Every length this start can do
     band: function () {
-      return '<p class="q-kicker">From ' + town(st.start).name + '</p><h1 tabindex="-1">How long have you got?</h1>' +
+      return '<div class="q-ask"><h1 tabindex="-1">How long have you got?</h1></div>' +
         BANDS.filter(function (b) { return b.days >= least(); }).map(function (b) { return choice(b.label, b.hint, "band", b.id, st.band === b.id); }).join("");
     },
     days: function () {
       var n = least();
-      return '<p class="q-kicker">' + esc(bandOf(st.band).label) + '</p><h1 tabindex="-1">How many days?</h1><p class="q-lead">' + "Pick anything from " + n + " to 21.</p>" +
-        '<div class="q-stepper"><button type="button" class="q-step" data-act="fewer" aria-label="One day fewer">−</button>' +
+      return '<div class="q-ask"><h1 tabindex="-1">How many days?</h1><p class="q-lead">' + "Pick anything from " + n + " to 21.</p>" +
+        '</div><div class="q-stepper"><button type="button" class="q-step" data-act="fewer" aria-label="One day fewer">−</button>' +
         '<p class="q-num"><strong id="q-n" aria-live="polite">' + draft + "</strong><span>days</span></p>" +
         '<button type="button" class="q-step" data-act="more" aria-label="One day more">+</button></div>' +
         '<input type="range" class="q-range" id="q-range" min="' + n + '" max="21" step="1" value="' + draft + '" aria-label="Number of days">' +
@@ -765,53 +833,62 @@ if (typeof document !== "undefined") (function () {
         }).join("") + "</div>" +
         '<button type="button" class="q-cta q-next" data-act="days">Next</button>';
     },
-    break1: function () { return photoBreak(breakLine(1, st)); },
+    // The trip so far (Round 2's break, styles.css .q-paytrip.q-brk): its title on the sign-yellow band, a card on it of the start
+    // town's card photo (the only big one: places' own photos are 400px), then two of its featured places in their own photos (not
+    // Food or Stay, nor the place the card shows: TOWNS site), once the builder's data is in and the town has two; else the card
+    // photo alone. Under them where it goes and its days, as the account step's card says them; then the break's line and its
+    // button, together under the band.
+    break1: function () {
+      var b = breakLine(1, st), t = town(st.start), d = load.status === "ready" && load.data.towns[t.id];
+      var more = d ? d.placeIds.map(placeOf).filter(function (p) { return p && p.featured && p.id !== t.site && plainStop(p); }).slice(0, 2).map(function (p) { return p.thumb; }) : [];
+      return '<h1 tabindex="-1">' + esc(b.head) + '</h1><div class="q-paytrip q-brk">' + hero([t.img].concat(more.length === 2 ? more : [])) +
+        "<p>" + esc(t.name + (st.end === st.start ? " and back" : " →\u00a0" + town(st.end).name)) + '</p><p><span class="q-nb">' + days(st.days) + "</span></p></div>" +
+        '<p class="q-brk-body">' + esc(b.body) + '</p><button type="button" class="q-cta q-next" data-act="next">' + esc(b.next) + "</button>";
+    },
     season: function () {
-      return '<p class="q-kicker">' + esc(fromTo()) + " · " + days(st.days) + '</p><h1 tabindex="-1">Which NZ season are you picking?</h1><p class="q-lead">Southern hemisphere seasons!</p>' +
+      return '<div class="q-ask"><h1 tabindex="-1">Which NZ season are you picking?</h1><p class="q-lead">Southern hemisphere seasons!</p></div>' +
         SEASONS.map(function (s) { return choice(s.label, s.hint + ". " + s.feel, "season", s.id, st.season === s.id); }).join("") +
         choice("Not sure yet", "Set your dates later in the app.", "season", "unsure", st.season === "unsure");
     },
     month: function () {
       var s = SEASONS.filter(function (x) { return x.id === st.season; })[0];
-      return '<p class="q-kicker">' + "NZ " + s.label.toLowerCase() + " · " + s.hint + '</p><h1 tabindex="-1">Which month?</h1>' +
+      return '<div class="q-ask"><h1 tabindex="-1">Which month?</h1></div>' +
         monthsOf(s.id, new Date()).map(function (m) { return choice(MONTH_NAMES[m.month] + " " + m.year, "", "month", m.month + "-" + m.year, st.month && st.month.month === m.month); }).join("") +
         choice("Not sure which month", "", "month", "");
     },
     // C-4: when the trip starts. The months are drawn into #q-cal-months by paintCal; nothing is saved until Continue.
     dates: function () {
       var c = calParts(), arrow = function (d) { return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + d + '"/></svg>'; };
-      return '<p class="q-kicker">' + esc(fromTo()) + " · " + days(st.days) + '</p><h1 tabindex="-1">When does your trip start?</h1>' +
+      return '<div class="q-ask"><h1 tabindex="-1">When does your trip start?</h1></div>' +
         '<div class="q-cal"><div class="q-cal-nav"><button type="button" class="q-cal-go" id="q-cal-prev" data-act="cal-month" data-val="-1" aria-label="Previous month" aria-disabled="' + c.atFirst + '">' + arrow("M15 18l-6-6 6-6") + "</button>" +
         '<h2 id="q-cal-title" aria-live="polite">' + c.title + '</h2><button type="button" class="q-cal-go" data-act="cal-month" data-val="1" aria-label="Next month">' + arrow("M9 18l6-6-6-6") + "</button></div>" +
         '<div id="q-cal-months"></div></div><p class="q-cal-sum" id="q-cal-sum" role="status">' + c.sum + "</p>" +
         '<div class="q-actions q-stack"><button type="button" class="q-cta" id="q-cal-go" data-act="dates"' + (c.ready ? "" : " disabled") + ">Continue</button>" +
-        '<button type="button" class="q-again q-unsure" data-act="dates" data-val="unsure">I don\'t know my dates yet<small>Set your dates later in the app.</small></button></div>';
+        '<button type="button" class="q-again q-unsure" data-act="dates" data-val="unsure">I don’t know my dates yet<small>Set your dates later in the app.</small></button></div>';
     },
     pace: function () {
-      var w = whenOf(st, new Date()), s = w ? labelOf(SEASONS, w.season) : "";
-      var kicker = !w ? "Noted." : w.month !== null ? "Nice. " + s + " in " + MONTH_NAMES[w.month] + "." : "Nice. " + s + "."; // the date's month and season, when picked (C-3)
-      return '<p class="q-kicker">' + esc(kicker) + '</p><h1 tabindex="-1">How active?</h1>' +
+      return '<div class="q-ask"><h1 tabindex="-1">How active?</h1></div>' +
         PACES.map(function (p) { return choice(p.label, p.hint, "pace", p.id, st.pace === p.id); }).join("");
     },
     drive: function () {
-      return '<p class="q-kicker">' + esc(labelOf(PACES, st.pace)) + '</p><h1 tabindex="-1">How much driving?</h1>' +
+      return '<div class="q-ask"><h1 tabindex="-1">How much driving?</h1></div>' +
         DRIVES.map(function (d) { return choice(d.label, d.hint, "drive", d.id, st.drive === d.id); }).join("");
     },
     who: function () {
-      return '<p class="q-kicker">' + esc(longDrive(st.start, st.end, st.days) ? labelOf(PACES, st.pace) : DRIVES.filter(function (d) { return d.id === st.drive; })[0].hint) + '</p><h1 tabindex="-1">Who’s travelling?</h1>' +
+      return '<div class="q-ask"><h1 tabindex="-1">Who’s travelling?</h1></div>' +
         WHO.map(function (w) { return choice(w.label, w.hint, "who", w.id, st.who === w.id); }).join("");
     },
     age: function () {
-      return '<p class="q-kicker">' + esc(labelOf(WHO, st.who)) + '</p><h1 tabindex="-1">How old are you?</h1>' +
+      return '<div class="q-ask"><h1 tabindex="-1">How old are you?</h1></div>' +
         AGES.map(function (a) { return choice(a.label, "", "age", a.id, st.age === a.id); }).join("") +
-        '<button type="button" class="q-cta q-next" data-act="age" data-val="skip">Skip</button>';
+        '<button type="button" class="q-again q-skip" data-act="age" data-val="skip">Skip</button>';
     },
-    vibe: function () { return '<h1 tabindex="-1">What’s the vibe?</h1><p class="q-lead">Pick as many as you like.</p>' + picks("vibes", VIBES); },
+    vibe: function () { return '<div class="q-ask"><h1 tabindex="-1">What’s the vibe?</h1><p class="q-lead">Pick as many as you like.</p></div>' + picks("vibes", VIBES); },
     break2: function () { return photoBreak(breakLine(2, st)); },
     // The swipe deck, a card per kind of place and per activity on offer: right (or the heart, or the right arrow key) for yes
     into: function () {
       var list = cards(), c = list[deck.idx], next = list[deck.idx + 1], what = esc(c.label.toLowerCase());
-      return '<div class="q-deck-head"><h1 tabindex="-1">What are you into?</h1>' +
+      return '<div class="q-deck-head q-ask"><h1 tabindex="-1">What are you into?</h1>' +
         '<p class="q-kicker"><b id="q-card-n">' + (deck.idx + 1) + " of " + list.length + '</b> · <span class="q-touch">Swipe right for yes, left for no.</span><span class="q-keys">Drag the card, or press → for yes and ← for no.</span></p></div>' +
         '<div class="q-deck">' +
         (next ? '<div class="q-card q-card-next"><img src="' + esc(next.img) + '" alt="" width="640" height="480"></div>' : "") +
@@ -822,13 +899,13 @@ if (typeof document !== "undefined") (function () {
         '<button type="button" class="q-round q-round-yes" data-act="yes" aria-label="Yes, add ' + what + '" aria-describedby="q-card-n q-card-line"><svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.3 3 4.5 6.7 4.5c2.1 0 3.5 1.2 4.3 2.4h2c.8-1.2 2.2-2.4 4.3-2.4 3.7 0 5.8 3.8 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg>Yes</button></div>';
     },
     food: function () {
-      return '<p class="q-kicker">Nearly there</p><h1 tabindex="-1">Food tips?</h1><p class="q-lead">Cafés and places to eat, placed along each day.</p>' +
+      return '<div class="q-ask"><h1 tabindex="-1">Food tips?</h1><p class="q-lead">Cafés and places to eat, placed along each day.</p></div>' +
         choice("Yes", "Add the good places to eat", "food", "yes", st.food === true) + choice("No", "Just the places to see", "food", "no", st.food === false);
     },
     heard: function () {
-      return '<p class="q-kicker">Almost there</p><h1 tabindex="-1">How did you hear about us?</h1>' +
+      return '<div class="q-ask"><h1 tabindex="-1">How did you hear about us?</h1></div>' +
         HEARD.map(function (h) { return choice(h.label, "", "heard", h.id, st.heard === h.id); }).join("") +
-        '<button type="button" class="q-cta q-next" data-act="heard" data-val="skip">Skip</button>';
+        '<button type="button" class="q-again q-skip" data-act="heard" data-val="skip">Skip</button>';
     },
     // Picking a trip shows it (one trip: render shows it on its own); nothing is saved here.
     choice: function () {
@@ -843,7 +920,7 @@ if (typeof document !== "undefined") (function () {
     // The trip, with one button: Save and open in the app (owner, 2026-11-26), or Unlock This Trip for a locked one
     // (which shows whole too). Never saved here: render sends a saved one to done.
     reveal: function () {
-      var t = thisTrip(), w = whenLabel(t), sline = seasonLine((whenOf(st, new Date()) || {}).season), acts = st.activities, dialog = "";
+      var t = thisTrip(), w = whenLabel(t.days.length), sline = seasonLine((whenOf(st, new Date()) || {}).season), acts = st.activities, dialog = "";
       // the account has a trip of its own: Replace or Keep
       if (session && acct.note === "has-trip") {
         var x = acct.existing, dt = tripDates(x.startDate, x.endDate);
@@ -860,17 +937,22 @@ if (typeof document !== "undefined") (function () {
         return at.length ? '<p class="q-act">' + esc(labelOf(ACTIVITIES, a) + ": " + at.join(", ")) + "</p>" : "";
       }).join("");
       if (tv.pick !== st.pick) tv = { pick: st.pick, view: "trip", day: tv.day }; // another trip opens on Trip; the open day stays if it has one (paintTrip clamps it)
-      return '<p class="q-kicker">Your trip</p><h1 tabindex="-1">' + esc(t.label) + "</h1>" +
-        '<p class="q-when"><b>From ' + esc(areaName(t.start)) + (t.end === t.start ? " and back" : " to " + esc(areaName(t.end))) + '</b><br><span class="q-nb">' + days(t.days.length) + (w ? " · " + w : "") + ".</span> Change the dates in the app.</p>" +
-        // the button at the top, before the trip (the owner, 2026-11-23 and 2026-11-26); its status and error lines take no
-        // space while empty (styles.css); the dialog's own error line stands in while it is up
-        (lock ? '<p class="q-lead" id="q-unlock-line">' + UNLOCK_LINE.locked + '</p><div class="q-actions q-stack"><button type="button" class="q-cta" data-act="unlock">' + (acct.error ? "Try again" : "Unlock This Trip") + "</button></div>"
-          : owned ? '<p class="q-lead" id="q-unlock-line">' + UNLOCK_LINE.owned + '</p><div class="q-actions q-stack"><button type="button" class="q-cta" data-act="unlock">' + (acct.error ? "Try again" : "Save and open in the app") + "</button></div>"
+      // its name, then the paywall's card on the sign-yellow band (styles.css .q-paytrip): the trip's own photos, where it goes,
+      // and when: the dates alone when there are some (they say how long), else its days too
+      var span = (whenOf(st, new Date()) || {}).date ? w : days(t.days.length) + (w ? " · " + w : "");
+      return '<p class="q-kicker">Your trip</p><h1 tabindex="-1">' + groups(t.label) + "</h1>" +
+        '<div class="q-paytrip">' + hero(photosOf(t)) + "<p>" + esc(areaName(t.start) + (t.end === t.start ? " and back" : " → " + areaName(t.end))) + '</p><p><span class="q-nb">' + esc(span) + "</span></p></div>" +
+        // the button: right after the trip's name for the keyboard and screen readers, as before (the owner, 2026-11-23 and
+        // 2026-11-26), and seen in a bar stuck to the bottom of the screen, as the paywall's (styles.css .q-tbar). Its status and
+        // error lines over it take no space while empty; the dialog's own error line stands in while it is up
+        '<div class="q-pay-bar q-tbar"><p class="q-status" id="q-status" role="status"></p>' + (dialog ? "" : '<p class="q-error" id="q-err" role="alert">' + esc(acct.error) + "</p>") +
+        (lock ? '<div class="q-actions q-stack"><button type="button" class="q-cta" data-act="unlock">' + (acct.error ? "Try again" : "Unlock this trip") + "</button></div>"
+          : owned ? '<div class="q-actions q-stack"><button type="button" class="q-cta" data-act="unlock">' + (acct.error ? "Try again" : "Save and open in the app") + "</button></div>"
           : '<div class="q-actions q-stack"><button type="button" class="q-cta" data-act="save">' + (acct.error ? "Try again" : "Save and open in the app") + "</button></div>") +
-        '<p class="q-status" id="q-status" role="status"></p>' + (dialog ? "" : '<p class="q-error" id="q-err" role="alert">' + esc(acct.error) + "</p>") +
+        '<p class="q-lead" id="q-unlock-line">' + unlockLine(t) + "</p></div>" + // (what it adds: UNLOCK_LINE)
         whySection(t) +
         (missing.length ? '<p class="q-miss">Nothing for ' + esc(and(missing, "or")) + " on this route.</p>" : "") +
-        '<div id="tv" class="q-days tv"></div>' + notes +
+        '<h2 class="q-sect">Day by day</h2><div id="tv" class="q-days tv"></div>' + notes +
         (sline ? '<p class="q-season">' + esc(sline) + "</p>" : "") +
         '<div class="q-actions q-stack"><button type="button" class="q-link q-restart" data-act="again">Start again</button></div>' + dialog;
     },
@@ -884,24 +966,35 @@ if (typeof document !== "undefined") (function () {
         "<li><b>2</b><span>Sign in with " + esc(d.email) + ", and open Trips.</span></li></ol>" +
         '<button type="button" class="q-again" data-act="again">Start again</button></div>';
     },
-    // The account before any trip shows (owner, 2026-11-26): sign in only; the trip's Save button saves it
+    // The account before any trip shows (owner, 2026-11-26): sign in only; the trip's Save button saves it. Its top is the trip
+    // page's sign-yellow band (styles.css): the title, the way to the other mode under it, and a card of the trip asked for, from the
+    // answers alone (no trip is built yet): the start town's photo (the start step's), where it goes and when, as the trip's card says them.
+    // Then Apple, Google and Continue with email (owner, 2026-12-03): the email form opens in place on a tap (openEmail), and is open
+    // from the start when there is email to go on: an email typed or kept, an error to show, or the reset path (no other way in)
     account: function () {
-      var mode = acct.mode;
-      var kicker = mode === "forgot" ? "" : '<p class="q-kicker">Next, your trip</p>';
-      var title = mode === "forgot" ? "Reset your password" : mode === "signin" ? "Sign in and we'll build your trip" : "Create your free account and we'll build your trip";
-      var lead = mode === "forgot" ? "We will email you a link to choose a new password." : mode === "signin" ? "Use your Kiwi Guide account." : "You'll see every day of your trip next.";
+      var mode = acct.mode, home = town(st.start), w = whenLabel(st.days), open = mode === "forgot" || !!(acct.open || acct.email || acct.error);
+      var to = function (m, label) { return '<button type="button" class="q-link" data-act="mode" data-val="' + m + '">' + label + "</button>"; };
+      var title = mode === "forgot" ? "Reset your password" : mode === "signin" ? "Sign in and we’ll build your trip" : "Create your free account and we’ll build your trip";
+      var lead = mode === "forgot" ? "We will email you a link to choose a new password." : mode === "signin" ? "Use your Kiwi Guide account. New here? " + to("create", "Create account") : "Already have one? " + to("signin", "Sign in");
+      // (where it goes kept whole, or broken before the arrow, never after it)
+      var trip = '<div class="q-paytrip q-acct-trip"><img src="' + esc(home.img) + '" alt="" width="640" height="360"><div><p>' + esc(home.name + (st.end === st.start ? " and back" : " →\u00a0" + town(st.end).name)) +
+        '</p><p><span class="q-nb">' + esc((whenOf(st, new Date()) || {}).date ? w : days(st.days) + (w ? " · " + w : "")) + "</span></p></div></div>";
       var dby = ' aria-describedby="q-err"';
+      // the email box sits just above Create account (owner's pick, 2026-12-03), in the email form. Apple and Google still take its
+      // tick (goApple, goGoogle), but only someone who opened the form and ticked it first has one to give: otherwise it's a no
       var box = mode === "create" ? '<label class="q-optin"><input type="checkbox" id="q-optin"' + (acct.optIn ? " checked" : "") + "><span>Email me now and then to ask for feedback and share Kiwi Guide news</span></label>" : "";
-      var google = mode === "forgot" ? "" : box + (APPLE_ON ? '<button type="button" class="q-apple" data-act="apple">' + A_MARK + "<span>Continue with Apple</span></button>" : "") +
-        '<button type="button" class="q-google" data-act="google">' + G_MARK + "<span>Continue with Google</span></button>" + '<p class="q-or"><span>or use your email</span></p>';
-      return kicker + '<h1 tabindex="-1">' + title + '</h1><p class="q-lead">' + lead + '</p><p class="q-status" id="q-status" role="status"></p>' + google +
-        '<form id="q-form" class="q-form" novalidate><label>Email<input id="q-email" type="email" name="email" autocomplete="email" inputmode="email" required' + dby + "></label>" +
-        (mode === "forgot" ? "" : '<label>Password<input id="q-pass" type="password" name="password" autocomplete="' + (mode === "signin" ? "current-password" : "new-password") + '" required' + dby + "></label>") +
-        (mode === "create" ? '<label>Confirm password<input id="q-pass2" type="password" name="password2" autocomplete="new-password" required' + dby + "></label>" : "") +
-        '<p class="q-error" id="q-err" role="alert">' + esc(acct.error) + "</p>" +
+      var google = mode === "forgot" ? "" : (APPLE_ON ? '<button type="button" class="q-apple" data-act="apple">' + A_MARK + "<span>Continue with Apple</span></button>" : "") +
+        '<button type="button" class="q-google" data-act="google">' + G_MARK + "<span>Continue with Google</span></button>" +
+        '<button type="button" class="q-mailbtn" id="q-mail-btn" data-act="email" aria-expanded="' + open + '" aria-controls="q-mail">' + M_MARK + "<span>Continue with email</span></button>";
+      // the password with its show/hide button (data-act="eye"), the same in both modes; the button is outside the label
+      var pass = mode === "forgot" ? "" : '<div class="q-field"><label for="q-pass">Password</label><span class="q-pw"><input id="q-pass" type="password" name="password" autocomplete="' + (mode === "signin" ? "current-password" : "new-password") + '" required' + dby + ">" +
+        '<button type="button" class="q-eye" data-act="eye" aria-pressed="false" aria-label="Show password">' + EYE + "</button></span></div>";
+      return '<h1 tabindex="-1">' + title + '</h1><p class="q-lead">' + lead + "</p>" + trip + '<p class="q-status" id="q-status" role="status"></p>' + google +
+        '<div id="q-mail" class="q-mail"' + (mode === "forgot" ? "" : ' role="region" aria-labelledby="q-mail-btn"') + (open ? "" : " hidden") + ">" +
+        '<form id="q-form" class="q-form" novalidate><label>Email<input id="q-email" type="email" name="email" autocomplete="email" inputmode="email" required' + dby + "></label>" + pass +
+        '<p class="q-error" id="q-err" role="alert">' + esc(acct.error) + "</p>" + box +
         '<button type="submit" class="q-cta" id="q-go">' + (mode === "forgot" ? "Send reset email" : mode === "signin" ? "Sign in" : "Create account") + "</button></form>" +
-        '<p class="q-alt">' + (mode === "create" ? 'Already have one? <button type="button" class="q-link" data-act="mode" data-val="signin">Sign in</button>' :
-          (mode === "signin" ? '<button type="button" class="q-link" data-act="mode" data-val="forgot">Forgot password?</button> · ' : "") + '<button type="button" class="q-link" data-act="mode" data-val="create">Create account</button>') + "</p>" +
+        (mode === "create" ? "" : '<p class="q-alt">' + (mode === "signin" ? to("forgot", "Forgot password?") : to("create", "Create account")) + "</p>") + "</div>" + // (Sign in and Create account: under the title)
         (mode === "create" ? '<p class="q-terms">By creating an account you agree to the <a href="/terms/">Terms</a> and <a href="/privacy/">Privacy Policy</a>.</p>' : "");
     },
   };
@@ -941,7 +1034,7 @@ if (typeof document !== "undefined") (function () {
       if (!deck || deck.key !== key) deck = Object.assign(deckStart(ids, deckYes(deal, st)), { key: key });
     }
     draft = name === "days" ? st.days || Math.max(bandOf(st.band).days, least()) : name === "dates" ? calStart() : PICK_KEY[name] ? (st[PICK_KEY[name]] || []).slice() : null;
-    root.innerHTML = dots(screens[STEPS[step]]());
+    root.innerHTML = dots(screens[STEPS[step]]() + soFar(name)); // (the trip so far: "" but on a question)
     if (name === "dates") paintCal();
     // tripview.js lost on the way (one dropped request): say so; the screen still finishes (Save still works)
     if (name === "reveal") try { paintTrip(); } catch (e) { document.getElementById("tv").innerHTML = '<p class="q-error">Your days would not show. Reload the page to see them.</p>'; }
@@ -1035,7 +1128,6 @@ if (typeof document !== "undefined") (function () {
     bar.style.width = PROGRESS[name] + "%";
     bar.parentNode.setAttribute("aria-valuenow", PROGRESS[name]);
     backBtn.hidden = name === "start" || name === "done";
-    document.body.classList.toggle("q-photo", !!root.querySelector(".q-brk:not(.q-brk-card)"));
     if (notice) { root.insertAdjacentHTML("afterbegin", '<p class="q-error" role="alert">' + esc(notice) + "</p>"); notice = ""; }
     fitCards();
     root.scrollTop = 0;
@@ -1075,7 +1167,7 @@ if (typeof document !== "undefined") (function () {
   root.addEventListener("change", function (e) { if (e.target.id === "q-optin") acct.optIn = e.target.checked; });
   // A row photo that fails (a dead thumb) becomes the free day's pin, not an empty frame. Error events don't bubble, so this
   // listens on the way down; the CSP allows no inline onerror.
-  root.addEventListener("error", function (e) { if (e.target.matches("img.tv-pic")) e.target.outerHTML = TripView.nopic; }, true);
+  root.addEventListener("error", function (e) { if (e.target.matches("img.tv-pic")) e.target.outerHTML = TripView.nopic; else if (e.target.matches(".q-hero img")) e.target.remove(); }, true); // (a card photo that fails: the others fill its place)
 
   root.addEventListener("click", function (e) {
     if (e.target.closest("a.badge")) track("app_store_click", { trip: st.pick });
@@ -1138,6 +1230,8 @@ if (typeof document !== "undefined") (function () {
     else if (act === "unlock") startUnlock();
     else if (act === "again") { tv = { pick: null, view: "trip", day: 0 }; abortUnlock(); deck = null; allTowns = allEnds = false; st = blankState(); save(); session = null; acct = { mode: "create", error: "", note: "", existing: null, email: "", optIn: false }; savedMem = null; try { sessionStorage.removeItem(SAVED); } catch (e2) { /* fine */ } go(S.start); }
     else if (act === "mode") { var ef = document.getElementById("q-email"); if (ef) acct.email = ef.value; acct.mode = v; acct.error = ""; render(); }
+    else if (act === "email") { openEmail(); document.getElementById("q-email").focus(); } // on their tap, so focus may move
+    else if (act === "eye") eyeTap(b);
     else if (act === "google") goGoogle();
     else if (act === "apple") goApple();
     else if (act === "reload") { load = retryLoad(load); render(); }
@@ -1211,11 +1305,36 @@ if (typeof document !== "undefined") (function () {
     calMove(plusDays(b.getAttribute("data-val"), n));
   });
 
-  // The page's own error is shown in #q-err; field is the input at fault.
+  // The account step's email form, closed behind Continue with email, opened in place (and kept open: acct.open). Never closed
+  // again on that screen, so an error in it never goes out of sight.
+  function openEmail() {
+    var r = document.getElementById("q-mail");
+    if (!r || !r.hidden) return;
+    acct.open = true; r.hidden = false;
+    document.getElementById("q-mail-btn").setAttribute("aria-expanded", "true");
+  }
+  // The password's show/hide button: the field shows its words or dots. A tap that started in the field leaves it there, the
+  // caret where it was (eyeFrom, below); from the keyboard, focus stays on the button.
+  var eyeFrom = null;
+  root.addEventListener("pointerdown", function (e) {
+    var pw = document.getElementById("q-pass");
+    eyeFrom = pw && e.target.closest('[data-act="eye"]') && document.activeElement === pw ? [pw.selectionStart, pw.selectionEnd] : null;
+  });
+  root.addEventListener("mousedown", function (e) { if (e.target.closest('[data-act="eye"]')) e.preventDefault(); }); // (the field keeps focus)
+  function eyeTap(b) {
+    var pw = document.getElementById("q-pass"), show = pw.type === "password", at = eyeFrom;
+    eyeFrom = null;
+    pw.type = show ? "text" : "password";
+    b.setAttribute("aria-pressed", String(show)); b.setAttribute("aria-label", show ? "Hide password" : "Show password");
+    if (at) { pw.focus(); pw.setSelectionRange(at[0], at[1]); }
+  }
+
+  // The page's own error is shown in #q-err; field is the input at fault. On the account step an error opens the email form it's in.
   function setErr(text, field, ok) {
+    if (text) openEmail();
     var e = document.getElementById("q-err");
     if (e) { e.textContent = text; e.className = "q-error" + (ok ? " q-ok" : ""); }
-    ["q-email", "q-pass", "q-pass2"].forEach(function (id) {
+    ["q-email", "q-pass"].forEach(function (id) {
       var i = document.getElementById(id);
       if (i) { if (field === id && !ok) i.setAttribute("aria-invalid", "true"); else i.removeAttribute("aria-invalid"); }
     });
@@ -1223,7 +1342,7 @@ if (typeof document !== "undefined") (function () {
   function setDisabled(b) { Array.prototype.forEach.call(root.querySelectorAll("button"), function (x) { x.disabled = b; }); }
   function fieldFor(code) {
     var c = String(code || "").split(/[\s:]/)[0];
-    return c === "PASSWORDS_DIFFER" ? "q-pass2" : c === "EMAIL_EXISTS" || c === "INVALID_EMAIL" ? "q-email" : c === "WEAK_PASSWORD" || c === "INVALID_LOGIN_CREDENTIALS" || c === "INVALID_PASSWORD" || c === "EMAIL_NOT_FOUND" ? "q-pass" : null;
+    return c === "EMAIL_EXISTS" || c === "INVALID_EMAIL" ? "q-email" : c === "WEAK_PASSWORD" || c === "INVALID_LOGIN_CREDENTIALS" || c === "INVALID_PASSWORD" || c === "EMAIL_NOT_FOUND" ? "q-pass" : null;
   }
   function newBody(t) { return tripBody(t || thisTrip(), startDateFor(st, new Date()), function () { return crypto.randomUUID(); }); }
   function finish(email, title, kept) {
@@ -1309,11 +1428,13 @@ if (typeof document !== "undefined") (function () {
   // An unlock is for the trip on screen when it was made: the same trip as shown (the options cache makes a new object whenever the
   // answers change, and a built trip's key doesn't), so a stale unlock is never used and what is saved is what is shown.
   function mine(u) { return !!u && !!session && u.uid === session.uid && u.trip === thisTrip(); } // and for the account that made it
-  // the plan's own paywall words (calls made in the plan, 10)
+  // the plan's own paywall words (calls made in the plan, 10). paid: under the trip, for every offer; bundle, trip, premium: under
+  // What's included, leading into its list (or, for an account with Premium, saying why the list is the trip alone)
   var WORDS = {
-    bundle: "Your trip, saved to Trips and yours to change. Premium is included: every place in the guide, and every trip feature.",
-    trip: "Your trip, saved to Trips and yours to change.",
-    premium: "Every place in the guide and every trip feature, this trip included.",
+    paid: "Pay once and your trip is saved to your account, ready in the free Kiwi Guide app.",
+    bundle: "You also get all of this in the app:",
+    trip: "Your account has Premium already, so you pay for this trip only.",
+    premium: "You also get all of this in the app:",
     credit: "You've paid for a trip that isn't saved yet. Unlock this one at no charge.",
   };
   // Each call gives up after 30 seconds, and a step's reads stop 90 seconds after it starts (a step makes one of these), so a
@@ -1381,13 +1502,16 @@ if (typeof document !== "undefined") (function () {
   }
   function uErr(text) { var e = document.getElementById("u-err"); if (e) e.textContent = text; }
   function busyU(on) { if (ud) Array.prototype.forEach.call(ud.querySelectorAll("button"), function (b) { b.disabled = on; }); }
-  function working(text) { showU('<h2 id="u-h">Unlock This Trip</h2><p role="status">' + esc(text) + "</p>"); }
+  function working(text) { showU('<h2 id="u-h">Unlock this trip</h2><p role="status">' + esc(text) + "</p>"); }
   function buttons(primary, secondary) {
     return '<div class="q-actions q-stack">' + primary + secondary + "</div>";
   }
   var LATER = '<button type="button" class="q-again" data-u="later">Not now</button>';
-  var ONCE = '<p class="q-once">One payment. No subscription. <span class="q-devices">For iPhone and iPad. </span><a href="/terms/" target="_blank" rel="noopener">Terms</a></p>'; // under the page's button (very short screens leave out For iPhone and iPad: styles.css)
-  var TOP = '<div class="q-top"><button type="button" class="q-up" data-u="back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Back to your trip</button></div>';
+  // under the page's button, on one line (very short screens leave out Paid via Stripe: styles.css)
+  var ONCE = '<p class="q-once"><b>One payment. No subscription.</b> <span class="q-secure">Paid via Stripe.</span> <a href="/terms/" target="_blank" rel="noopener">Terms</a></p>';
+  // Back to your trip: on the selling page a round X at the top right of its band, the same button (styles.css), named the same
+  var TOP = '<div class="q-top"><button type="button" class="q-up" data-u="back" aria-label="Back to your trip"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>Back to your trip</span>' +
+    '<svg class="q-x" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>';
 
   // fn is one network step (one at a time, with every other button off); a failure ends in uFail, never a stuck dialog.
   function runU(fn, onOk) {
@@ -1438,29 +1562,67 @@ if (typeof document !== "undefined") (function () {
   // G-3: their trip, the one this unlock is for, under the title (and the Android notice): its name, then its start and finish, its
   // days and when, in the trip page's words. Text only. G-4: How it works, after What's included (both only while selling).
   function showPrice() {
-    var u = unlock, o = u.offer, t = u.trip, w = whenLabel(t);
+    var u = unlock, o = u.offer, t = u.trip, w = whenLabel(t.days.length);
     if (!u.shown) { u.shown = true; track("paywall_shown"); }
     if (STRIPE_KEY !== "pk_test_REPLACE_BEFORE_PREVIEW") loadStripe().catch(function () { /* the pay tap asks again */ }); // L-2: the form's script, while they read (none while payments aren't set up)
-    showU('<h2 id="u-h">Unlock This Trip</h2>' + (ANDROID && '<p class="q-warn">' + ANDROID + "</p>") +
-      '<div class="q-paytrip"><p>' + esc(t.label) + "</p><p>" + esc(areaName(t.start) + (t.end === t.start ? " and back" : " → " + areaName(t.end))) + " · " + days(t.days.length) + (w ? " · " + esc(w) : "") + "</p></div>" +
-      "<p>" + esc(o.offer === "premium" ? WORDS.premium : o.bundle ? WORDS.bundle : WORDS.trip) + "</p>" + includedList(o) + HOW,
+    showU('<h2 id="u-h">Unlock this trip</h2>' + (ANDROID && '<p class="q-warn">' + ANDROID + "</p>") +
+      '<div class="q-paytrip">' + hero(photosOf(t)) +
+        // its name in groups that wrap whole (styles.css .q-grp); where it goes, then its days and dates on a line of their own
+        "<p>" + groups(t.label) + "</p><p>" + esc(areaName(t.start) + (t.end === t.start ? " and back" : " → " + areaName(t.end))) + ' <span class="q-nb">' +
+        days(t.days.length) + (w ? " · " + esc(w) : "") + "</span></p></div>" +
+      "<p>" + WORDS.paid + "</p>" + includedList(o) + dayStrip(t) + SHOTS + HOW + FAQ,
       '<div class="q-pay-bar"><p class="q-error" id="u-err" role="alert"></p>' +
       buttons('<button type="button" class="q-cta" data-u="pay">Unlock for ' + esc(priceLabel(u.offer.priceCents, u.offer.currency)) + "</button>" + ONCE, LATER) + "</div>");
   }
-  // each item reads as its name, then its line; the tick is the done screen's (role: Safari drops an unbulleted list's)
+  // each item reads as its name, then its line, after its picture (role: Safari drops an unbulleted list's). The pictures are
+  // drawn on a teal tile (styles.css): sign yellow (currentColor), white, and the warm red only on yellow.
+  var FY = 'fill="currentColor"', FW = 'fill="#fff"', FR = 'fill="#c2410c"';
+  var INC_ICON = {
+    "Your custom trip": '<path d="M5 19c3-6 9 1 12-6" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="0.1 3.2"/><circle cx="5" cy="19" r="2.4" ' + FY + '/><path d="M17 2.5A4.5 4.5 0 0 0 12.5 7c0 3.2 4.5 7.5 4.5 7.5s4.5-4.3 4.5-7.5A4.5 4.5 0 0 0 17 2.5z" ' + FY + '/><circle cx="17" cy="7" r="1.7" ' + FR + "/>",
+    "Every place in the guide": '<path d="M2.5 5.2c3-1.2 6.1-.9 8.7.8v13.3c-2.6-1.6-5.7-1.9-8.7-.8z" ' + FY + '/><path d="M21.5 5.2c-3-1.2-6.1-.9-8.7.8v13.3c2.6-1.6 5.7-1.9 8.7-.8z" ' + FW + '/><path d="M15.2 9.5h3.8M15.2 12.5h3.8" stroke="#095c65" stroke-width="1.4" stroke-linecap="round"/>',
+    "Every suggested trip": '<rect x="11" y="2" width="2" height="20" rx="1" ' + FW + '/><path d="M4 4.5h13.2l3.3 3.25L17.2 11H4z" ' + FY + '/><path d="M20 12.5H6.8l-3.3 3.25L6.8 19H20z" ' + FW + "/>",
+    "Plan your own trips": '<rect x="3" y="5" width="18" height="16" rx="3" ' + FY + '/><rect x="6.5" y="2.5" width="2.2" height="5" rx="1.1" ' + FW + '/><rect x="15.3" y="2.5" width="2.2" height="5" rx="1.1" ' + FW + '/><path d="M12 10.5v7M8.5 14h7" stroke="#095c65" stroke-width="2.2" stroke-linecap="round"/>',
+    "Change anything": '<path d="M8 3 2.5 9h3.8v12h3.4V9h3.8z" ' + FY + '/><path d="M16 21l5.5-6h-3.8V3h-3.4v12h-3.8z" ' + FW + "/>",
+    "Every place on the map": '<path d="M2.5 6.5l6-2 7 2 6-2v13l-6 2-7-2-6 2z" ' + FY + '/><path d="M8.5 4.5l7 2v13l-7-2z" fill="#fff" fill-opacity=".45"/><path d="M12 6.8a3 3 0 0 0-3 3c0 2.2 3 5.2 3 5.2s3-3 3-5.2a3 3 0 0 0-3-3z" ' + FR + '/><circle cx="12" cy="9.8" r="1.1" ' + FW + "/>",
+  };
+  // a name's parts, split after its commas and before an "and", each kept whole while it fits a line
+  function groups(name) { return '<span class="q-grp">' + esc(name).split(", ").join(',</span> <span class="q-grp">').split(" and ").join('</span> <span class="q-grp">and ') + "</span>"; }
   function includedList(o) {
-    return "<h3>What's included</h3><ul class=\"q-inc\" role=\"list\">" + includedFor(o, load.data.templates.length).map(function (x) {
-      return '<li><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' +
+    return "<h3>What's included</h3><p class=\"q-inc-note\">" + esc(o.offer === "premium" ? WORDS.premium : o.bundle ? WORDS.bundle : WORDS.trip) + "</p><ul class=\"q-inc\" role=\"list\">" + includedFor(o, load.data.templates.length).map(function (x) {
+      return '<li><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + (INC_ICON[x.name] || "") + "</svg>" +
         "<span><b>" + esc(x.name) + "</b> " + esc(x.line) + "</span></li>";
     }).join("") + "</ul>";
   }
   // a numbered list read as one (role: Safari drops an unbulleted list's); the number is a word in the circle, not only its colour
-  var HOW = '<h3>How it works</h3><ol class="q-inc q-how" role="list">' + [["Pay once.", "No subscription."], ["Get the free app.", "For iPhone and iPad. Sign in with the same account."], ["Open Trips.", "Your trip is there, ready to change."]].map(function (s, i) {
+  var HOW = '<h3>How it works</h3><ol class="q-inc q-how" role="list">' + [["Pay here.", "Then we save your trip to your account."], ["Get the free app.", "For iPhone and iPad. Sign in with the same account."], ["Open Trips.", "Your trip is there, ready to change."]].map(function (s, i) {
     return '<li><span class="q-n">' + (i + 1) + "</span><span><b>" + s[0] + "</b> " + s[1] + "</span></li>";
   }).join("") + "</ol>";
+  // The long page's other parts, each its own <section class="q-more"> (only on the selling page, as the rest).
+  // Its days as the trip page lists them (TripView.tripRows), each named by its best place: the day's first stop that isn't
+  // Food or Stay and has its own photo, with that photo (else any stop's own photo and its count of places; else a plain tile).
+  // Not buttons: a list, in a strip that a keyboard can scroll (a tab stop, as the trip page's day view; WebKit gives a scroller none).
+  function dayStrip(t) {
+    var rows = TripView.tripRows(dated(t), load.pack, placeOf);
+    return '<section class="q-more"><h3 id="u-days-h">Your trip, day by day</h3><div class="q-strip" tabindex="0" role="region" aria-labelledby="u-days-h"><ol class="q-dcards" role="list">' + rows.map(function (r, i) {
+      var best = t.days[i].items.filter(plainStop)[0], p = (best || t.days[i].items.filter(function (x) { return x.thumb; })[0] || {}).thumb;
+      return "<li>" + (p ? '<img src="' + esc(p) + '" alt="" width="400" height="268" loading="lazy" />' : '<span class="q-dc-none"></span>') +
+        '<span class="q-dc-day">' + esc(r.dateLabel) + "</span>" + (r.route ? "<b>" + esc(r.route) + "</b>" : "") + "<span>" + esc(best ? best.siteName : r.meta.split(" · ")[0]) + "</span></li>";
+    }).join("") + "</ol></div></section>";
+  }
+  // One of the app's own screens, close up so its words read: the top of a place (from the store capture, /img/screen-place-top-*)
+  var SHOTS = '<section class="q-more"><h3>What the app looks like</h3><figure class="q-shot"><img src="/img/screen-place-top-960.webp" srcset="/img/screen-place-top-480.webp 480w, /img/screen-place-top-960.webp 960w" sizes="(min-width: 520px) 446px, calc(100vw - 72px)" width="960" height="1345" loading="lazy" ' +
+    'alt="The top of a place in Kiwi Guide: a photo of a swing bridge below snowy peaks, the name Rob Roy Glacier Track, Walks, Free and a Website link, buttons for Directions, Review, Share and Save, and the start of its write-up." />' +
+    "<figcaption>A place in the app: its photo, directions and the full write-up.</figcaption></figure></section>";
+  // Questions, each answer as the terms (/terms/, section 2) and this page's code have it
+  var FAQ = '<section class="q-more"><h3>Questions</h3><div class="q-faq">' + [
+    ["Is it a subscription?", "No. It's one payment, not a subscription."],
+    ["Do I need the app?", "Yes. Your trip and everything included are in the Kiwi Guide app. It's free, for iPhone and iPad."], // (Android is named only in its own notice: F-1)
+    ["Can I change my dates?", "Yes, in the app. Open Trips and change them there."],
+    ["Who takes the payment?", "Stripe, in US dollars. Its payment form opens on this page."],
+  ].map(function (q) { return "<details><summary>" + q[0] + "</summary><p>" + q[1] + "</p></details>"; }).join("") + "</div></section>";
   function showCredit() {
-    showU('<h2 id="u-h">Unlock This Trip</h2><p>' + esc(WORDS.credit) + '</p><p class="q-error" id="u-err" role="alert"></p>' +
-      buttons('<button type="button" class="q-cta" data-u="go">Unlock This Trip</button>', LATER));
+    showU('<h2 id="u-h">Unlock this trip</h2><p>' + esc(WORDS.credit) + '</p><p class="q-error" id="u-err" role="alert"></p>' +
+      buttons('<button type="button" class="q-cta" data-u="go">Unlock this trip</button>', LATER));
   }
 
   // The dialog's one button: Stripe's form. Nothing opens while the key is the placeholder.
@@ -1491,7 +1653,7 @@ if (typeof document !== "undefined") (function () {
   function mountForm(s) {
     var u = unlock, rec;
     // L-1: a box in the form's place says it's loading, beside the form's own box (Stripe mounts into an empty one), never over it
-    showU('<h2 id="u-h">Unlock This Trip</h2><div class="q-loading" id="u-loading" role="status">Loading secure payment…</div><div id="u-checkout"></div><p class="q-error" id="u-err" role="alert"></p>' + buttons("", LATER), "");
+    showU('<h2 id="u-h">Unlock this trip</h2><div class="q-loading" id="u-loading" role="status">Loading secure payment…</div><div id="u-checkout"></div><p class="q-error" id="u-err" role="alert"></p>' + buttons("", LATER), "");
     var box = document.getElementById("u-loading"), drawn = waitOn(box, function () { box.remove(); });
     rec = u.pending = pendings[session.uid] = { session: s, offer: u.offer, before: u.before, want: u.offer.offer === "premium" ? "premium" : "trip", completed: false };
     if (!u.began) { u.began = true; track("begin_checkout", { value: u.offer.priceCents / 100, currency: u.offer.currency }); }
@@ -1523,7 +1685,7 @@ if (typeof document !== "undefined") (function () {
     if (g.busy()) return setTimeout(runFinish, 300); // a form that completes while another step is answering
     if (!mine(u)) { // another trip is on screen: this unlock's trip is not saved and nothing is spent (a payment stays in `pendings`)
       u.failed = true; // it can be closed, every way
-      showU('<h2 id="u-h">Unlock This Trip</h2><p class="q-error" role="alert">Your paid trip is waiting on your account. Close this and unlock the trip on screen with it.</p>' + buttons('<button type="button" class="q-cta" data-u="close">Close</button>', ""));
+      showU('<h2 id="u-h">Unlock this trip</h2><p class="q-error" role="alert">Your paid trip is waiting on your account. Close this and unlock the trip on screen with it.</p>' + buttons('<button type="button" class="q-cta" data-u="close">Close</button>', ""));
       return;
     }
     u.stage = "finish"; u.failed = false; u.again = runFinish;
@@ -1643,7 +1805,7 @@ if (typeof document !== "undefined") (function () {
     }
     u.again = u.stage === "finish" ? runFinish : runPrepare;
     var close = u.stage === "finish" ? '<button type="button" class="q-again" data-u="close">Close</button>' : LATER;
-    showU('<h2 id="u-h">Unlock This Trip</h2><p class="q-error" id="u-err" role="alert">' + esc(text) + "</p>" + buttons('<button type="button" class="q-cta" data-u="retry">Try again</button>', close));
+    showU('<h2 id="u-h">Unlock this trip</h2><p class="q-error" id="u-err" role="alert">' + esc(text) + "</p>" + buttons('<button type="button" class="q-cta" data-u="retry">Try again</button>', close));
   }
 
   // F-7: this trip's unlock started afresh, as Unlock after a reload would start it: their trips and the account are read again, and
@@ -1655,7 +1817,7 @@ if (typeof document !== "undefined") (function () {
   function afresh() {
     var u = unlock;
     unlock = Object.assign(newUnlock(u.trip, function () { return u.spendId; }), { uid: u.uid, lost: [], fresh: true });
-    showU('<h2 id="u-h">Unlock This Trip</h2><p role="status">Checking…</p>' + (pageOpen() ? "" : buttons("", '<button type="button" class="q-again" data-u="close">Close</button>')));
+    showU('<h2 id="u-h">Unlock this trip</h2><p role="status">Checking…</p>' + (pageOpen() ? "" : buttons("", '<button type="button" class="q-again" data-u="close">Close</button>')));
     runPrepare();
   }
 
@@ -1663,7 +1825,7 @@ if (typeof document !== "undefined") (function () {
   // the server about it, then goes on with next (the account read again, or the save that waited for it).
   function showPaidWait(u, next) {
     u.again = next || runPrepare; u.failed = true;
-    showU('<h2 id="u-h">Unlock This Trip</h2><p class="q-error" role="alert">Your payment went through and will show on your account shortly. Try again to check again.</p>' +
+    showU('<h2 id="u-h">Unlock this trip</h2><p class="q-error" role="alert">Your payment went through and will show on your account shortly. Try again to check again.</p>' +
       buttons('<button type="button" class="q-cta" data-u="retry">Try again</button>', '<button type="button" class="q-again" data-u="close">Close</button>'));
   }
 
@@ -1800,7 +1962,7 @@ if (typeof document !== "undefined") (function () {
       return run(function () { return resetPassword(net, email); }, function () { setDisabled(false); setErr("If that email has an account, a reset link is on its way.", null, true); });
     }
     run(function () {
-      return acct.mode === "signin" ? signIn(net, email, passEl.value) : createAccount(net, email, passEl.value, document.getElementById("q-pass2").value);
+      return acct.mode === "signin" ? signIn(net, email, passEl.value) : createAccount(net, email, passEl.value);
     }, function (s) { afterSignIn(s, "email", acct.optIn); });
   });
 

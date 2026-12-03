@@ -41,11 +41,8 @@ function authCall(fetchFn, method, email, password) {
   }, function () { throw { code: "" }; });
 }
 function signUp(fetchFn, email, password) { return authCall(fetchFn, "signUp", email, password); }
-// Create account: the confirm field must match before anything is sent.
-function createAccount(fetchFn, email, password, confirm) {
-  if (password !== confirm) return Promise.reject({ code: "PASSWORDS_DIFFER" });
-  return signUp(fetchFn, email, password);
-}
+// Create account: one password field, with a show/hide button in place of a confirm field (owner, 2026-12-03)
+function createAccount(fetchFn, email, password) { return signUp(fetchFn, email, password); }
 function signIn(fetchFn, email, password) { return authCall(fetchFn, "signInWithPassword", email, password); }
 
 // The app's setDoc(users/{uid}, { emailOptIn: { value, at: serverTimestamp() } }, { merge: true }) as a Firestore REST commit; the ID token is the Bearer.
@@ -310,7 +307,6 @@ function authErrorMessage(code) {
   if (c === "WEAK_PASSWORD") return "Choose a password with at least 6 characters.";
   if (c === "INVALID_LOGIN_CREDENTIALS" || c === "INVALID_PASSWORD" || c === "EMAIL_NOT_FOUND") return "The email or password is wrong.";
   if (c === "NEED_CONFIRMATION" || c === "FEDERATED_USER_ID_ALREADY_LINKED") return "That email already has a password account. Sign in with your password instead.";
-  if (c === "PASSWORDS_DIFFER") return "The passwords don't match.";
   if (c === "GOOGLE_CANCELLED") return "";
   if (c === "INVALID_EMAIL") return "Check the email address.";
   if (c === "TOO_MANY_ATTEMPTS_TRY_LATER") return "Too many tries. Wait a few minutes and try again.";

@@ -35,10 +35,11 @@ test("quiz is wider on an iPad", () => {
   const w = decl(m768, ".quiz").match(/max-width:\s*(\d+)px/);
   assert.ok(w && +w[1] > 520, ".quiz max-width above 520px from 768px");
   assert.match(decl(m1024, ".q-days"), /grid-template-columns:\s*\S+\s+\S+\s*;/, "reveal days in two columns from 1024px");
-  for (const block of [m768, m1024]) {
-    const f = decl(block, ".q-main:has(> .q-form)").match(/max-width:\s*(\d+)px/);
-    assert.ok(f && +f[1] <= 520, "account step stays at most 520px");
-  }
+  // the account step (and the photo breaks) 520px at most from 768px up, by padding, so its sign-yellow band still runs the
+  // header's width (the sign-up's round 2); nothing wider from 1024px
+  const f = decl(m768, ".q-main:has(.q-form), .q-main:has(> .q-brk)").match(/padding-inline:\s*max\(24px, calc\(\(100% - (\d+)px\) \/ 2\)\)/);
+  assert.ok(f && +f[1] <= 520, "account step stays at most 520px");
+  assert.doesNotMatch(m1024, /\.q-form\)/, "and no other width from 1024px");
 });
 
 test("phone Days: the day strip stays at the top of the screen as the day scrolls", () => {
@@ -79,16 +80,22 @@ test("the paywall page fills the window in the site's own colours, and only show
   assert.match(decl(base(), ".q-page::backdrop"), /background:\s*var\(--paper\);/, "nothing dimmed behind it");
 });
 
-test("the paywall page: Back to your trip stays at the top and the bar at the bottom, also if the bar is wrapped, and no screen size unfixes them", () => {
+// The paywall's round 4 (owner, 2026-12-03): on the selling page Back to your trip is a round X at the top right of its band, and
+// scrolls away with it; Not now stays in the bar, which never moves. Every other page keeps Back to your trip at the top.
+test("the paywall page: the bar stays at the bottom, also if it is wrapped, and no screen size unfixes it; Back to your trip stays at the top but on the selling page, where it is the band's X", () => {
   assert.match(decl(base(), ".q-top"), /position:\s*sticky;\s*top:\s*0;/);
   assert.match(decl(base(), ".q-pay-bar"), /position:\s*sticky;\s*bottom:\s*0;/);
   assert.match(decl(base(), ".q-body"), /flex:\s*1 0 auto;/, "short content still leaves the bar at the bottom");
   assert.match(decl(base(), ".q-page > :not(.q-body):has(.q-pay-bar)"), /position:\s*sticky;\s*bottom:\s*0;/, "a wrapper round the bar sticks in its place");
   for (const sel of [".q-top", ".q-pay-bar"]) assert.match(decl(base(), sel), /background:\s*var\(--(paper|bar)\);/, sel + ": the list doesn't show through");
-  // every rule that names them, in or out of a media query
+  // the selling page (it alone has the trip's card): Back is the band's round X at its top right, in the column, scrolling with it
+  const X = ".q-page:has(.q-paytrip) .q-top";
+  assert.match(decl(base(), X), /position:\s*absolute;\s*top:\s*0;/);
+  assert.match(decl(base(), ".q-page:has(.q-paytrip) .q-up"), /width:\s*44px;/, "44px to tap");
+  // every rule that names them, in or out of a media query: none unfixes the bar, and only the X's own rule moves Back
   let seen = 0;
   for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g))
-    if (/\.q-top\b|\.q-pay-bar/.test(m[1])) { seen++; assert.doesNotMatch(m[2], /position:\s*(?!sticky)\w|display:\s*none/, m[1].trim()); }
+    if (/\.q-top\b|\.q-pay-bar/.test(m[1]) && m[1].trim() !== X) { seen++; assert.doesNotMatch(m[2], /position:\s*(?!sticky)\w|display:\s*none/, m[1].trim()); }
   assert.ok(seen > 3, "rules were looked at");
 });
 
@@ -153,7 +160,7 @@ test("BF-9: while the page closes, taps on the quiz's header and screen wait (qu
   assert.deepEqual(rule.map((r) => r.trim()), ["body.q-calm > .q-head, body.q-calm > .q-main { pointer-events: none; }"], "only the header and the quiz, and only while calm");
   const page = readFileSync(new URL("../public/plan/index.html", import.meta.url), "utf8");
   assert.match(page, /<body class="quiz">\s*<header class="q-head">[^]*<\/header>\s*<main id="q" class="q-main">/, "both are the body's own children (the dialog is added to the body, beside them)");
-  assert.match(page, /\/styles\.css\?v=43"/, "a new version of the stylesheet"); // (Part C, then its fix of Part L's M2)
+  assert.match(page, /\/styles\.css\?v=44"/, "a new version of the stylesheet"); // (Part C, its fix of Part L's M2, then the flow gauntlet's port)
 });
 
 test("F-4: an answer card still grows to fill the screen, to 96px at most, from 56px; one let out (quiz.js fitCards) is as tall as its words; in the iPad grid every card is", () => {
@@ -175,31 +182,36 @@ test("F-1: the done page's first step: the number is the step's own, so the noti
   assert.match(decl(base(), ".q-steps small"), /color:\s*var\(--muted\);/);
 });
 
-test("F-1, fix round 1: on very short screens (480px or less, in px so larger text doesn't change it) the caption leaves out For iPhone and iPad, and nothing else", () => {
+// (the paywall's round 4: the caption is One payment. No subscription. Paid via Stripe. Terms; For iPhone and iPad is in How it works)
+test("F-1, fix round 1: on very short screens (480px or less, in px so larger text doesn't change it) the caption leaves out Paid via Stripe, and nothing else", () => {
   const short = inside("(max-height: 480px)");
-  assert.match(decl(short, ".q-once .q-devices"), /display:\s*none;/);
+  assert.match(decl(short, ".q-once .q-secure"), /display:\s*none;/);
   assert.equal(short.trim().split("}").filter((r) => r.trim()).length, 1, "only that rule");
-  assert.doesNotMatch(base(), /\.q-devices\s*\{/, "on other screens it shows");
+  assert.doesNotMatch(base(), /\.q-secure\s*\{/, "on other screens it shows");
   const page = readFileSync(new URL("../public/plan/index.html", import.meta.url), "utf8");
-  assert.match(page, /\/styles\.css\?v=43"/, "a new version of the stylesheet"); // (Part C, then its fix of Part L's M2)
+  assert.match(page, /\/styles\.css\?v=44"/, "a new version of the stylesheet"); // (Part C, its fix of Part L's M2, then the flow gauntlet's port)
 });
 
-test("G-2 to G-4: Why this trip's boxes, the paywall's trip and How it works: framed, not only coloured; their words wrap and grow with the text", () => {
+// (the trip page's round 4: Why this trip? is one panel joined to the trip's card, a row a reason, each one sentence)
+test("G-2 to G-4: Why this trip's rows, the paywall's trip and How it works: framed, not only coloured; their words wrap and grow with the text", () => {
+  assert.match(decl(base(), ".q-main > .q-why"), /border:\s*1px solid var\(--line\);/, "the reasons' panel has an edge, in light and dark (a colour token)");
+  assert.match(decl(base(), ".q-why li + li"), /border-top:\s*1px solid var\(--line\);/, "and a line between its rows");
   const why = decl(base(), ".q-why li");
-  assert.match(why, /border:\s*1px solid var\(--line\);/, "each box has an edge, in light and dark (a colour token)");
   assert.match(why, /overflow-wrap:\s*anywhere;/, "a long word wraps, never pushing the page sideways");
-  assert.match(decl(base(), ".q-why ul"), /grid-template-columns:\s*repeat\(auto-fit, minmax\(min\(100%, [\d.]+rem\), 1fr\)\);/, "two to a row where they fit, one at larger text (rem); the boxes share the row (no empty columns)");
+  assert.match(why, /font-size:\s*1rem;/, "its words grow with the text (rem)");
+  assert.match(decl(base(), ".q-why-i"), /width:\s*[\d.]+rem;\s*height:\s*[\d.]+rem;/, "and so does each row's picture");
   // G-1: a name's longest word (Queenstown, Christchurch) is wider than a 320px screen in the title at 200% text: it wraps
   assert.match(decl(base(), ".q-main h1"), /overflow-wrap:\s*break-word;/, "a title's long word wraps, never cut off or pushing the page sideways");
   // fix round 1: hyphenated where the browser can (the page says it's in New Zealand English), the in-word wrap as the fallback
   assert.match(decl(base(), ".q-main h1"), /-webkit-hyphens:\s*auto;\s*hyphens:\s*auto;/, "a long word is hyphenated where the browser can");
   assert.match(readFileSync(new URL("../public/plan/index.html", import.meta.url), "utf8"), /<html lang="en-NZ">/, "hyphenation needs the page's language");
-  assert.match(decl(base(), ".q-why h2"), /max-width:\s*none;/, "not the site's 22ch heading");
-  assert.match(decl(base(), ".q-why b"), /display:\s*block;/, "the label on its own line, then the line");
-  const trip = decl(base(), ".q-paytrip");
+  assert.match(decl(base(), ".q-vh"), /position:\s*absolute;[^}]*clip-path:\s*inset\(50%\);/, "its heading for screen readers only: the rows are seen joined to the trip's card");
+  assert.match(decl(base(), ".q-why b"), /font-weight:\s*700;\s*color:\s*var\(--ink\);/, "their answer in bold ink, then what the trip does with it, one sentence");
+  // the card's own rules (from a line's start: the trip page's .q-main > .q-paytrip rules come first, and only resize it there)
+  const trip = decl(base(), "\n.q-paytrip");
   assert.match(trip, /border:\s*1px solid var\(--line\);/);
   assert.match(trip, /overflow-wrap:\s*anywhere;/);
-  assert.match(decl(base(), ".q-paytrip p"), /margin:\s*0;/, "the dialog's paragraph gap isn't inside it");
+  assert.match(decl(base(), "\n.q-paytrip p"), /margin:\s*0;/, "the dialog's paragraph gap isn't inside it");
   const n = decl(base(), ".q-how .q-n");
   assert.match(n, /border-radius:\s*50%;/, "the number in a circle");
   assert.match(n, /width:\s*[\d.]+rem;\s*height:\s*[\d.]+rem;/, "that grows with the text");
@@ -229,7 +241,7 @@ test("L-1: the box in the form's place while it loads is in the page's flow, bes
   assert.match(decl(short, ".q-loading"), /flex-direction:\s*row;\s*align-items:\s*flex-start;[^}]*font-size:\s*min\(1\.0625rem, max\(18px, 18px \+ \(100vh - 460px\) \* 0\.05\)\);/);
   assert.match(decl(short, ".q-loading::before"), /width:\s*1\.25em;\s*height:\s*1\.25em;/, "a spinner the size of the words");
   const page = readFileSync(new URL("../public/plan/index.html", import.meta.url), "utf8");
-  assert.match(page, /\/styles\.css\?v=43"/, "a new version of the stylesheet"); // (Part C, then its fix of Part L's M2)
+  assert.match(page, /\/styles\.css\?v=44"/, "a new version of the stylesheet"); // (Part C, its fix of Part L's M2, then the flow gauntlet's port)
 });
 
 test("C-4: the calendar: seven columns sharing the width (a 320px screen fits them, at 200% text too), days and month buttons 44px tall at least, the trip's days a band with edges and its ends framed and filled (not only a colour), a focus ring; nothing inline", () => {
@@ -250,11 +262,11 @@ test("C-4: the calendar: seven columns sharing the width (a 320px screen fits th
   assert.match(decl(base(), ".q-cal h2"), /max-width:\s*none;/, "not the site's 22ch heading");
   // the content security policy allows no inline styles: none in the quiz's markup
   assert.doesNotMatch(readFileSync(new URL("../public/plan/quiz.js", import.meta.url), "utf8"), /style="/);
-  assert.match(readFileSync(new URL("../public/plan/index.html", import.meta.url), "utf8"), /\/styles\.css\?v=43"/, "a new version of the stylesheet");
+  assert.match(readFileSync(new URL("../public/plan/index.html", import.meta.url), "utf8"), /\/styles\.css\?v=44"/, "a new version of the stylesheet");
 });
 
 test("L-1 (the review's M2): the pay button's words while it waits read as well as when it's on (white on green at full strength, about 5:1; dimmed to 60% it was about 2.5:1); every other button that's off is still dimmed", () => {
   assert.match(decl(base(), ".q-cta.q-wait:disabled"), /^[^{]*\{ opacity: 1; $/, "only its opacity");
   assert.match(decl(base(), "button.q-cta:disabled"), /opacity:\s*0\.6;/);
-  assert.match(readFileSync(new URL("../public/plan/index.html", import.meta.url), "utf8"), /\/styles\.css\?v=43"/, "a new version of the stylesheet");
+  assert.match(readFileSync(new URL("../public/plan/index.html", import.meta.url), "utf8"), /\/styles\.css\?v=44"/, "a new version of the stylesheet");
 });

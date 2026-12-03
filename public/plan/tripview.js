@@ -16,6 +16,9 @@
   function icon(id) { return '<svg class="tv-i" aria-hidden="true"><use href="' + SPRITE + "#" + id + '"/></svg>'; }
   var NOPIC = '<span class="tv-pic tv-nopic">' + icon("map-pin") + "</span>"; // a row with no photo (quiz.js swaps a failed one for it)
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  // A route, escaped, each arrow kept with the town before it: a line may end with one but never starts with one (the app's
+  // routeLine keeps it with the town after it, " → ")
+  function routeHtml(s) { return esc(s).replace(/\s*→\s*/g, " → "); }
   // ponytail: the quiz's stopPhoto, a global once quiz.js has loaded in the page (it loads after this file, before any call)
   function photo(it) { return (typeof stopPhoto === "function" ? stopPhoto : require("./quiz.js").stopPhoto)(it); }
 
@@ -78,12 +81,14 @@
   function clampDay(n, option) { return Math.max(0, Math.min(option.days.length - 1, n | 0)); }
 
   // The Trip view: each row opens its day (data-act="tv-day"); `open` marks the open day (the side by side layout).
+  // `best`, when the quiz gives one: the day's best place, the one its photo is of, named under the route.
   function renderTrip(rows, open) {
     return '<ol class="tv-list">' + rows.map(function (r, i) {
       return '<li><button type="button" class="tv-row" data-act="tv-day" data-val="' + i + '"' + (i === open ? ' aria-current="true"' : "") + ">" +
         (r.photo ? '<img class="tv-pic" src="' + esc(r.photo) + '" alt="" width="72" height="72" loading="lazy">' : NOPIC) +
         '<span class="tv-body"><span class="tv-main"><span class="tv-date">' + esc(r.dateLabel) + "</span>" +
-        (r.route ? '<span class="tv-route">' + esc(r.route) + "</span>" : "") +
+        (r.route ? '<span class="tv-route">' + routeHtml(r.route) + "</span>" : "") +
+        (r.best ? '<span class="tv-best">' + esc(r.best) + "</span>" : "") +
         '<span class="tv-meta">' + esc(r.meta) + "</span>" +
         (r.opening ? '<span class="tv-open">' + icon("car") + esc(r.opening) + "</span>" : "") +
         (r.overflows ? '<span class="tv-over">Runs past 10 PM</span>' : "") +
@@ -111,7 +116,7 @@
     });
   }
 
-  var api = { iconFor: iconFor, slotRangeLabel: slotRangeLabel, tripRows: tripRows, dayTimeline: dayTimeline, dayView: dayView, clampDay: clampDay, renderTrip: renderTrip, renderDay: renderDay, place: place, nopic: NOPIC };
+  var api = { iconFor: iconFor, icon: icon, routeHtml: routeHtml, slotRangeLabel: slotRangeLabel, tripRows: tripRows, dayTimeline: dayTimeline, dayView: dayView, clampDay: clampDay, renderTrip: renderTrip, renderDay: renderDay, place: place, nopic: NOPIC };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else window.TripView = api;
 })();

@@ -305,7 +305,7 @@ test("V2 fixes 6 and 7: each reason runs the row's whole width; its picture a te
   const line = decl(base(), ".q-why li > span:last-child");
   assert.match(line, /flex:\s*1;\s*min-width:\s*0;/, "the row's width after its picture");
   assert.doesNotMatch(line, /text-wrap:\s*balance/, "no balancing, which wrapped each line at about two-thirds");
-  const tile = decl(base(), ".q-why-i");
+  const tile = decl(base(), "\n.q-why-i"); // (from a line's start: the home page's ".lp-rows .q-why-i" comes first)
   assert.match(tile, /border-radius:\s*50%;\s*background:\s*var\(--teal\);\s*color:\s*var\(--kiwi\);/);
   assert.ok(contrast(hex(token("kiwi")[0]), hex(token("teal")[0])) >= 3, "the glyph 3:1 or more on its circle");
 });

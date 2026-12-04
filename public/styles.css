@@ -137,8 +137,6 @@ h1, h2, h3, .brand, .wordmark {
 h1 { font-size: clamp(2.5rem, 6vw, 4.25rem); margin: 0; max-width: 14ch; }
 h2 { font-size: clamp(1.8rem, 4vw, 2.75rem); margin: 0; max-width: 22ch; }
 h3 { font-size: 1.15rem; margin: 0 0 0.3em; }
-/* The middle step between section headings and body text */
-.guide-sec h3 { font-size: clamp(1.3rem, 2.2vw, 1.6rem); margin-bottom: 14px; }
 p { margin: 0 0 1em; }
 ul { list-style: none; margin: 0; padding: 0; }
 
@@ -158,248 +156,23 @@ main > section { margin-block: clamp(64px, 9vw, 120px); }
 }
 
 /* Top bar */
-/* The logo bar: its own colour, apart from the teal hero below it */
+/* The logo bar: its own colour, apart from the page below it */
 /* Shadows only where the background colour changes */
 .topbar { position: relative; z-index: 10; background: var(--bar); color: var(--ink); box-shadow: 0 10px 24px -12px var(--shade-deep); }
 .topbar .wrap { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding-block: 16px; }
 .brand { display: inline-flex; align-items: center; gap: 10px; font-size: 1.2rem; }
-
-/* Hero: words, then the road photo with the app in it. From tablet width up they sit side by side. */
-/* The brand-teal band behind the logo bar and hero; deeper in dark mode so it still stands apart from the page */
-.masthead { position: relative; z-index: 1; background: linear-gradient(180deg, #074c54 0%, var(--teal) 100%); color: #fff; padding-bottom: clamp(40px, 6vw, 72px); box-shadow: 0 20px 44px -22px var(--shade-deep); }
-@media (prefers-color-scheme: dark) { .masthead { background: linear-gradient(180deg, #06323a 0%, #0a4950 100%); } }
-.masthead .lead { color: #d6e8e7; }
-.masthead .small { color: #c4dbda; }
-.hero { display: grid; }
-.hero-copy { padding-block: 32px 28px; }
-.hero-copy h1 { margin-bottom: 20px; }
-.lead { font-size: clamp(1.1rem, 1.6vw, 1.25rem); color: var(--muted); max-width: 46ch; margin-bottom: 8px; }
-.hero-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; margin-top: 12px; }
-.hero-cta .small { margin: 0; }
-.free { color: var(--kiwi); }
-/* Starting towns under the badge */
-.start { margin-top: 12px; padding-top: 20px; border-top: 1px solid rgba(255, 255, 255, 0.2); }
-.start .small { margin-bottom: 12px; }
-.pills { display: flex; flex-wrap: wrap; gap: 10px; }
-/* Pills: the starting towns, the trips filter and the header button */
+/* Pills: the home page's trips filter and the reset page's button */
 .pill { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: inherit; font: inherit; font-weight: 600; line-height: 1; text-decoration: none; cursor: pointer; }
-.masthead .pill { border-color: rgba(255, 255, 255, 0.45); }
 .pill:hover, .pill:active, .pill[aria-pressed="true"] { background: var(--kiwi); border-color: var(--kiwi); color: #000; }
-/* The header button: white, yellow on hover like the other pills */
-.get-app { background: #fff; border-color: var(--line); color: #000; }
-.get-app:hover, .get-app:active { background: var(--kiwi); border-color: var(--kiwi); }
 /* Apple's badge, unchanged: at least 40px high, clear space a quarter of its height */
 .badge { display: inline-block; border-radius: 9px; }
 .badge img { height: 54px; width: auto; margin: 14px 0; }
-.hero-cta .badge img { height: 50px; margin: 13px 0; }
-.cta-copy .badge { margin-top: 8px; }
-.footer-cols .footer-get { margin-top: 20px; }
-.phone {
-  background: #0b1416;
-  padding: 7px;
-  border-radius: 30px;
-  box-shadow: 0 24px 60px -18px rgba(6, 30, 33, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.08) inset;
-}
-/* The screenshot fills the frame whatever width the frame is given */
-.phone img { width: 100%; border-radius: 23px; }
-.stage {
-  position: relative;
-  overflow: hidden;
-  height: 440px;
-  border-radius: 20px;
-  box-shadow: 0 40px 90px -40px rgba(0, 0, 0, 0.55);
-}
-.stage-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 45% 30%; }
-.stage-phone { position: absolute; left: 50%; transform: translateX(-50%); bottom: 20px; width: clamp(150px, 46vw, 190px); }
-@media (min-width: 768px) {
-  .hero { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); align-items: center; gap: clamp(32px, 4.5vw, 64px); padding-top: clamp(32px, 4vw, 56px); }
-  .hero-copy { padding: 0; }
-  .hero-copy h1 { font-size: clamp(3rem, 6.2vw, 5.25rem); }
-  /* Tall enough to hold one big, whole, readable phone */
-  .stage { height: auto; aspect-ratio: 3 / 4; max-height: 820px; border-radius: 28px; }
-  .stage-photo { object-position: 50% 30%; }
-  /* Two screens, staggered and slightly tilted, the map in front */
-  .stage-phone { width: 56%; max-width: 340px; bottom: 5%; }
-}
 
-/* Features and suggested trips: cards, one column on phones, three on wide screens */
-.cards { display: grid; gap: 20px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
-.feature-cards li { padding: 28px; border-radius: 16px; background: var(--night); border: 1px solid rgba(255, 255, 255, 0.1); color: #e5eeed; }
-.feature-cards h3 { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; font-size: 1.25rem; }
-.feature-cards h3::before {
-  content: "";
-  flex: none;
-  width: 12px;
-  height: 12px;
-  margin-left: 2px;
-  background: var(--kiwi);
-  border: 2px solid var(--ink);
-  border-radius: 2px;
-  transform: rotate(45deg);
-}
-.feature-cards p { margin: 0; color: #a6bab9; }
-
-/* Places strip */
-.places, .shots {
-  display: flex;
-  gap: 16px;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  padding: 4px max(16px, (100% - 1120px) / 2) 16px;
-  scroll-padding-inline: max(16px, (100% - 1120px) / 2);
-}
-.places li { flex: 0 0 min(72vw, 300px); scroll-snap-align: start; }
-.places img { aspect-ratio: 4 / 5; object-fit: cover; border-radius: 16px; }
-.places p { margin: 10px 2px 0; color: var(--muted); font-size: 0.95rem; line-height: 1.4; }
-.places strong { display: block; color: var(--ink); font-size: 1rem; }
-/* Wider screens: a grid, nothing to scroll sideways with a mouse */
-@media (min-width: 768px) {
-  .places { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px 20px; overflow: visible; width: min(100% - 64px, 1120px); margin-inline: auto; padding: 0; }
-  .places img { aspect-ratio: 4 / 3; }
-}
-
-/* Screenshots: dark band */
-main > .shots-sec, main > .guide-sec { box-shadow: inset 0 26px 40px -26px var(--shade-deep), inset 0 -26px 40px -26px var(--shade-deep); }
-main > .shots-sec {
-  background: var(--night);
-  color: #e5eeed;
-  padding-block: clamp(64px, 10vw, 120px);
-  background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px);
-  background-size: 14px 14px;
-}
-.shots-sec .section-head p { color: #a6bab9; }
-.shots li { flex: 0 0 min(64vw, 280px); scroll-snap-align: start; }
-.shots-intro { width: min(100% - 32px, 1120px); margin-inline: auto; }
-.shots-poster { display: none; }
-.shots-poster img { border-radius: 18px; }
-@media (min-width: 768px) and (max-width: 1023px) { .shots-intro { width: min(100% - 64px, 1120px); } }
-.shots img { border-radius: 18px; }
-.ipad-block { margin-top: clamp(48px, 8vw, 96px); }
-.ipad-block .section-head { width: min(100% - 32px, 1120px); margin-inline: auto; }
-.ipad-shots li { flex-basis: min(84vw, 480px); }
-@media (min-width: 768px) and (max-width: 1023px) { .ipad-block .section-head { width: min(100% - 64px, 1120px); } }
-@media (min-width: 1024px) {
-  /* Heading and poster on the left, the seven app screens four to a row on the right (App Store order) */
-  .shots-layout { display: grid; grid-template-columns: 240px 1fr; gap: 48px; width: min(100% - 64px, 1120px); margin-inline: auto; }
-  .shots-intro { width: auto; margin: 0; }
-  .shots-poster { display: block; }
-  .shots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 28px 24px; overflow: visible; padding: 0; }
-  .shots-first { display: none; }
-  .ipad-block { width: min(100% - 64px, 1120px); margin-inline: auto; }
-  .ipad-block .section-head { width: auto; }
-  .ipad-shots { grid-template-columns: repeat(3, 1fr); }
-}
-
-/* Numbers band */
-.stats { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--line); }
-.stats li { padding: 24px 20px 8px; border-bottom: 1px solid var(--line); }
-.stats li:nth-child(even) { border-left: 1px solid var(--line); }
-.stats strong {
-  display: block;
-  font-family: "Overpass", system-ui, sans-serif;
-  font-weight: 800;
-  font-size: clamp(2.5rem, 5vw, 3.75rem);
-  line-height: 1;
-  letter-spacing: -0.03em;
-  color: var(--teal);
-}
-.stats span { display: block; color: var(--muted); padding-block: 10px 14px; }
-@media (prefers-color-scheme: dark) { .stats strong { color: var(--kiwi); } }
-@media (min-width: 900px) {
-  .stats { grid-template-columns: repeat(4, 1fr); }
-  .stats li + li { border-left: 1px solid var(--line); }
-}
-
-/* Suggested trips: filter by starting town, the cards, then Lake Pukaki */
-.trip-filter { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 24px; }
-.trip-filter[hidden] { display: none; }
-.trip-cards li { padding: 24px; border-radius: 16px; border: 1px solid var(--line); }
-.trip-days { display: inline-block; margin-bottom: 14px; padding: 4px 12px; border-radius: 999px; background: var(--kiwi); color: #000; font-weight: 600; font-size: 0.9rem; }
-.trip-cards h3 { font-size: 1.2rem; }
-.trip-cards p { margin: 0; color: var(--muted); }
-.trip-photo { width: 100%; margin-top: clamp(40px, 6vw, 64px); border-radius: 24px; aspect-ratio: 4 / 3; object-fit: cover; }
-@media (min-width: 768px) { .trip-photo { aspect-ratio: auto; min-height: 460px; } }
-
-/* A sample day from a suggested trip: words and a badge on the left, the timed stops on a card on the right */
-.day-sec { background: var(--paper); color: var(--ink); }
-.day { display: grid; gap: 32px; }
-.day h2 { margin-bottom: 14px; }
-.day p { color: var(--muted); max-width: 44ch; }
-.day-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; }
-.day-cta p { margin: 0; max-width: 26ch; }
-.day-card { background: var(--bar); border: 1px solid var(--line); border-radius: 16px; padding: 24px; }
-.day-list { list-style: none; margin: 0; padding: 0; border-left: 3px solid var(--teal); }
-.day-list li { position: relative; display: grid; grid-template-columns: 6.5em 1fr; gap: 12px; padding: 12px 0 12px 22px; }
-.day-list li::before { content: ""; position: absolute; left: -8px; top: 1.15em; width: 13px; height: 13px; border-radius: 50%; background: var(--bar); border: 3px solid var(--teal); }
-.day-list time { font-variant-numeric: tabular-nums; color: var(--teal); }
-@media (prefers-color-scheme: dark) {
-  .day-list, .day-list li::before { border-color: var(--kiwi); }
-  .day-list time { color: var(--kiwi); }
-}
-@media (min-width: 768px) { .day { grid-template-columns: 1fr 1fr; align-items: center; gap: 64px; } }
-
-/* Guide */
-main > .guide-sec {
-  background: var(--teal);
-  color: #fff;
-  padding-block: clamp(64px, 10vw, 120px);
-}
-.guide-sec .section-head p, .guide-note { color: #cfe3e2; }
-.guide-grid { display: grid; gap: 48px; }
-.guide-sec h3 { margin-bottom: 14px; }
-/* A plain list: these are the guide's contents, not links */
-.topics { columns: 2 22ch; column-gap: 24px; }
-.topics li { position: relative; padding: 0 0 12px 18px; break-inside: avoid; font-size: 1.05rem; }
-.topics li::before { content: ""; position: absolute; left: 0; top: 0.55em; width: 7px; height: 7px; background: var(--kiwi); transform: rotate(45deg); }
-.excerpt { margin: 0; padding: clamp(24px, 3vw, 40px); border-radius: 22px; background: var(--paper); color: var(--ink); align-self: start; }
-.excerpt figcaption { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 0.95rem; }
-.excerpt figcaption::before { content: ""; width: 9px; height: 9px; background: var(--kiwi); border: 2px solid var(--ink); border-radius: 2px; transform: rotate(45deg); }
-.excerpt figcaption strong { color: var(--ink); font-weight: 600; }
-.excerpt blockquote { margin: 18px 0 0; }
-.excerpt blockquote p { margin: 0; font-size: clamp(1.15rem, 1.8vw, 1.35rem); line-height: 1.55; }
-.excerpt-note { margin: 18px 0 0; color: var(--muted); font-size: 0.92rem; }
-.guide-lists { display: grid; gap: 36px; }
-@media (min-width: 768px) { .guide-grid { grid-template-columns: 1fr 1fr; gap: 72px; } }
-
-/* Final download: the campervan */
-.cta { position: relative; border-radius: 28px; overflow: hidden; min-height: 520px; display: flex; align-items: center; background: var(--teal-deep); }
-.cta-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 60% 50%; }
-.cta::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(90deg, rgba(4, 22, 25, 0.82) 0%, rgba(4, 22, 25, 0.55) 38%, transparent 62%); }
-@media (max-width: 719px) {
-  .cta { align-items: flex-end; }
-  .cta::before { background: linear-gradient(0deg, rgba(4, 22, 25, 0.92) 0%, rgba(4, 22, 25, 0.75) 45%, rgba(4, 22, 25, 0.2) 75%, transparent 100%); }
-}
-.cta-copy { position: relative; z-index: 2; padding: clamp(24px, 5vw, 56px); color: #fff; }
-.cta-copy h2 { max-width: 14ch; }
-.cta-copy p { margin: 12px 0 0; color: #dce9e8; }
-
-/* Footer */
+/* Footer (privacy, terms and reset; the home page's is in its own block below) */
 footer { padding-top: 40px; font-size: 0.9rem; color: var(--muted); border-top: 1px solid var(--line); overflow: hidden; }
-.footer-cols { display: grid; gap: 32px; padding-bottom: 32px; border-bottom: 1px solid var(--line); margin-bottom: 24px; }
-.footer-cols p { margin: 0 0 0.4em; }
-.footer-about .brand { margin-bottom: 12px; color: var(--ink); }
-.footer-cols .footer-h { color: var(--ink); font-weight: 600; margin-bottom: 10px; }
-.footer-cols ul li { margin-bottom: 8px; }
-.footer-cols a { color: var(--ink); text-decoration: none; }
-.footer-cols a:hover { text-decoration: underline; }
-@media (min-width: 768px) { .footer-cols { grid-template-columns: 2fr 1fr 1fr 1.3fr; } }
 .footer-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px 32px; margin-bottom: 24px; color: var(--ink); }
 .footer-links { display: flex; flex-wrap: wrap; gap: 8px 24px; }
 footer p { margin-bottom: 0.6em; max-width: 90ch; }
-.credits { margin-bottom: 0.6em; }
-.credits summary { cursor: pointer; color: var(--ink); width: max-content; list-style: none; text-decoration: underline; text-underline-offset: 0.2em; }
-.credits summary::-webkit-details-marker { display: none; }
-.credits summary:focus-visible { outline: 3px solid var(--kiwi); outline-offset: 4px; border-radius: 4px; }
-.credits p { margin-top: 0.6em; line-height: 1.55; }
-.wordmark {
-  margin: 72px 0 0;
-  text-align: center;
-  white-space: nowrap;
-  font-size: 19vw;
-  line-height: 0.75;
-  color: color-mix(in srgb, var(--line) 55%, var(--paper));
-  user-select: none;
-}
 
 /* Privacy policy and terms */
 .legal { max-width: 72ch; padding-block: clamp(24px, 5vw, 64px) clamp(56px, 8vw, 96px); }
@@ -416,12 +189,227 @@ footer .brand { text-decoration: none; }
   .topbar .brand { font-size: 1.6rem; gap: 14px; }
   .topbar .brand img { width: 44px; height: 44px; }
 }
-/* Desktop: the home page bar stays in view so "Get the app" does too. Phones get Apple's install bar instead
-   (from 1024px so iPhones held sideways, up to 932px, don't lose a slice of screen). */
-@media (min-width: 1024px) {
-  .topbar:has(.get-app) { position: sticky; top: 0; }
-  html { scroll-padding-top: 100px; }
+/* (every page from 1024px, as before; the home page's pinned bar sets its own below) */
+@media (min-width: 1024px) { html { scroll-padding-top: 100px; } }
+/* Home page (body.lp), phone first. One left edge; sections in their own colour fields (warm paper, sand, teal, sign
+   yellow); warm neutrals in place of the site's cool grey. The one main action, Plan your trip (/plan/), is the only
+   thing filled in --go, the planner's own main-button green (.q-cta, --yes): pinned in the bar, once in the hero, once at the trips. The App
+   Store badge is the quiet second action, under the hero's button and at the end. */
+.lp {
+  --lp-ground: #fbf6ee;
+  --lp-sand: #f4ead9;
+  --lp-card: #fff;
+  --lp-sun: var(--kiwi);
+  --lp-field: var(--teal);
+  --go: var(--yes);
+  --on-go: #fff;
+  --lp-edge: color-mix(in srgb, var(--ink) 58%, var(--lp-ground)); /* an outline button's edge: 3:1 or more on the ground */
+  background: var(--lp-ground);
 }
+@media (prefers-color-scheme: light) { .lp { --line: #e3d6c2; } } /* warm hairlines on the warm grounds */
+@media (prefers-color-scheme: dark) {
+  .lp { --lp-ground: var(--paper); --lp-sand: #10272a; --lp-card: #142d30; --lp-sun: #2a2208; --lp-field: #06363b; }
+}
+.lp main > section { margin-block: 0; padding-block: 40px; }
+.lp .lp-band { padding-block: 56px; }
+/* focus rings in ink on the light grounds (the site's yellow is about 1.5:1 on them); yellow stays on the photo card */
+.lp :focus-visible { outline-color: var(--ink); }
+
+/* The bar, pinned on every screen, slim */
+.lp-bar { position: sticky; top: 0; }
+.lp-bar .wrap { gap: 12px; padding-block: 8px; }
+.lp-bar .brand { min-height: 44px; font-size: 1.15rem; text-decoration: none; white-space: nowrap; }
+@media (max-width: 359px) { .lp-bar .brand { gap: 8px; } .lp-bar .go { padding-inline: 14px; font-size: 0.95rem; } } /* both on one line at 320px */
+html:has(.lp-bar) { scroll-padding-top: 80px; }
+@media (min-width: 768px) { .lp-bar .wrap { padding-block: 10px; } }
+
+/* The main button */
+.go { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; border-radius: 999px; background: var(--go); color: var(--on-go); font-weight: 800; line-height: 1; text-decoration: none; white-space: nowrap; }
+.go:hover { background: color-mix(in srgb, var(--go) 86%, #000); }
+.lp-bar .go.lp-off { visibility: hidden; }
+.go-big { min-height: 56px; padding-inline: 36px; font-size: 1.125rem; }
+@media (max-width: 599px) { .go-big { display: flex; width: 100%; } }
+
+/* Hero: what it is, the button, the badge, then the sunniest photo, whole in the first view */
+.lp-hero { padding-block: 40px 0; }
+.lp-hero h1 { margin-bottom: 14px; }
+.lead { max-width: 46ch; margin-bottom: 22px; font-size: clamp(1.1rem, 1.6vw, 1.25rem); line-height: 1.5; color: var(--muted); text-wrap: pretty; }
+/* the app, one quiet line under the button (its link a 44px tap height) */
+.lp-app { margin: 0; font-size: 0.95rem; line-height: 1.4; color: var(--muted); }
+.lp-app a { display: inline-block; padding-block: 12px; font-weight: 700; color: var(--ink); text-underline-offset: 0.2em; }
+.lp-hero-photo { width: 100%; margin-top: 12px; aspect-ratio: 13 / 10; object-fit: cover; object-position: 50% 62%; border-radius: 20px; } /* at 393x852 the first row of figures closes the first view */
+@media (min-width: 768px) {
+  .lp-hero { padding-block: 56px 12px; }
+  .lp-hero .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: clamp(32px, 4.5vw, 64px); }
+  .lp-hero h1 { font-size: clamp(3rem, 5.6vw, 4.75rem); }
+  .lp-hero-photo { margin: 0; }
+}
+
+/* The numbers, once */
+.stats { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--line); }
+.stats li { padding: 18px 16px 2px; border-bottom: 1px solid var(--line); }
+.stats li:nth-child(odd) { padding-left: 0; }
+.stats li:nth-child(even) { border-left: 1px solid var(--line); }
+.stats strong { display: block; font-weight: 800; font-size: clamp(2.5rem, 5vw, 3.75rem); line-height: 1; letter-spacing: -0.03em; color: var(--teal); }
+.stats span { display: block; color: var(--muted); padding-block: 8px 12px; }
+@media (prefers-color-scheme: dark) { .stats strong { color: var(--kiwi); } }
+@media (min-width: 900px) {
+  .stats { grid-template-columns: repeat(4, 1fr); }
+  .stats li:nth-child(odd) { padding-left: 16px; }
+  .stats li:first-child { padding-left: 0; }
+  .stats li + li { border-left: 1px solid var(--line); }
+}
+
+/* What's in the app: five short rows on one card */
+.lp-rows { max-width: 760px; padding: 4px 20px; border-radius: 20px; background: var(--lp-card); box-shadow: 0 18px 36px -28px var(--shade-deep); }
+.lp-rows li { display: flex; align-items: center; gap: 16px; padding: 16px 0; }
+.lp-rows li + li { border-top: 1px solid var(--line); }
+.lp-rows p { margin: 0; font-size: 1rem; line-height: 1.4; color: var(--muted); }
+.lp-rows strong { display: block; margin-bottom: 2px; font-size: 1.125rem; font-weight: 800; line-height: 1.25; color: var(--ink); }
+.lp-rows .q-why-i { width: 2.75rem; height: 2.75rem; }
+.lp-rows .q-why-i .tv-i { width: 1.375rem; height: 1.375rem; }
+
+/* What people say: the teal field */
+.lp-proof { background: var(--lp-field); color: #fff; }
+.lp-proof h2 { margin-bottom: 20px; color: #fff; }
+.lp-quote { max-width: 40rem; margin: 0; padding: 18px 0; border-top: 1px solid rgba(255, 255, 255, 0.22); }
+.lp-quote blockquote { margin: 0; }
+.lp-quote p { margin: 0; font-size: 1.125rem; line-height: 1.45; }
+.lp-quote p::before { content: "\201C"; }
+.lp-quote p::after { content: "\201D"; }
+.lp-quote figcaption { margin-top: 6px; font-size: 0.95rem; font-weight: 800; color: #cfe3e2; }
+.lp-quote-big { padding-top: 0; border-top: 0; }
+.lp-quote-big p { font-size: clamp(1.45rem, 3vw, 2rem); font-weight: 600; line-height: 1.3; letter-spacing: -0.01em; }
+.lp-quote-big p::before { display: block; height: 0.5em; font-size: 3.5em; line-height: 0.9; color: var(--kiwi); }
+.lp-quote-big p::after { content: none; }
+.lp-quote-big figcaption { margin-top: 12px; }
+
+/* The app's screens, then the places: two strips that scroll sideways on a phone */
+.places, .shots { display: flex; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 4px max(16px, (100% - 1120px) / 2) 8px; scroll-padding-inline: max(16px, (100% - 1120px) / 2); }
+.lp .shots-sec { background: var(--lp-sand); padding-block: 56px 40px; }
+.lp .places-sec { padding-bottom: 16px; }
+.shots li { flex: 0 0 min(62vw, 244px); scroll-snap-align: start; }
+.shots img { border-radius: 18px; }
+.shots .shots-ipad { display: flex; flex-direction: column; gap: 16px; flex-basis: calc(min(62vw, 244px) * 1.448 - 11px); }
+.shots-ipad-note { display: flex; flex-direction: column; justify-content: center; aspect-ratio: 4 / 3; padding: 20px; border-radius: 18px; background: var(--teal); color: #fff; }
+.shots-ipad-note h3 { margin: 0 0 6px; font-size: 1.5rem; }
+.shots-ipad-note p { margin: 0; line-height: 1.4; color: #cfe3e2; }
+.places li { flex: 0 0 min(62vw, 244px); scroll-snap-align: start; }
+.places img { aspect-ratio: 4 / 5; object-fit: cover; border-radius: 16px; }
+.places p { margin: 10px 2px 0; font-size: 0.95rem; line-height: 1.4; color: var(--muted); }
+.places strong { display: block; font-size: 1rem; color: var(--ink); }
+@media (min-width: 768px) {
+  .places { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px 20px; overflow: visible; width: min(100% - 64px, 1120px); margin-inline: auto; padding: 0; }
+  .places img { aspect-ratio: 4 / 3; }
+}
+@media (min-width: 1024px) {
+  .shots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 28px 24px; overflow: visible; width: min(100% - 64px, 1120px); margin-inline: auto; padding: 0; }
+  .shots .shots-ipad { grid-column: span 2; flex-direction: row; }
+  .shots-ipad > * { flex: 1; min-width: 0; }
+}
+
+/* Suggested trips: the button on its own line, a quiet filter (ringed in ink when on: a shape, not a colour), the trips on one card */
+.lp-trips-go { margin: 0 0 28px; }
+/* one row: a single track the four choices share (it wraps only below 360px) */
+.trip-filter { display: flex; flex-wrap: wrap; gap: 2px; margin-bottom: 16px; padding: 2px; border: 1px solid var(--lp-edge); border-radius: 26px; }
+.trip-filter .pill { flex: 1 1 auto; justify-content: center; }
+.trip-filter[hidden] { display: none; }
+.trip-filter .pill { padding: 0 6px; border-color: transparent; font-size: 0.875rem; }
+.trip-filter .pill { min-width: 44px; }
+@media (max-width: 389px) { .trip-filter .pill { font-size: 0.8125rem; } }
+@media (max-width: 359px) { .trip-filter .pill { padding-inline: 4px; } }
+.trip-filter .pill:hover, .trip-filter .pill:active { background: transparent; border-color: var(--ink); color: inherit; }
+.trip-filter .pill[aria-pressed="true"] { background: var(--lp-card); border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); color: var(--ink); font-weight: 800; }
+.trip-cards { max-width: 760px; padding: 0 20px; border-radius: 20px; background: var(--lp-card); box-shadow: 0 18px 36px -28px var(--shade-deep); }
+/* the name first, then its length and start (the list's order for screen readers is length, name, start) */
+.trip-cards li { display: grid; grid-template-columns: 7rem 1fr; grid-template-areas: "t t" "d s"; align-items: center; gap: 6px 10px; padding: 16px 0; }
+.trip-cards li[hidden] { display: none; }
+.trip-cards li:not([hidden]) ~ li:not([hidden]) { border-top: 1px solid var(--line); }
+.trip-days { grid-area: d; padding: 3px 8px; text-align: center; border-radius: 999px; background: var(--kiwi); color: #000; font-weight: 600; font-size: 0.875rem; line-height: 1.3; white-space: nowrap; }
+.trip-cards h3 { grid-area: t; margin: 0; font-size: 1.0625rem; line-height: 1.3; }
+.trip-cards p { grid-area: s; margin: 0; font-size: 0.95rem; color: var(--muted); }
+
+/* A sample day: the sign-yellow field, the timed stops on a card */
+.lp .day-sec { background: var(--lp-sun); color: var(--ink); }
+.day { display: grid; gap: 28px; }
+.day h2 { margin-bottom: 12px; }
+.day p { max-width: 44ch; margin: 0; }
+.day-card { max-width: 560px; padding: 14px 20px; border-radius: 20px; background: var(--lp-card); box-shadow: 0 18px 36px -24px rgba(70, 45, 0, 0.5); }
+.day-list { margin: 0; padding: 0; list-style: none; border-left: 3px solid var(--teal); }
+.day-list li { position: relative; display: grid; grid-template-columns: 5.5em 1fr; gap: 10px; padding: 10px 0 10px 20px; line-height: 1.4; }
+.day-list li::before { content: ""; position: absolute; left: -8px; top: calc(10px + 0.7em - 6.5px); width: 13px; height: 13px; border-radius: 50%; background: var(--lp-card); border: 3px solid var(--teal); box-sizing: border-box; }
+.day-list time { font-variant-numeric: tabular-nums; font-weight: 800; color: var(--teal); }
+@media (prefers-color-scheme: dark) {
+  .day-list, .day-list li::before { border-color: var(--kiwi); }
+  .day-list time { color: var(--kiwi); }
+}
+.lp-day-go { margin: 0; }
+@media (min-width: 768px) { .day { grid-template-columns: 1fr 1fr; align-items: center; gap: 32px 64px; } .lp-day-go { grid-column: 1; } }
+
+/* The guide: the teal field, a page from it, then its contents (a plain list, not links) */
+.lp .guide-sec { background: var(--lp-field); color: #fff; }
+.guide-sec h2 { color: #fff; }
+.guide-sec .section-head p, .guide-note { color: #cfe3e2; }
+.guide-sec h3 { margin-bottom: 12px; font-size: clamp(1.25rem, 2.2vw, 1.6rem); }
+.guide-grid { display: grid; gap: 36px; }
+.guide-lists { display: grid; gap: 24px; }
+.guide-note { font-size: 0.975rem; line-height: 1.45; }
+.topics li { padding: 9px 0; border-top: 1px solid rgba(255, 255, 255, 0.16); font-size: 0.975rem; line-height: 1.35; }
+.lp-more { align-self: start; border-block: 1px solid rgba(255, 255, 255, 0.22); }
+.lp-more summary { display: flex; align-items: center; gap: 14px; min-height: 52px; font-weight: 800; cursor: pointer; list-style: none; }
+.lp-more summary::-webkit-details-marker { display: none; }
+.lp-more summary::before { content: "+"; flex: none; display: grid; place-items: center; width: 1.75rem; height: 1.75rem; margin-right: 0.375rem; border: 1.5px solid currentColor; border-radius: 50%; color: #cfe3e2; font-weight: 600; }
+.lp-more[open] summary::before { content: "\2212"; }
+.lp-more summary:focus-visible { outline: 3px solid var(--kiwi); outline-offset: 2px; border-radius: 6px; }
+.lp-more .guide-lists { padding: 8px 0 20px; }
+.excerpt { align-self: start; margin: 0; padding: 22px; border-radius: 20px; background: var(--lp-ground); color: var(--ink); }
+.excerpt figcaption { display: flex; align-items: center; gap: 10px; font-size: 0.95rem; color: var(--muted); }
+.excerpt figcaption strong { font-weight: 600; color: var(--ink); }
+.excerpt blockquote { margin: 14px 0 0; }
+.excerpt blockquote p { margin: 0; font-size: clamp(1rem, 1.8vw, 1.3rem); line-height: 1.55; }
+.excerpt-note { margin: 14px 0 0; font-size: 0.92rem; color: var(--muted); }
+@media (min-width: 768px) { .guide-grid { grid-template-columns: 1fr 1fr; gap: 72px; } }
+
+/* Questions: the planner's own (.q-faq), on the page's left edge */
+.lp-faq h2 { margin-bottom: 16px; }
+.lp-faq .q-faq { max-width: 760px; padding-inline: 0; border-top: 1px solid var(--line); }
+.lp-faq .q-faq summary { font-size: 1.0625rem; }
+.lp-faq .q-faq summary::before { margin-inline: 0 0.375rem; }
+.lp-faq .q-faq p { padding-left: calc(2.125rem + 14px); }
+
+/* The end: the campervan, the badge */
+.lp .cta-sec { padding-block: 8px 56px; }
+.cta { display: grid; border-radius: 24px; overflow: hidden; background: var(--lp-sun); color: var(--ink); box-shadow: 0 18px 36px -28px var(--shade-deep); }
+.cta-photo { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; object-position: 50% 62%; }
+.cta-copy { padding: 24px 22px 26px; }
+.cta-copy h2 { max-width: 16ch; margin-bottom: 20px; }
+.cta .lp-app { color: var(--ink); }
+@media (min-width: 768px) {
+  .cta { grid-template-columns: 1fr 1fr; align-items: center; }
+  .cta-photo { height: 100%; min-height: 420px; aspect-ratio: auto; }
+  .cta-copy { padding: 48px; }
+}
+
+/* Footer: one screen, two columns of links on a phone, each link a 44px row */
+.lp footer { padding-top: 32px; border-top: 0; background: var(--lp-sand); }
+.footer-cols { display: grid; grid-template-columns: 1fr 1fr; grid-template-areas: "a a" "e l" "e m"; gap: 12px 16px; padding-bottom: 16px; border-bottom: 1px solid var(--line); margin-bottom: 12px; }
+.footer-about { grid-area: a; }
+.footer-cols > nav { grid-area: e; }
+.footer-cols > div:nth-child(3) { grid-area: l; }
+.footer-cols > div:nth-child(4) { grid-area: m; }
+.footer-cols p { margin: 0; }
+.footer-about .brand { margin-bottom: 8px; color: var(--ink); text-decoration: none; }
+.footer-about a, .credits a { padding-block: 13px; } /* inline links: a 44px tap height, the lines unmoved */
+.footer-cols .footer-h { margin-bottom: 0; font-weight: 800; color: var(--ink); }
+.footer-cols .footer-get { margin-top: 8px; }
+.footer-cols ul a { display: inline-block; min-width: 44px; max-width: 100%; padding-block: 12px; line-height: 20px; color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
+.footer-cols a:hover { text-decoration: underline; }
+@media (min-width: 768px) { .footer-cols { grid-template-columns: 2fr 1fr 1fr 1.3fr; grid-template-areas: "a e l m"; } }
+.credits { margin: 0; }
+.credits summary { width: max-content; padding-block: 12px; line-height: 20px; list-style: none; color: var(--ink); text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
+.credits summary::-webkit-details-marker { display: none; }
+.credits p { margin-top: 0; line-height: 1.55; }
+.wordmark { margin: 24px 0 0; text-align: center; white-space: nowrap; font-size: 19vw; line-height: 0.75; color: color-mix(in srgb, var(--ink) 9%, var(--lp-sand)); user-select: none; }
 
 /* Password reset page */
 .reset form { display: grid; gap: 12px; max-width: 24rem; margin-top: 24px; }

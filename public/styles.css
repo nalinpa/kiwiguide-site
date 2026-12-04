@@ -409,7 +409,7 @@ html:has(.lp-bar) { scroll-padding-top: 80px; }
 .credits { margin: 0; }
 .credits summary { width: max-content; padding-block: 12px; line-height: 20px; list-style: none; color: var(--ink); text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
 .credits summary::-webkit-details-marker { display: none; }
-.credits summary:focus-visible { outline: 3px solid var(--kiwi); outline-offset: 4px; border-radius: 4px; }
+.credits summary:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; border-radius: 4px; }
 .credits p { margin-top: 0; line-height: 1.55; }
 .wordmark { margin: 24px 0 0; text-align: center; white-space: nowrap; font-size: 19vw; line-height: 0.75; color: color-mix(in srgb, var(--ink) 9%, var(--lp-sand)); user-select: none; }
 

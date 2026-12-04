@@ -152,7 +152,6 @@ main > section { margin-block: clamp(64px, 9vw, 120px); }
 @media (min-width: 1024px) {
   .section-head { grid-template-columns: 1fr 1fr; align-items: end; column-gap: 64px; }
   .section-head p { padding-bottom: 0.35em; }
-  .shots-intro .section-head { grid-template-columns: 1fr; }
 }
 
 /* Top bar */
@@ -193,8 +192,10 @@ footer .brand { text-decoration: none; }
 @media (min-width: 1024px) { html { scroll-padding-top: 100px; } }
 /* Home page (body.lp), phone first. One left edge; sections in their own colour fields (warm paper, sand, teal, sign
    yellow); warm neutrals in place of the site's cool grey. The one main action, Plan your trip (/plan/), is the only
-   thing filled in --go, the planner's own main-button green (.q-cta, --yes): pinned in the bar, once in the hero, once at the trips. The App
-   Store badge is the quiet second action, under the hero's button and at the end. */
+   thing filled in --go, the planner's own main-button green (.q-cta, --yes): pinned in the bar (shown once the first view's
+   button has scrolled away: landing.js), in the first view, at the trips, after the sample day and in the closing card. The App
+   Store is the quiet line under the first view's and the closing card's buttons ("Already have a trip? Get the app"), and in
+   the footer. */
 .lp {
   --lp-ground: #fbf6ee;
   --lp-sand: #f4ead9;
@@ -377,7 +378,7 @@ html:has(.lp-bar) { scroll-padding-top: 80px; }
 .lp-faq .q-faq summary::before { margin-inline: 0 0.375rem; }
 .lp-faq .q-faq p { padding-left: calc(2.125rem + 14px); }
 
-/* The end: the campervan, the badge */
+/* The end: Crown Range over the sign yellow, Plan your trip and the quiet app line */
 .lp .cta-sec { padding-block: 8px 56px; }
 .cta { display: grid; border-radius: 24px; overflow: hidden; background: var(--lp-sun); color: var(--ink); box-shadow: 0 18px 36px -28px var(--shade-deep); }
 .cta-photo { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; object-position: 50% 62%; }
@@ -408,6 +409,7 @@ html:has(.lp-bar) { scroll-padding-top: 80px; }
 .credits { margin: 0; }
 .credits summary { width: max-content; padding-block: 12px; line-height: 20px; list-style: none; color: var(--ink); text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
 .credits summary::-webkit-details-marker { display: none; }
+.credits summary:focus-visible { outline: 3px solid var(--kiwi); outline-offset: 4px; border-radius: 4px; }
 .credits p { margin-top: 0; line-height: 1.55; }
 .wordmark { margin: 24px 0 0; text-align: center; white-space: nowrap; font-size: 19vw; line-height: 0.75; color: color-mix(in srgb, var(--ink) 9%, var(--lp-sand)); user-select: none; }
 

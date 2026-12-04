@@ -21,19 +21,24 @@ function run({ top = 300, h = 852, noIO = false } = {}) {
 
 test("the bar's Plan your trip is hidden while the first view's own button is on screen, and shows once it has scrolled under the bar", () => {
   const p = run({ top: 300 });
-  assert.equal(p.hidden(), true, "on screen at load: hidden before the first paint, so it never flashes");
-  assert.match(p.io.opts.rootMargin, /^-\d+px 0px 0px 0px$/, "under the pinned bar counts as off screen");
+  assert.equal(p.hidden(), true, "on screen at load: hidden at once");
+  assert.equal(p.io.opts.rootMargin, "-64px 0px 0px 0px", "under the pinned bar (64px at most) counts as off screen");
   p.io.cb([{ isIntersecting: false }]);
   assert.equal(p.hidden(), false, "scrolled away: the bar's button shows");
   p.io.cb([{ isIntersecting: true }]);
   assert.equal(p.hidden(), true, "back at the top: hidden again");
-  assert.equal(run({ top: 2000 }).hidden(), false, "a page opened scrolled down (a link to #trips): it shows");
+  // at load, by where the first view's button is (56px tall): the observer's first report says the same, a moment later
+  assert.equal(run({ top: -400 }).hidden(), false, "opened scrolled down (a link to #trips): it shows");
+  assert.equal(run({ top: 0 }).hidden(), false, "the button wholly under the bar: off screen, it shows");
+  assert.equal(run({ top: 10 }).hidden(), true, "its foot still below the bar: on screen, hidden");
+  assert.equal(run({ top: 900 }).hidden(), false, "below a short window: it shows");
 });
 
 test("without IntersectionObserver the bar's button simply shows; hidden means visibility only (no jump, not focusable)", () => {
   assert.equal(run({ noIO: true }).hidden(), false);
   const css = readFileSync(new URL("../public/styles.css", import.meta.url), "utf8");
   assert.match(css, /\.lp-bar \.go\.lp-off \{ visibility: hidden; \}/);
+  assert.equal((css.match(/lp-off/g) || []).length, 1, "and no other rule touches it");
   assert.doesNotMatch(page, /lp-off/, "never hidden in the HTML itself: without the script it shows");
 });
 
@@ -41,7 +46,7 @@ test("the home page: one main action, Plan your trip, to the planner; the App St
   assert.match(page, /<script src="\/landing\.js" defer><\/script>/);
   assert.doesNotMatch(page, /<script>(?!\s*$)|<script(?![^>]*\bsrc=)(?![^>]*application\/ld\+json)[^>]*>/, "no inline script (the CSP)");
   const goes = [...page.matchAll(/<a class="go[^"]*" href="([^"]+)">([^<]+)<\/a>/g)];
-  assert.ok(goes.length >= 4, "in the bar, the first view, the trips, after the day and the closing card");
+  assert.equal(goes.length, 5, "in the bar, the first view, the trips, after the sample day and the closing card");
   for (const g of goes) assert.deepEqual([g[1], g[2]], ["/plan/", "Plan your trip"]);
   assert.equal((page.match(/Already have a trip\? <a [^>]*href="https:\/\/apps\.apple\.com\/[^"]+"[^>]*>Get the app<\/a>/g) || []).length, 2, "the first view and the closing card");
 });

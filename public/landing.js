@@ -7,6 +7,6 @@
   var under = 64; // the pinned bar's height (60px on a phone, 64px wider): a button under it counts as off screen
   function set(on) { bar.classList.toggle("lp-off", on); }
   var r = big.getBoundingClientRect();
-  set(r.bottom > under && r.top < window.innerHeight); // before the first paint, so the bar's button doesn't flash
+  set(r.bottom > under && r.top < window.innerHeight); // at once (a deferred script: a slow first load can paint both for a moment)
   new IntersectionObserver(function (es) { set(es[es.length - 1].isIntersecting); }, { rootMargin: "-" + under + "px 0px 0px 0px" }).observe(big);
 })();

@@ -1788,6 +1788,7 @@ if (typeof document !== "undefined") (function () {
     if (g.busy()) return setTimeout(runFinish, 300); // a form that completes while another step is answering
     if (!mine(u)) { // another trip is on screen: this unlock's trip is not saved and nothing is spent (a payment stays in `pendings`)
       u.failed = true; // it can be closed, every way
+      u.again = runFinish; // back on its own trip, Unlock picks it up again (startUnlock), as Try again would
       // what this unlock has on the account, and what it's for: a paid trip unlocks a custom trip, Premium a suggested one (the
       // trip on screen may be either kind); a hand-checked trip with Premium owned had nothing bought
       var o = u.offer || {}, has = o.offer === "premium" ? "Your payment went through and Premium will show on your account shortly. Close this and use it to unlock a suggested trip."

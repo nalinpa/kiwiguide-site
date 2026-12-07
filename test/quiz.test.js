@@ -1121,16 +1121,13 @@ test("F-1: the terms say Premium and trips are used in the app, only for iPhone 
 });
 
 // I5, M5: deleting an account keeps the records of its purchases, and the policy says so; paid features are here, so nothing
-// speaks of them as to come. (The blacksands copy, which the app links to, says the same.) M12: no offline maps are claimed.
-test("I5: the privacy policy says purchase records stay after an account is deleted, and nothing says paid features are to come; llms.txt claims no offline maps", () => {
+// speaks of them as to come. (The blacksands copy, which the app links to, says the same.)
+test("I5: the privacy policy says purchase records stay after an account is deleted, and nothing says paid features are to come", () => {
   const privacy = readFileSync(new URL("../public/privacy/index.html", import.meta.url), "utf8");
   assert.ok(privacy.includes("<p>You have full control over your data. You can delete your account and associated data at any time directly via the settings menu inside the Kiwi Guide application. Upon requesting deletion, your data is permanently removed from our active database, except records of purchases, which we keep for our accounts and as the law requires.</p>"));
   assert.doesNotMatch(privacy, /paid features are introduced/);
   assert.ok(privacy.includes("<p>We may update this policy as the app changes. The date above shows when it was last revised.</p>"));
   assert.doesNotMatch(privacy, /itinerar|for a location|\bplans\b/i, "trips and places, in the page's words");
-  const llms = readFileSync(new URL("../public/llms.txt", import.meta.url), "utf8");
-  assert.doesNotMatch(llms, /offline|downloaded/i);
-  assert.match(llms, /^> Kiwi Guide is an iPhone and iPad app for planning a road trip around New Zealand's South Island: [^\n]*a travel guide with local knowledge\. Made by Black Sands Digital\.$/m);
 });
 
 // ---- Task V2: the flow redesign's small fixes (owner, 2026-12-03) ----

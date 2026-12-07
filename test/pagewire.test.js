@@ -1107,6 +1107,48 @@ test("M8: the refusal while another trip is on screen: a paid trip is for a cust
   }
 });
 
+// After that refusal, Close, then back to the trip that was paid for: its Unlock picks its unlock up again, as Try again would
+// have done had the trip stayed on screen (again: a payment made here that hasn't shown is asked about first). Before, the
+// kept unlock had nothing to run, so the tap did nothing.
+test("the refusal, Close, back to the trip paid for, Unlock: it goes on and saves that trip, once", async () => {
+  const cases = {
+    "a custom trip bought": [BUILT4, HAND, {}, async (p) => { await p.dlg("pay"); await p.click("pick", HAND); await p.complete(); }, (w) => { w.paidTrips = 1; }, null, { spends: 1, checkouts: 1 }],
+    "Premium bought": [HAND, BUILT4, {}, async (p) => { await p.dlg("pay"); await p.click("pick", BUILT4); await p.complete(); }, (w) => { w.premium = true; }, null, { spends: 0, checkouts: 1 }],
+    // (its Unlock asks again, as the first one did: the no-charge screen, then its button)
+    "a paid trip left on the account": [BUILT4, HAND, { paidTrips: 1 }, async (p) => { await p.click("pick", HAND); await p.dlg("go"); }, () => {}, async (p) => { assert.match(p.udHtml(), /You've paid for a trip that isn't saved yet/); await p.dlg("go"); await tick(60); }, { spends: 1, checkouts: 0 }],
+  };
+  for (const [what, [from, to, w0, run, lands, then, want]] of Object.entries(cases)) {
+    const p = await atTrip(w0, from);
+    await p.click("unlock");
+    await run(p);
+    assert.match(alertText(p), /^(You have a paid trip waiting|Your payment went through and Premium)/, what + ": refused, " + to + " on screen");
+    await p.dlg("close");
+    await tick(40);
+    await p.click("pick", from);
+    lands(p.w); // the webhook has landed
+    await p.click("unlock");
+    await tick(60);
+    if (then) await then(p);
+    assert.ok(savedNow(p), what + ": saved (" + (p.ud && p.ud.open ? alertText(p) : p.html().slice(0, 120)) + ")");
+    assert.deepEqual([p.w.saves.filter((s) => s.ok).map((s) => s.title), p.w.spends.length, p.w.checkouts],
+      [[built(CHRIST_QT(), from).label], want.spends, want.checkouts], what + ": the trip paid for, saved once");
+  }
+  // the grant hasn't shown yet: the page says so and offers Try again, as on the trip's own page
+  const p = await atTrip({}, BUILT4);
+  await p.click("unlock");
+  await p.dlg("pay");
+  await p.click("pick", HAND);
+  await p.complete();
+  await p.dlg("close");
+  await tick(40);
+  await p.click("pick", BUILT4);
+  p.w.answer = { "POST COMMERCE/checkout": () => res(503, { ok: false, error: "grant_pending" }) };
+  await p.click("unlock");
+  await tick(60);
+  assert.equal(alertText(p), "Your payment went through and will show on your account shortly. Try again in a moment.");
+  assert.deepEqual([p.w.saves.length, p.w.spends.length, p.w.checkouts], [0, 0, 1], "nothing saved or bought yet");
+});
+
 // M8: Unlock reads the account's trips first (Replace or Keep); when that read fails the message names the trips, not the payment service
 test("M8: the trip list can't be read as Unlock starts: the message says so, Try again reads it again; the payment service failing keeps its own message", async () => {
   for (const [how, fail] of [["an error answer", (p) => { p.w.answer = { "GET TRIPS": () => res(500, {}) }; }], ["no signal", (p) => { p.w.hangs.push({ on: "GET TRIPS", when: "lost" }); }]]) {

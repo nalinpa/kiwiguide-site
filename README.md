@@ -39,6 +39,15 @@ One campaign's clicks per day (UTC):
 
 Installs per campaign are Apple's to count: App Store Connect, Analytics, Acquisition, Campaigns. They need `pt=` on the App Store links (it's on all of them).
 
+## Taking payments
+
+The trip page (`/plan/`) sells trips and Premium through Stripe's checkout form, embedded on the page.
+
+- **The pause switch:** `PAUSED` in `public/plan/quiz.js`. `true` turns the whole quiz into a "Building trips is paused" page: no trip is built, and no sign-in, save or payment request goes out.
+- **The key:** `LIVE_KEY` in `public/plan/pay.js` is the live site's Stripe key. Only ever a **publishable** key (`pk_live_…`), which is meant to be public. Never put a secret key (`sk_…`, `rk_…`) or a webhook secret anywhere in this repo: it is public, and the checks fail if one appears in `public/`. Until `LIVE_KEY` is a `pk_live_` key, kiwiguide.app shows the price, but its button says "Payments aren't set up yet." and no checkout opens.
+- **Switch-on day:** set the live key value in pay.js and PAUSED in quiz.js.
+- **Test hosts:** previews on `*.workers.dev`, `localhost` and `127.0.0.1` use the staging payment service and Stripe's test key, so Stripe's test cards work there and only there. Every other host apart from kiwiguide.app and www.kiwiguide.app (kiwiguide.blacksands.app, say) has payments off.
+
 ## Privacy policy and terms
 
 `public/privacy/` and `public/terms/` were copied from https://blacksands.app/kiwi-guide on 1 Nov 2026. The app and App Store Connect still point there, so change both copies together until those links are moved here.

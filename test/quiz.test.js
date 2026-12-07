@@ -956,11 +956,12 @@ test("unlock: the has-trip question first (Keep ends the unlock), then the offer
   assert.match(fn("doReplace"), /if \(locked\(thisTrip\(\)\) \|\| !acct\.existing\) return;/, "a stale Replace on a locked trip does nothing");
 });
 
-test("unlock: while the key is the placeholder the button says payments aren't set up and opens no checkout", () => {
+test("unlock: while payments are off (pay.js PAY_ON: the live key still the placeholder, or a host that isn't ours) the button says payments aren't set up and opens no checkout, and Stripe.js isn't preloaded", () => {
   const pay = fn("payClick");
-  assert.match(pay, /STRIPE_KEY === "pk_test_REPLACE_BEFORE_PREVIEW"/);
-  assert.ok(pay.indexOf("STRIPE_KEY ===") < pay.indexOf("unlockCheckout("), "checked before any checkout call");
-  assert.match(pay, /Payments aren't set up yet\.[^\n]*\n\s*return;/);
+  assert.match(pay, /if \(!PAY_ON\) \{\s*uErr\("Payments aren't set up yet\."\);\s*return;/);
+  assert.ok(pay.indexOf("PAY_ON") < pay.indexOf("unlockCheckout("), "checked before any checkout call");
+  assert.match(fn("showPrice"), /\n\s*if \(PAY_ON\) loadStripe\(\)/);
+  assert.doesNotMatch(src, /STRIPE_KEY\s*[!=]==|pk_(test|live)_/, "the key's text decides nothing here");
 });
 
 test("the form: Stripe.js from Stripe on demand; createEmbeddedCheckoutPage with the checkout's client secret; the form's onComplete starts the wait", () => {
@@ -1040,7 +1041,8 @@ test("after the form: wait for the grant, save, spend; a failure after paying sa
     "Your trip is paid for but isn't saved yet. Try again and it will be saved at no charge.",
   ]) assert.ok(pageSrc.includes(line), line);
   // (which of the two shows when: pagewire.test.js, "BF-1d, BF-1f" and "BF-1f")
-  assert.match(fail, /: "We couldn’t reach the payment service\. " \+ \(cantSay\[u\.uid\] \? "Try again\." : "Nothing was saved\."\);/);
+  // (M8: the trips list, read first, names itself when it fails: pagewire.test.js, "M8: the trip list")
+  assert.match(fail, /: \(u\.listed \? "We couldn’t reach the payment service\. " : "We couldn’t check your saved trips\. "\) \+ \(cantSay\[u\.uid\] \? "Try again\." : "Nothing was saved\."\);/);
   for (const file of ["quiz.js", "account.js", "pay.js", "index.html"]) assert.doesNotMatch(readFileSync(new URL("../public/plan/" + file, import.meta.url), "utf8"), /(nothing|not|n't|never)\s+(was\s+|been\s+|be\s+)?charged/i, file + " never says what was charged");
   assert.match(fn("onUCancel"), /e\.preventDefault\(\);/);
   assert.match(fn("onUCancel"), /if \(u && u\.paidOnce && !u\.failed\)/);
@@ -1115,7 +1117,20 @@ test("F-1: the terms say Premium and trips are used in the app, only for iPhone 
   const page = (p) => readFileSync(new URL("../public/" + p + "/index.html", import.meta.url), "utf8");
   assert.match(page("terms"), /<h1>Terms of service<\/h1>\s*<p class="small">Last updated 2 December 2026<\/p>/);
   assert.match(page("terms"), /<h3>2\. Paid Features<\/h3>\s*<p>Kiwi Guide sells three things[^<]*<\/p>\s*<p>You use Premium and your trips in the Kiwi Guide app, which is only for iPhone and iPad\. There's no Android app\.<\/p>\s*<p>Prices on kiwiguide\.app/);
-  assert.match(page("privacy"), /<p class="small">Last updated 1 December 2026<\/p>/);
+  assert.match(page("privacy"), /<p class="small">Last updated 7 December 2026<\/p>/); // (I5 and M5 below)
+});
+
+// I5, M5: deleting an account keeps the records of its purchases, and the policy says so; paid features are here, so nothing
+// speaks of them as to come. (The blacksands copy, which the app links to, says the same.) M12: no offline maps are claimed.
+test("I5: the privacy policy says purchase records stay after an account is deleted, and nothing says paid features are to come; llms.txt claims no offline maps", () => {
+  const privacy = readFileSync(new URL("../public/privacy/index.html", import.meta.url), "utf8");
+  assert.ok(privacy.includes("<p>You have full control over your data. You can delete your account and associated data at any time directly via the settings menu inside the Kiwi Guide application. Upon requesting deletion, your data is permanently removed from our active database, except records of purchases, which we keep for our accounts and as the law requires.</p>"));
+  assert.doesNotMatch(privacy, /paid features are introduced/);
+  assert.ok(privacy.includes("<p>We may update this policy as the app changes. The date above shows when it was last revised.</p>"));
+  assert.doesNotMatch(privacy, /itinerar|for a location|\bplans\b/i, "trips and places, in the page's words");
+  const llms = readFileSync(new URL("../public/llms.txt", import.meta.url), "utf8");
+  assert.doesNotMatch(llms, /offline|downloaded/i);
+  assert.match(llms, /^> Kiwi Guide is an iPhone and iPad app for planning a road trip around New Zealand's South Island: [^\n]*a travel guide with local knowledge\. Made by Black Sands Digital\.$/m);
 });
 
 // ---- Task V2: the flow redesign's small fixes (owner, 2026-12-03) ----

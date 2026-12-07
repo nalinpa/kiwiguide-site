@@ -163,39 +163,69 @@ test("pay.js is on the plan page before the quiz, and Stripe.js is not (it loads
   assert.ok(!/stripe/i.test(html));
 });
 
-// Part T: the service and the Stripe key come from the page's own host name. Production and the live key on kiwiguide.app
-// and www.kiwiguide.app only; staging and the test key everywhere else, so the test site pays through the test server.
+// Part T, and the final review's I2 and M1: the service, the Stripe key and whether payments are on (PAY_ON) come from the
+// page's own host name, decided in pay.js alone; quiz.js reads PAY_ON, never the key's text. Three kinds of host:
+// - kiwiguide.app and www.kiwiguide.app: production and the live key, on only once that key is a live one (pk_live_);
+// - a test host (*.workers.dev, localhost, 127.0.0.1): staging and Stripe's test key, on;
+// - every other host: production and the live key, off, so the test key and staging never reach it.
 const PROD = "https://commerce.blacksands.app/v1/apps/southislandguide";
 const STAGING = "https://commerce-staging.blacksands.app/v1/apps/southislandguide";
 const TEST_KEY = "pk_test_51UFQzuKL24Ka53qRKEZ0uiS1Aqt8pYfism0Fxv9E5BRAVMJAxgXFpVSsKYQKhrC6xYsrnFJVxlegz1EO6tLMv7dj00JwOUhA2W";
-// the live key's placeholder, as quiz.js's payClick checks it ("Payments aren't set up yet.", no checkout; quiz.test.js)
-const PLACEHOLDER = /STRIPE_KEY === "([^"]+)"/.exec(read("plan/quiz.js"))[1];
-const LIVE = { commerce: PROD, key: PLACEHOLDER }, TEST = { commerce: STAGING, key: TEST_KEY };
+const PLACEHOLDER = "pk_test_REPLACE_BEFORE_PREVIEW", LIVE_KEY = "pk_live_51ExampleOnlyNotARealKey";
+const OFF = { commerce: PROD, key: PLACEHOLDER, on: false }, TEST = { commerce: STAGING, key: TEST_KEY, on: true };
+const LIVE_HOSTS = ["kiwiguide.app", "www.kiwiguide.app"];
+const TEST_HOSTS = ["paid-kiwiguide.blacksands.workers.dev", "1a2b3c4d-paid-kiwiguide.blacksands.workers.dev", "localhost", "127.0.0.1"];
+const OFF_HOSTS = ["kiwiguide.blacksands.app",
+  "kiwiguide.app.example.com", "www.kiwiguide.app.example.com", "xkiwiguide.app", "evil-kiwiguide.app", "app.kiwiguide.app", "kiwiguide.app.", "www.kiwiguide.app.",
+  "KIWIGUIDE.APP", "Kiwiguide.app", "WWW.KIWIGUIDE.APP", " kiwiguide.app", "kiwiguide.app ", "kiwiguide.app/", "https://kiwiguide.app", "kiwiguide",
+  // look-alikes of the test hosts
+  "workers.dev", ".workers.dev", "paid-kiwiguide.blacksands.workers.dev.", "PAID-KIWIGUIDE.BLACKSANDS.WORKERS.DEV", "evilworkers.dev", "x.workers.dev.example.com",
+  "workers.dev.example.com", "https://x.workers.dev", "x.workers.dev/", "x y.workers.dev", "localhost.", "LOCALHOST", "localhost.example.com", "127.0.0.1.", "127.0.0.2", "127.0.0.1.example.com",
+  // a host with a port is none of them (location.hostname never has one)
+  "kiwiguide.app:443", "www.kiwiguide.app:443", "localhost:8787", "127.0.0.1:8787", "x.workers.dev:443",
+  "", undefined, null, ["kiwiguide.app"], { toString: () => "kiwiguide.app" }, ["localhost"], { toString: () => "x.workers.dev" }];
+const hostName = (h) => JSON.stringify(h) || String(h);
 
-test("payTarget: production and the live key on exactly kiwiguide.app and www.kiwiguide.app; every other host gets staging and the test key", () => {
-  assert.equal(PLACEHOLDER, "pk_test_REPLACE_BEFORE_PREVIEW", "the live site keeps today's placeholder");
-  for (const h of ["kiwiguide.app", "www.kiwiguide.app"]) assert.deepEqual(P.payTarget(h), LIVE, h);
-  const others = ["paid-kiwiguide.blacksands.workers.dev", "1a2b3c4d-paid-kiwiguide.blacksands.workers.dev", "localhost", "127.0.0.1", "kiwiguide.blacksands.app",
-    "kiwiguide.app.example.com", "www.kiwiguide.app.example.com", "xkiwiguide.app", "evil-kiwiguide.app", "app.kiwiguide.app", "kiwiguide.app.", "www.kiwiguide.app.",
-    "KIWIGUIDE.APP", "Kiwiguide.app", "WWW.KIWIGUIDE.APP", " kiwiguide.app", "kiwiguide.app ", "kiwiguide.app/", "https://kiwiguide.app", "kiwiguide",
-    // a host with a port isn't one of the two (location.hostname never has one)
-    "kiwiguide.app:443", "www.kiwiguide.app:443", "localhost:8787",
-    "", undefined, null, ["kiwiguide.app"], { toString: () => "kiwiguide.app" }];
-  for (const h of others) assert.deepEqual(P.payTarget(h), TEST, JSON.stringify(h) || String(h));
+test("payTarget: the live hosts get production and the live key, off while it's the placeholder; test hosts get staging, the test key, on; any other host is off", () => {
+  for (const h of LIVE_HOSTS) assert.deepEqual(P.payTarget(h), OFF, h);
+  for (const h of TEST_HOSTS) assert.deepEqual(P.payTarget(h), TEST, h);
+  for (const h of OFF_HOSTS) assert.deepEqual(P.payTarget(h), OFF, hostName(h));
 });
 
-// pay.js as the page runs it: a script, with the page's location
-function payOn(location) {
+// pay.js as the page runs it: a script, with the page's location. code: pay.js's text, changed as a test needs
+function payOn(location, code = read("plan/pay.js")) {
   const module = {};
-  new Function("location", "module", read("plan/pay.js"))(location, module);
+  new Function("location", "module", code)(location, module);
   return module.exports;
 }
+const target = (M) => ({ commerce: M.COMMERCE, key: M.STRIPE_KEY, on: M.PAY_ON });
 
-test("pay.js reads the host name once, when it loads: the live site keeps the placeholder and production, a preview calls staging with the test key", async () => {
-  for (const [host, want] of [["kiwiguide.app", LIVE], ["www.kiwiguide.app", LIVE], ["paid-kiwiguide.blacksands.workers.dev", TEST], ["localhost", TEST], ["xkiwiguide.app", TEST]]) {
+test("switch-on day: the live key's value is the one edit, and it turns payments on at kiwiguide.app and www.kiwiguide.app only", () => {
+  const src = read("plan/pay.js");
+  assert.equal(src.split('"' + PLACEHOLDER + '"').length - 1, 1, "the placeholder is written once in pay.js");
+  const live = src.replace('"' + PLACEHOLDER + '"', '"' + LIVE_KEY + '"');
+  for (const h of LIVE_HOSTS) assert.deepEqual(target(payOn({ hostname: h }, live)), { commerce: PROD, key: LIVE_KEY, on: true }, h);
+  for (const h of TEST_HOSTS) assert.deepEqual(target(payOn({ hostname: h }, live)), TEST, h);
+  for (const h of OFF_HOSTS) assert.deepEqual(target(payOn({ hostname: h }, live)), { commerce: PROD, key: LIVE_KEY, on: false }, hostName(h));
+  // today, with the placeholder: off on the live hosts
+  for (const h of LIVE_HOSTS) assert.deepEqual(target(payOn({ hostname: h })), OFF, h);
+  // any other kind of key there is off too (a test key, a secret one by mistake, none)
+  for (const k of ["pk_test_51abc", "sk_live_x", "", "pk_live"]) assert.equal(payOn({ hostname: "kiwiguide.app" }, src.replace('"' + PLACEHOLDER + '"', JSON.stringify(k))).PAY_ON, false, k);
+});
+
+test("the placeholder key is written once in the site, in pay.js; quiz.js decides nothing from the key's text", () => {
+  const root = fileURLToPath(new URL("..", import.meta.url));
+  const walk = (d) => readdirSync(d).flatMap((n) => { if (["node_modules", ".git", ".wrangler", "test"].includes(n)) return []; const p = join(d, n); return statSync(p).isDirectory() ? walk(p) : [p]; });
+  const found = walk(root).filter((p) => !/\.(webp|png|jpg|jpeg|ico|woff2?|mp4|zip)$/i.test(p)).flatMap((p) => Array(readFileSync(p, "utf8").split(PLACEHOLDER).length - 1).fill(p));
+  assert.deepEqual(found.map((p) => p.slice(root.length).replace(/\\/g, "/")), ["public/plan/pay.js"]);
+  assert.doesNotMatch(read("plan/quiz.js"), /pk_(test|live)_|STRIPE_KEY\s*[!=]==/, "no key text, and no comparison with the key");
+});
+
+test("pay.js reads the host name once, when it loads: the live site keeps the placeholder and production, off; a test host calls staging with the test key; any other host calls production, off", async () => {
+  for (const [host, want] of [["kiwiguide.app", OFF], ["www.kiwiguide.app", OFF], ["paid-kiwiguide.blacksands.workers.dev", TEST], ["localhost", TEST], ["127.0.0.1", TEST], ["xkiwiguide.app", OFF], ["kiwiguide.blacksands.app", OFF]]) {
     let reads = 0;
     const M = payOn({ get hostname() { reads++; return host; } });
-    assert.deepEqual({ commerce: M.COMMERCE, key: M.STRIPE_KEY }, want, host);
+    assert.deepEqual(target(M), want, host);
     const f = fake((u) => res(200, { ok: true, data: u.endsWith("/offers") ? { premium: offer(2500), trip: offer(1500), paidTrips: 0 } : u.endsWith("/checkout") ? { clientSecret: "cs", sessionId: "s" } : u.endsWith("/spend") ? { spent: true } : { entitlements: [], paidTrips: 0 } }));
     await M.getOffers(f, "TOK");
     await M.createCheckout(f, "TOK", "trip");

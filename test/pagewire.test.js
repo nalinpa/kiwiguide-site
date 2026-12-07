@@ -10,9 +10,9 @@ const pub = (f) => readFileSync(new URL("../public/plan/" + f, import.meta.url),
 const data = JSON.parse(pub("builder-data.json"));
 const pack = req("../public/plan/pack.js");
 const { STEPS, monthsOf, startDateFor, includedFor } = req("../public/plan/quiz.js");
-// this stand-in browser is at the preview host (its location, in boot), so pay.js gives it what every host but kiwiguide.app gets:
-// the staging service and Stripe's test key, so the form can open (the live site's placeholder key keeps the pay button off:
-// quiz.test.js, pay.test.js)
+// this stand-in browser is at the preview host (its location, in boot; w.host plays another), so pay.js gives it what a test host
+// gets: the staging service and Stripe's test key, payments on, so the form can open (the live site's placeholder key, and any
+// host that isn't ours or a test host, keep the pay button off: pay.test.js, quiz.test.js, and "L-2: ... never asked for" here)
 const CODE = ["account.js", "pay.js", "builder.js", "tripview.js", "quiz.js"].map(pub).join("\n");
 
 // an answer, whole. raw: text that needn't be JSON
@@ -35,7 +35,8 @@ function boot(answers, w0 = {}) {
     if (url.includes("accounts:signInWithPassword") && w.signInError) return res(400, { error: { message: w.signInError } });
     if (url.includes("identitytoolkit")) return res(200, { idToken: w.login.idToken, email: "a@b.nz", localId: w.login.localId });
     if (url.includes("firestore")) return res(200, {});
-    const path = url.replace("https://commerce-staging.blacksands.app/v1/apps/southislandguide", "COMMERCE").replace("https://api.blacksands.app/v1/southislandguide/itineraries", "TRIPS");
+    // w.host: a host the page plays other than the preview (a test host): it calls the production service, so only that one answers
+    const path = url.replace(w.host ? "https://commerce.blacksands.app/v1/apps/southislandguide" : "https://commerce-staging.blacksands.app/v1/apps/southislandguide", "COMMERCE").replace("https://api.blacksands.app/v1/southislandguide/itineraries", "TRIPS");
     w.calls.push(m + " " + path);
     const tok = String((opts.headers || {}).Authorization || "").replace("Bearer ", "");
     // a call the test answers when it likes: release() answers the last one and holds no more; held has each one, oldest first
@@ -199,7 +200,7 @@ function boot(answers, w0 = {}) {
     get hash() { return hist.list[hist.i].hash; },
     set hash(v) { const was = this.hash; if (v === was) return; push({ hash: v, state: null }); Promise.resolve().then(() => told(was)); },
     replace(v) { const was = this.hash; hist.list[hist.i] = { hash: v, state: null }; Promise.resolve().then(() => told(was)); },
-    assign() {}, pathname: "/plan/", search: "", hostname: "paid-kiwiguide.blacksands.workers.dev", origin: "https://paid-kiwiguide.blacksands.workers.dev",
+    assign() {}, pathname: "/plan/", search: "", hostname: w.host || "paid-kiwiguide.blacksands.workers.dev", origin: "https://" + (w.host || "paid-kiwiguide.blacksands.workers.dev"),
   };
   const store = { "kg-quiz": JSON.stringify(answers), ...w.store };
   const sessionStorage = { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } };
@@ -1082,6 +1083,49 @@ test("B-4: another trip is on screen when a payment completes: that page offers 
   }
 });
 
+// the words of the dialog's error line (a pop-up's or a page's), or the start of the dialog when there is none
+const alertText = (p) => (/<p class="q-error"[^>]*role="alert">([^<]*)<\/p>/.exec(p.udHtml()) || [, p.udHtml().slice(0, 300)])[1];
+// M8: that refusal says what the account has and what it unlocks, never that it unlocks "the trip on screen", which may be
+// the other kind (a paid trip unlocks a custom trip, Premium a suggested one) or need nothing bought
+test("M8: the refusal while another trip is on screen: a paid trip is for a custom trip, Premium for a suggested one, and with nothing bought it only says the trip changed", async () => {
+  const TRIP = "You have a paid trip waiting on your account. Close this and use it to unlock a custom trip.";
+  const PREMIUM = "Your payment went through and Premium will show on your account shortly. Close this and use it to unlock a suggested trip.";
+  const CHANGED = "The trip on screen has changed. Close this and try again.";
+  const cases = {
+    "a custom trip bought, a suggested trip on screen": [BUILT4, {}, async (p) => { await p.click("unlock"); await p.dlg("pay"); await p.click("pick", HAND); await p.complete(); }, TRIP],
+    "Premium bought, a custom trip on screen": [HAND, {}, async (p) => { await p.click("unlock"); await p.dlg("pay"); await p.click("pick", BUILT4); await p.complete(); }, PREMIUM],
+    "a paid trip left on the account, a suggested trip on screen": [BUILT4, { paidTrips: 1 }, async (p) => { await p.click("unlock"); await p.click("pick", HAND); await p.dlg("go"); }, TRIP],
+    // Premium owned: a suggested trip saves with nothing bought; its save fails, the trip behind changes, then Try again
+    "nothing bought (Premium owned), a custom trip on screen": [HAND, { premium: true, saveFails: true }, async (p) => { await p.click("unlock"); assert.match(p.udHtml(), /data-u="retry"/); p.w.saveFails = false; await p.click("pick", BUILT4); await p.dlg("retry"); }, CHANGED],
+  };
+  for (const [what, [from, w0, run, want]] of Object.entries(cases)) {
+    const p = await atTrip(w0, from);
+    await run(p);
+    assert.equal(alertText(p), want, what);
+    assert.ok(p.w.saves.every((s) => !s.ok) && p.w.spends.length === 0, what + ": nothing saved, nothing spent");
+    assert.match(p.udHtml(), /data-u="close"/, what + ": Close");
+  }
+});
+
+// M8: Unlock reads the account's trips first (Replace or Keep); when that read fails the message names the trips, not the payment service
+test("M8: the trip list can't be read as Unlock starts: the message says so, Try again reads it again; the payment service failing keeps its own message", async () => {
+  for (const [how, fail] of [["an error answer", (p) => { p.w.answer = { "GET TRIPS": () => res(500, {}) }; }], ["no signal", (p) => { p.w.hangs.push({ on: "GET TRIPS", when: "lost" }); }]]) {
+    const p = await atTrip({});
+    fail(p);
+    await p.click("unlock");
+    assert.ok(isPopup(p), how);
+    assert.equal(alertText(p), "We couldn’t check your saved trips. Nothing was saved.", how);
+    assert.doesNotMatch(p.udHtml(), /payment service/, how);
+    assert.deepEqual([p.w.calls.filter((c) => c.startsWith("GET COMMERCE")), p.w.checkouts], [[], 0], how + ": the payment service wasn't asked");
+    p.w.answer = null;
+    await p.dlg("retry");
+    assert.ok(isPage(p) && /data-u="pay"/.test(p.udHtml()), how + ": Try again reads the list, then the price page");
+  }
+  const p = await atTrip({ entFails: true });
+  await p.click("unlock");
+  assert.equal(alertText(p), "We couldn’t reach the payment service. Nothing was saved.", "the list was read; the account's purchases weren't");
+});
+
 test("B-4: signed out partway, before or after paying: the account screen takes the page's entry, and a payment already made is found again", async () => {
   const p = await atTrip({});
   await p.click("unlock");
@@ -1946,6 +1990,7 @@ test("E-3: a late Premium answer after they've moved on doesn't draw that screen
 // The clock is the test's (wait), calls can hang, and the server keeps trips and paid trips by its real rules.
 const NONE_SAVED = "We couldn’t reach the payment service. Nothing was saved.";
 const JUST_AGAIN = "We couldn’t reach the payment service. Try again.";
+const TRIPS_NONE_SAVED = "We couldn’t check your saved trips. Nothing was saved."; // (M8: the trips are read first; when that fails, they are named)
 const UNSURE = "Your trip is paid for, but we couldn't check that it was saved. Try again at no charge.";
 const UNSURE_OWNED = "We couldn't check that your trip was saved. Try again.";
 const OVERLAP = /Those dates overlap your trip in Kiwi Guide\. Go back and pick another month\. Your paid trip is kept for it\./;
@@ -2003,7 +2048,7 @@ test("BF-1: the first check: whichever call hangs, and however, gives up after 3
       await p.wait(29000);
       assert.deepEqual([!!p.ud, p.text("q-status")], [false, "Checking…"], what + ": still looking at 29 seconds");
       await p.wait(1500);
-      assert.ok(isPopup(p) && p.udHtml().includes(NONE_SAVED), what);
+      assert.ok(isPopup(p) && p.udHtml().includes(on === "GET TRIPS" ? TRIPS_NONE_SAVED : NONE_SAVED), what);
       noTimers(p, what);
       assert.deepEqual([p.w.checkouts, p.w.sent.length], [0, 0], what);
       if (how === "retry" || how === "later") await p.dlg(how); else await WAYS[how](p);
@@ -2999,7 +3044,7 @@ test("BF-6: Replace or Keep over a couldn't reach payments pop-up: Keep closes b
   for (const act of ["keep", "replace"]) {
     const p = await atTrip({ trips: OLD_TRIP(), hangs: [{ on: "GET TRIPS", when: "lost" }] });
     await p.click("unlock");
-    assert.ok(isPopup(p) && /We couldn’t reach the payment service/.test(p.udHtml()));
+    assert.ok(isPopup(p) && /We couldn’t check your saved trips/.test(p.udHtml()));
     await p.dlg("retry");
     assert.match(p.html(), /Your account already has a trip/);
     assert.ok(p.ud.open, "the pop-up is still under the question: closing it there would end the unlock");
@@ -3593,7 +3638,7 @@ test("F-7: the question asked over a pop-up (an owned trip's): Checking… with 
 });
 
 // M1 (Part T): the stand-in browser says which host it plays, the preview, so its payments go to staging with Stripe's test key
-// (pay.js's payTarget). At kiwiguide.app the placeholder key would keep the form shut.
+// (pay.js's payTarget). At kiwiguide.app the placeholder key keeps the form shut (switch-on, below).
 test("the stand-in browser is at the preview host: checkout goes to staging, and the form gets Stripe's test key", async () => {
   const p = boot(CHRIST_QT());
   assert.equal(p.location.hostname, "paid-kiwiguide.blacksands.workers.dev");
@@ -3792,7 +3837,7 @@ test("G-3, G-4: How it works comes after What's included, as a numbered list; th
 
 // ---- Part L: the payment form shows it's loading, and opens sooner ----
 const OPENING = "Opening secure checkout…", LOADING = "Loading secure payment…", SLOW = "Still loading. This can take a few seconds on a slow connection.";
-const STRIPE_JS = "https://js.stripe.com/dahlia/stripe.js", TEST_KEY = "pk_test_51UFQzuKL24Ka53qRKEZ0uiS1Aqt8pYfism0Fxv9E5BRAVMJAxgXFpVSsKYQKhrC6xYsrnFJVxlegz1EO6tLMv7dj00JwOUhA2W";
+const STRIPE_JS = "https://js.stripe.com/dahlia/stripe.js";
 const stripeLoads = (p) => (p.w.scripts || []).filter((s) => s === STRIPE_JS).length;
 // the pay button now: its words, whether it shows it's working (its spinner: styles.css .q-wait), and whether it's off
 const payButton = (p) => { if (!/data-u="pay"/.test(p.udHtml())) return null; const b = p.ud.kid("pay"); return { words: b.textContent, working: b.classList.contains("q-wait"), off: b.off }; };
@@ -3984,13 +4029,39 @@ test("L-2: Stripe.js is never asked for where nothing is for sale: a paid trip t
     await tick(20);
     assert.equal(stripeLoads(p), 0, what);
   }
-  // the live site, while its key is the placeholder: the paywall opens, and its button says payments aren't set up, as before
-  const p = await atTrip({ code: (c) => c.split(TEST_KEY).join("pk_test_REPLACE_BEFORE_PREVIEW") });
-  await p.click("unlock");
-  assert.ok(isPage(p) && /data-u="pay"/.test(p.udHtml()));
-  await p.dlg("pay");
-  await tick(20);
-  assert.deepEqual([stripeLoads(p), p.w.checkouts, p.text("u-err"), payButton(p)], [0, 0, "Payments aren't set up yet.", PRICE]);
+  // payments off (pay.js PAY_ON): the live site while its key is the placeholder, and any host that is neither ours nor a test
+  // host (M1). The paywall opens from the production service, and its button says payments aren't set up, as before
+  for (const host of ["kiwiguide.app", "www.kiwiguide.app", "kiwiguide.blacksands.app", "kiwiguide.app.example.com"]) {
+    const p = await atTrip({ host });
+    await p.click("unlock");
+    assert.ok(isPage(p) && /data-u="pay"/.test(p.udHtml()), host);
+    await p.dlg("pay");
+    await tick(20);
+    assert.deepEqual([stripeLoads(p), p.w.checkouts, p.text("u-err"), payButton(p)], [0, 0, "Payments aren't set up yet.", PRICE], host);
+    assert.ok(p.w.asked.length > 0 && p.w.calls.includes("GET COMMERCE/offers"), host + ": the production service answered");
+  }
+});
+
+// I2: switch-on day's one edit, the live key's value in pay.js, turns payments on at kiwiguide.app and www.kiwiguide.app, and
+// nowhere else: the paywall preloads Stripe.js and the form opens with the live key; another host keeps the button off
+test("switch-on: with a live key, kiwiguide.app and www.kiwiguide.app sell through production with the live key; any other host stays off", async () => {
+  const LIVE = "pk_live_51ExampleOnlyNotARealKey";
+  const live = (c) => { const parts = c.split('"pk_test_REPLACE_BEFORE_PREVIEW"'); assert.equal(parts.length, 2, "one placeholder, in pay.js"); return parts.join('"' + LIVE + '"'); };
+  for (const host of ["kiwiguide.app", "www.kiwiguide.app"]) {
+    const p = await atTrip({ host, code: live });
+    await p.click("unlock");
+    assert.equal(stripeLoads(p), 1, host + ": Stripe.js asked for as the paywall opens");
+    await p.dlg("pay");
+    assert.deepEqual([p.w.checkouts, p.text("u-err"), p.forms.map((f) => f.key)], [1, "", [LIVE]], host);
+    assert.ok(p.w.calls.includes("POST COMMERCE/checkout"), host + ": the checkout went to production");
+  }
+  for (const host of ["kiwiguide.blacksands.app", "kiwiguide.app.example.com", "KIWIGUIDE.APP"]) {
+    const p = await atTrip({ host, code: live });
+    await p.click("unlock");
+    await p.dlg("pay");
+    await tick(20);
+    assert.deepEqual([stripeLoads(p), p.w.checkouts, p.text("u-err"), p.forms.length], [0, 0, "Payments aren't set up yet.", 0], host);
+  }
 });
 
 test("L-1: a form left behind (Not now while it loaded, then Unlock and pay again) can't end the new page's wait, or put its error there", async () => {
@@ -4891,7 +4962,8 @@ test("H-1: whatever fails, on a fresh page (a reload, or another device) after a
     if (/checkout/.test(what)) { fail(sv, p); await p.dlg("pay"); }
     await tick(60);
     const now = said(p);
-    assert.ok(SAYS.some((re) => re.test(now)), name + ": " + now);
+    if (what === "the trips can't be read") assert.equal(now, TRIPS_NONE_SAVED, name); // (M8)
+    else assert.ok(SAYS.some((re) => re.test(now)), name + ": " + now);
     assert.equal(ledger(sv).charged, 1, name);
   }
 });

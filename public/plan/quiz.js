@@ -1658,7 +1658,7 @@ if (typeof document !== "undefined") (function () {
   // days and when, in the trip page's words. Text only. G-4: How it works, after What's included (both only while selling).
   function showPrice() {
     var u = unlock, o = u.offer, t = u.trip, w = whenLabel(t.days.length);
-    if (STRIPE_KEY !== "pk_test_REPLACE_BEFORE_PREVIEW") loadStripe().catch(function () { /* the pay tap asks again */ }); // L-2: the form's script, while they read (none while payments aren't set up)
+    if (PAY_ON) loadStripe().catch(function () { /* the pay tap asks again */ }); // L-2: the form's script, while they read (none while payments are off: pay.js)
     showU('<h2 id="u-h">Unlock this trip</h2>' + (ANDROID && '<p class="q-warn">' + ANDROID + "</p>") +
       '<div class="q-paytrip">' + hero(photosOf(t)) +
         // its name in groups that wrap whole (styles.css .q-grp); where it goes, then its days and dates on a line of their own
@@ -1723,12 +1723,12 @@ if (typeof document !== "undefined") (function () {
       buttons('<button type="button" class="q-cta" data-u="go">Unlock this trip</button>', LATER));
   }
 
-  // The dialog's one button: Stripe's form. Nothing opens while the key is the placeholder.
+  // The dialog's one button: Stripe's form. Nothing opens while payments are off (pay.js PAY_ON).
   function payClick() {
     var u = unlock;
     if (!u || g.busy()) return;
     if (pendingNow() && pendingNow().completed) return showPaidWait(u);
-    if (STRIPE_KEY === "pk_test_REPLACE_BEFORE_PREVIEW") {
+    if (!PAY_ON) {
       uErr("Payments aren't set up yet.");
       return;
     }
@@ -1788,7 +1788,12 @@ if (typeof document !== "undefined") (function () {
     if (g.busy()) return setTimeout(runFinish, 300); // a form that completes while another step is answering
     if (!mine(u)) { // another trip is on screen: this unlock's trip is not saved and nothing is spent (a payment stays in `pendings`)
       u.failed = true; // it can be closed, every way
-      showU('<h2 id="u-h">Unlock this trip</h2><p class="q-error" role="alert">You have a paid trip waiting on your account. Close this and use it to unlock the trip on screen.</p>' + buttons('<button type="button" class="q-cta" data-u="close">Close</button>', ""));
+      // what this unlock has on the account, and what it's for: a paid trip unlocks a custom trip, Premium a suggested one (the
+      // trip on screen may be either kind); a hand-checked trip with Premium owned had nothing bought
+      var o = u.offer || {}, has = o.offer === "premium" ? "Your payment went through and Premium will show on your account shortly. Close this and use it to unlock a suggested trip."
+        : o.offer === "trip" || o.kind === "credit" ? "You have a paid trip waiting on your account. Close this and use it to unlock a custom trip."
+        : "The trip on screen has changed. Close this and try again.";
+      showU('<h2 id="u-h">Unlock this trip</h2><p class="q-error" role="alert">' + has + "</p>" + buttons('<button type="button" class="q-cta" data-u="close">Close</button>', ""));
       return;
     }
     u.stage = "finish"; u.failed = false; u.again = runFinish;
@@ -1899,7 +1904,7 @@ if (typeof document !== "undefined") (function () {
       : "Your payment went through and will show on your account shortly. Try again in a moment.")
       : u.stage === "finish" && u.lost.length && err && err.status === 0 ? (late ? "Your trip is paid for, but we couldn't check that it was saved. Try again at no charge." : "We couldn't check that your trip was saved. Try again.")
       : u.stage === "finish" ? (late ? (err && err.status === 409 && err.error === "date_overlap" ? saveErrorMessage(409, "date_overlap") + " Your paid trip is kept for it." : "Your trip is paid for but isn't saved yet. Try again and it will be saved at no charge.") : saveErrorMessage(err && err.status, err && err.error))
-      : "We couldn’t reach the payment service. " + (cantSay[u.uid] ? "Try again." : "Nothing was saved.");
+      : (u.listed ? "We couldn’t reach the payment service. " : "We couldn’t check your saved trips. ") + (cantSay[u.uid] ? "Try again." : "Nothing was saved."); // (the trips are read first: account.js unlockPrepare)
     if (u.stage === "checkout") { // the page stays, and its button tries again: focus goes back to it, if it was lost when the button went off
       uErr(text);
       var pay = ud.querySelector('[data-u="pay"]'), on = document.activeElement;

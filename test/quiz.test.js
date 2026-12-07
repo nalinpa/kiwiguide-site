@@ -662,7 +662,7 @@ test("account screen: the owner's framing, sign-in only (no save), then the trip
   // (F-2, F-3: the title and the line under it, mode by mode: pagewire.test.js.) The title says the trip comes next; the grey
   // kicker over it and the line about seeing every day have gone (owner, 2026-12-03): under the title, the way to the other mode
   assert.ok(!acc.includes("q-kicker"), "no kicker");
-  assert.ok(acc.includes(`"Create your free account and we’ll build your trip"`));
+  assert.ok(acc.includes(`"Create your account and we’ll build your trip"`));
   assert.ok(acc.includes(`"Sign in and we’ll build your trip"`));
   assert.ok(acc.includes(`"Already have one? " + to("signin", "Sign in")`));
   assert.ok(!acc.includes("thisTrip") && !acc.includes("session") && !acc.includes("q-dialog"), "no trip, no Saving to, no dialog");

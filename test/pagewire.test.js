@@ -1168,7 +1168,7 @@ test("B-4: reloaded with the page open, the quiz steps off the page's entry befo
   await tick(20);
   assert.equal(p.hist.i, 3, "on the trip's entry");
   assert.equal(step(p), "account", "signed out by the reload, as ever");
-  assert.match(p.html(), /Create your free account/);
+  assert.match(p.html(), /Create your account/);
   assert.ok(!p.ud, "no page, no form");
 });
 
@@ -3392,14 +3392,14 @@ test("F-2, F-3: the account step's title says their trip comes next (nothing the
   const title = () => (p.html().match(/^<h1 tabindex="-1">([^<]*)<\/h1>/) || [])[1];
   const lead = () => (p.html().match(/<\/h1><p class="q-lead">(.*?)<\/p>/) || [])[1];
   const to = (m, label) => '<button type="button" class="q-link" data-act="mode" data-val="' + m + '">' + label + "</button>";
-  assert.deepEqual([step(p), title(), lead()], ["account", "Create your free account and we’ll build your trip", "Already have one? " + to("signin", "Sign in")], "creating an account");
+  assert.deepEqual([step(p), title(), lead()], ["account", "Create your account and we’ll build your trip", "Already have one? " + to("signin", "Sign in")], "creating an account");
   await p.click("mode", "signin");
   assert.deepEqual([title(), lead()], ["Sign in and we’ll build your trip", "Use your Kiwi Guide account. New here? " + to("create", "Create account")], "signing in");
   await p.click("mode", "forgot");
   assert.deepEqual([title(), lead()], ["Reset your password", "We’ll email you a link to choose a new password."], "resetting a password");
   assert.doesNotMatch(p.html(), /build your trip/, "nothing about the trip while resetting a password");
   await p.click("mode", "create");
-  assert.equal(title(), "Create your free account and we’ll build your trip");
+  assert.equal(title(), "Create your account and we’ll build your trip");
   assert.doesNotMatch(p.html(), /q-kicker/, "no kicker over it");
   await p.go("heard");
   assert.match(p.html(), /^<div class="q-ask"><h1 tabindex="-1">How did you hear about us\?<\/h1><\/div>/);
@@ -5258,7 +5258,7 @@ test("sign-up with an email that already has an account, and the sign-in after i
   await tick(20);
   assert.equal(step(p), "account");
   assert.equal(p.text("q-err"), "Too many tries. Wait a few minutes and try again.");
-  assert.match(p.html(), /<h1 tabindex="-1">Create your free account/, "still the create form");
+  assert.match(p.html(), /<h1 tabindex="-1">Create your account/, "still the create form");
   // another sign-up error is shown as before, with no sign-in tried
   const q = boot(CHRIST_QT(), { email: "", signUpError: "WEAK_PASSWORD : Password should be at least 6 characters" });
   await tick();

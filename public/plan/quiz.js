@@ -1004,7 +1004,7 @@ if (typeof document !== "undefined") (function () {
     account: function () {
       var mode = acct.mode, home = town(st.start), w = whenLabel(st.days), open = mode === "forgot" || !!(acct.open || acct.email || acct.error);
       var to = function (m, label) { return '<button type="button" class="q-link" data-act="mode" data-val="' + m + '">' + label + "</button>"; };
-      var title = mode === "forgot" ? "Reset your password" : mode === "signin" ? "Sign in and we’ll build your trip" : "Create your free account and we’ll build your trip";
+      var title = mode === "forgot" ? "Reset your password" : mode === "signin" ? "Sign in and we’ll build your trip" : "Create your account and we’ll build your trip";
       var lead = mode === "forgot" ? "We’ll email you a link to choose a new password." : mode === "signin" ? "Use your Kiwi Guide account. New here? " + to("create", "Create account") : "Already have one? " + to("signin", "Sign in");
       // (where it goes kept whole, or broken before the arrow, never after it)
       var trip = '<div class="q-paytrip q-acct-trip"><img src="' + esc(home.img) + '" alt="" width="640" height="360"><div><p>' + esc(home.name + (st.end === st.start ? " loop" : " →\u00a0" + town(st.end).name)) +

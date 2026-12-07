@@ -379,8 +379,8 @@ test("G-2: why this trip: pace, driving, interests and food, in that order, each
   const st = ST({ into: ["Scenic", "Walks", "Culture"], activities: ["hot-pools"] });
   assert.deepEqual(Q.whyBoxes(t, st, look), [
     { label: "Pace", said: "Some walking", line: "so your days keep their walks." },
-    { label: "Driving", said: "Some driving", line: "so drives are kept moderate where possible." }, // (fix round 1: what the trip aims for)
-    { label: "Interests", said: "Scenic, Walks and Hot pools", line: "so the trip picks places like these first." }, // Culture: nothing in this trip is
+    { label: "Driving", said: "Some driving", line: "so drives are kept to a medium length where possible." }, // (fix round 1: what the trip aims for)
+    { label: "Interests", said: "Scenic, Walks and Hot pools", line: "so we pick places like these first." }, // Culture: nothing in this trip is
     { label: "Food", said: "Food tips", line: "so each day keeps its places to eat." },
   ]);
   // the same for a hand-checked trip, and whatever they said about who, their age and how they heard
@@ -389,14 +389,14 @@ test("G-2: why this trip: pace, driving, interests and food, in that order, each
   assert.deepEqual(Q.whyBoxes({ ...t, kind: "suggested" }, st, look), Q.whyBoxes(t, st, look).filter((b) => b.label !== "Driving"));
   // every pace: its own answer, and what that pace does to every trip (builder.js personalise)
   assert.deepEqual(Q.PACES.map((p) => [box(Q.whyBoxes(t, { ...st, pace: p.id }, look), "Pace"), reason(Q.whyBoxes(t, { ...st, pace: p.id }, look), "Pace")]), [
-    ["Easy", "so a busy day skips its longest walk."], ["Some walking", "so your days keep their walks."], ["Lots of walking", "so a day with no long walk gets one where it fits."],
+    ["Easy", "so a busy day skips its longest walk."], ["Some walking", "so your days keep their walks."], ["Lots of walking", "so any day without a long walk gets one where it fits."],
   ]);
 });
 
 // G-2, fix round 1 (owner, 2026-12-02): "the trips attempt to keep driving lower or mid tier depending on their choices": the box
 // says what the trip aims for, by their answer, with no hours and no figure to set against a day's own. Round 3 of the trip page: their
 // answer (SAID), then the aim (AIM), one sentence
-const AIM = { 120: "so drives are kept short where possible.", 240: "so drives are kept moderate where possible.", 360: "so longer drives are fine." };
+const AIM = { 120: "so drives are kept short where possible.", 240: "so drives are kept to a medium length where possible.", 360: "so longer drives are fine." };
 const SAID = { 120: "A little driving", 240: "Some driving", 360: "Happy to drive" };
 test("G-2: driving: what the trip aims for, by their answer, when they were asked and a day has driving; no hours, no figures", () => {
   const over = tripOf("built", "christchurch", "queenstown", ["tekapo", 330, true, "bridle-path"], ["wanaka", 90, false, "bridle-path"], ["queenstown", 0, false, "bridle-path"]);
@@ -437,7 +437,7 @@ test("G-2: interests: only those they picked that this trip has a place for, in 
   // one the page says there's nothing for ("Nothing for … on this route.") is never listed, whatever the places say
   assert.equal(pick(["Scenic"], ["hot-pools"], { missing: ["hot-pools"] }), "Scenic");
   // what the trip does with them: one line, however many
-  assert.equal(reason(Q.whyBoxes(t, ST({ into: ["Scenic", "Walks", "Nature", "Water"], activities: ["wildlife"] }), look), "Interests"), "so the trip picks places like these first.");
+  assert.equal(reason(Q.whyBoxes(t, ST({ into: ["Scenic", "Walks", "Nature", "Water"], activities: ["wildlife"] }), look), "Interests"), "so we pick places like these first.");
 });
 
 test("G-2: food: 'Food tips' if they wanted them and the trip has some; 'No food tips' if not and it has none; else no row", () => {
@@ -871,7 +871,7 @@ test("PAUSED true renders only the paused page", () => {
   for (const [hash, stored] of ways) {
     const seen = runPaused(hash, stored);
     assert.ok(seen.html.includes("Building trips is paused"), hash + " shows the heading");
-    assert.ok(seen.html.includes("We'll be back shortly. In the meantime, get the Kiwi Guide app."), hash + " shows the words");
+    assert.ok(seen.html.includes("We’ll be back shortly. In the meantime get the Kiwi Guide app."), hash + " shows the words");
     assert.ok(seen.html.includes('class="badge"') && seen.html.includes("/img/app-store-badge-black.svg"), hash + " has the App Store badge");
     assert.ok(!seen.html.includes("q-form") && !seen.html.includes('data-act='), hash + " has no quiz screen or account form");
     assert.deepEqual([seen.fetches, seen.scripts, seen.assigns, seen.tracked], [0, 0, 0, undefined], hash + " makes no request, loads no script, leaves for no sign-in");
@@ -928,7 +928,7 @@ test("the whole trip shows before it's unlocked: the view and its taps never ask
   // the line under the button, in its bar, for every trip: what saving or unlocking adds, for what the account is known to have
   // (the trip page's round 3: tripOffer, not locked; pagewire.test.js has it trip by trip); nothing left of the old view
   assert.ok(screen("reveal", "done").includes(`'<p class="q-lead" id="q-unlock-line">' + unlockLine(t) + "</p></div>"`));
-  assert.ok(pageSrc.includes('var UNLOCK_LINE = { more: "Save it, change anything, get every place in the guide.", trip: "Save it to Trips and change anything.", credit: "Save it at no charge: you’ve paid for a trip.", owned: "Included with your Premium, yours to change.", free: "This trip is free." };'), "its words");
+  assert.ok(pageSrc.includes('var UNLOCK_LINE = { more: "Save it, change anything and get every place in the guide.", trip: "Save it to Trips and change anything.", credit: "Save it at no charge. You’ve already paid for a trip.", owned: "Included with your Premium and yours to change.", free: "This trip is free." };'), "its words");
   assert.match(fn("unlockLine"), /var o = tripOffer\(t, acctEnt\);/);
   const css = readFileSync(new URL("../public/styles.css", import.meta.url), "utf8");
   assert.doesNotMatch(src + css, /\btaste|tv-?locked|to see every day/i);
@@ -1009,17 +1009,17 @@ test("what's included: the bundle all six, Premium items 2 to 6, the trip alone 
   assert.deepEqual(names({ offer: "premium" }), INC_NAMES.slice(1), "a hand-checked trip: Premium");
   assert.deepEqual(names({ offer: "trip", bundle: false }), INC_NAMES.slice(0, 1), "a built trip with Premium: the trip alone");
   assert.deepEqual(Q.includedFor({ offer: "trip", bundle: true }, 26).map((x) => x.line), [
-    "Built from your answers, saved to Trips, yours to change.",
+    "Built from your answers, saved to Trips and yours to change.",
     "The full write-up, opening hours and reviews for every place, not just Christchurch.",
-    "All 26 hand-checked trips, from a day in one town to three weeks around the island.",
-    "Start from scratch or from a suggested trip, and add any place.",
-    "Reorder a day, move stops between days, change how many days.",
-    "See what's near you, wherever you are.",
+    "All our hand-checked trips, from a day in one town to three weeks around the island.",
+    "Start from scratch or from a suggested trip and add any place.",
+    "Reorder a day, move stops between days or change how many days.",
+    "See what’s near you wherever you are.",
   ]);
-  assert.equal(Q.includedFor({ offer: "premium" }, 7)[1].line, "All 7 hand-checked trips, from a day in one town to three weeks around the island.", "{N} is the number given");
+  assert.equal(Q.includedFor({ offer: "premium" }, 7)[1].line, "All our hand-checked trips, from a day in one town to three weeks around the island.", "no count in the line, whatever it is handed (the copy pass, 2026-12-07)");
 });
 
-test("what's included: {N} is counted from the site's own trip list, never typed in", () => {
+test("what's included: it is handed the count of the site's own trip list, and no count is typed in", () => {
   const { trips } = JSON.parse(readFileSync(new URL("../public/plan/trips.json", import.meta.url), "utf8"));
   assert.equal(data.templates.length, trips.length, "the builder's hand-checked trips are the site's trip list");
   assert.match(fn("includedList"), /includedFor\(o, load\.data\.templates\.length\)/);
@@ -1040,7 +1040,7 @@ test("after the form: wait for the grant, save, spend; a failure after paying sa
     "Your trip is paid for but isn't saved yet. Try again and it will be saved at no charge.",
   ]) assert.ok(pageSrc.includes(line), line);
   // (which of the two shows when: pagewire.test.js, "BF-1d, BF-1f" and "BF-1f")
-  assert.match(fail, /: "We couldn't reach payments\. " \+ \(cantSay\[u\.uid\] \? "Try again\." : "Nothing was saved\."\);/);
+  assert.match(fail, /: "We couldn’t reach the payment service\. " \+ \(cantSay\[u\.uid\] \? "Try again\." : "Nothing was saved\."\);/);
   for (const file of ["quiz.js", "account.js", "pay.js", "index.html"]) assert.doesNotMatch(readFileSync(new URL("../public/plan/" + file, import.meta.url), "utf8"), /(nothing|not|n't|never)\s+(was\s+|been\s+|be\s+)?charged/i, file + " never says what was charged");
   assert.match(fn("onUCancel"), /e\.preventDefault\(\);/);
   assert.match(fn("onUCancel"), /if \(u && u\.paidOnce && !u\.failed\)/);

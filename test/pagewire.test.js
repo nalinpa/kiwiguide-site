@@ -358,7 +358,7 @@ test("W13: a finish for one trip while another is on screen saves nothing and sp
   await p.dlg("go");
   assert.deepEqual(p.w.saves, [], "nothing saved");
   assert.deepEqual(p.w.spends, [], "the paid trip is not spent");
-  assert.match(p.udHtml(), /paid trip is waiting/);
+  assert.match(p.udHtml(), /paid trip waiting/);
 });
 
 test("W13: the unlock saves its own trip, not whichever is on screen", async () => {
@@ -865,7 +865,7 @@ test("B-3: a pop-up when nothing is being sold and no page is open: a paid trip 
 
   p = await atTrip({ offersFail: true });
   await p.click("unlock");
-  assert.ok(isPopup(p) && /We couldn't reach payments/.test(p.udHtml()));
+  assert.ok(isPopup(p) && /We couldn’t reach the payment service/.test(p.udHtml()));
   assert.doesNotMatch(p.udHtml(), LIST);
   p.w.offersFail = false;
   await p.dlg("retry"); // now there is something to sell: the pop-up becomes the page
@@ -1040,7 +1040,7 @@ test("B-4: an error reached from the page: every way out goes back to the trip, 
     p.w.checkoutFails = 409; // the account changed, and it can't be read again
     p.w.offersFail = true;
     await p.dlg("pay");
-    assert.ok(isPage(p) && /We couldn't reach payments\. Nothing was saved\./.test(p.udHtml()), how);
+    assert.ok(isPage(p) && /We couldn’t reach the payment service\. Nothing was saved\./.test(p.udHtml()), how);
     assert.doesNotMatch(p.udHtml(), LIST);
     await leave(p);
     assert.deepEqual([p.ud.open, p.hist.i], [false, 3], how);
@@ -1074,7 +1074,7 @@ test("B-4: another trip is on screen when a payment completes: that page offers 
     await p.dlg("pay");
     await p.click("pick", HAND); // the trip under the page changes, at the same address
     await p.complete();
-    assert.ok(isPage(p) && /Your paid trip is waiting on your account/.test(p.udHtml()), how);
+    assert.ok(isPage(p) && /You have a paid trip waiting on your account/.test(p.udHtml()), how);
     assert.doesNotMatch(p.udHtml(), LIST);
     await leave(p);
     assert.deepEqual([p.ud.open, p.hist.i], [false, 3], how + " closes it");
@@ -1550,15 +1550,15 @@ test("account read: what A owned, already read, is kept by neither way of signin
 // The line under the trip's button, in its bar (the trip page's round 3, owner 2026-12-03): what saving or unlocking adds, for what the
 // account is known to have (quiz.js UNLOCK_LINE, unlockLine). A built trip's account is read only at Unlock (a hand-checked trip's
 // as it is shown), so until then a built trip has the line that is true whatever the account has (TRIP_LINE).
-const MORE_LINE = "Save it, change anything, get every place in the guide."; // a hand-checked trip (Premium unlocks it), or a built trip's bundle (Premium in it)
+const MORE_LINE = "Save it, change anything and get every place in the guide."; // a hand-checked trip (Premium unlocks it), or a built trip's bundle (Premium in it)
 const TRIP_LINE = "Save it to Trips and change anything."; // a built trip alone: the account has Premium, or it isn't read yet
-const CREDIT_LINE = "Save it at no charge: you’ve paid for a trip.";
+const CREDIT_LINE = "Save it at no charge. You’ve already paid for a trip.";
 const FREE_LINE = "This trip is free.";
 const HAND21 = "south-island-in-21-days-from-christchurch", BUILT21 = "built-christchurch-21-loop";
 const CHCH = (days, more) => ({ ...ANSWERS("christchurch", "christchurch", days), ...more });
 const withFree = (...keys) => ({ ...data, templates: data.templates.map((t) => (keys.includes(t.key) ? { ...t, free: true } : t)) });
 const line = (p) => (p.html().match(/<p class="q-lead" id="q-unlock-line">([^<]*)<\/p>/) || [])[1];
-const OWNED_LINE = "Included with your Premium, yours to change.";
+const OWNED_LINE = "Included with your Premium and yours to change.";
 const acts = (p) => p.html().match(/<p class="q-act">.*?<\/p>/g) || [];
 // what the trip view shows: which view is on, the day that's open, and all of it
 const view = (p) => ({ cls: p.tv.className, html: p.tv.innerHTML });
@@ -1788,7 +1788,7 @@ test("E-3: a retry saves nothing until it is paid for: the account, the offers o
       if (fails === "checkoutFails") p.w.checkoutFails = 500;
       await p.click("unlock");
       if (fails === "checkoutFails") await p.dlg("pay");
-      assert.match(fails === "checkoutFails" ? p.text("u-err") : p.udHtml(), /We couldn't reach payments/, name);
+      assert.match(fails === "checkoutFails" ? p.text("u-err") : p.udHtml(), /We couldn’t reach the payment service/, name);
       for (const act of ["save", "replace"]) await p.click(act);
       p.w.offersFail = p.w.entFails = false;
       p.w.checkoutFails = 0;
@@ -1944,8 +1944,8 @@ test("E-3: a late Premium answer after they've moved on doesn't draw that screen
 
 // ---- Fix round 1, BF-1: no request can hold anyone, and a save with no clear answer is looked for before it is sent again ----
 // The clock is the test's (wait), calls can hang, and the server keeps trips and paid trips by its real rules.
-const NONE_SAVED = "We couldn't reach payments. Nothing was saved.";
-const JUST_AGAIN = "We couldn't reach payments. Try again.";
+const NONE_SAVED = "We couldn’t reach the payment service. Nothing was saved.";
+const JUST_AGAIN = "We couldn’t reach the payment service. Try again.";
 const UNSURE = "Your trip is paid for, but we couldn't check that it was saved. Try again at no charge.";
 const UNSURE_OWNED = "We couldn't check that your trip was saved. Try again.";
 const OVERLAP = /Those dates overlap your trip in Kiwi Guide\. Go back and pick another month\. Your paid trip is kept for it\./;
@@ -2653,7 +2653,7 @@ async function saysFor(p, key) {
   await p.click("unlock");
   if (/Replace it/.test(p.html())) { await p.click("replace"); }
   await p.wait(31000);
-  const said = (p.udHtml().match(/We couldn't reach payments\.[^<]*/) || ["(" + p.udHtml().slice(0, 200) + ")"])[0];
+  const said = (p.udHtml().match(/We couldn’t reach the payment service\.[^<]*/) || ["(" + p.udHtml().slice(0, 200) + ")"])[0];
   p.w.hangs = [];
   await p.dlg("later");
   await p.wait(700);
@@ -2963,7 +2963,7 @@ test("BF-5: each time the page opens or changes, focus is on its title; a checko
     p.ud.scrollTop = 120;
     p.w.release();
     await tick(20);
-    assert.match(p.text("u-err"), /We couldn't reach payments/);
+    assert.match(p.text("u-err"), /We couldn’t reach the payment service/);
     assert.deepEqual([p.focus, p.ud.kid("pay").off, p.ud.scrollTop], ["pay", false, 120], "back on Unlock, with no jump");
   }
   // they moved it (to Terms) while it was out: it stays
@@ -2999,7 +2999,7 @@ test("BF-6: Replace or Keep over a couldn't reach payments pop-up: Keep closes b
   for (const act of ["keep", "replace"]) {
     const p = await atTrip({ trips: OLD_TRIP(), hangs: [{ on: "GET TRIPS", when: "lost" }] });
     await p.click("unlock");
-    assert.ok(isPopup(p) && /We couldn't reach payments/.test(p.udHtml()));
+    assert.ok(isPopup(p) && /We couldn’t reach the payment service/.test(p.udHtml()));
     await p.dlg("retry");
     assert.match(p.html(), /Your account already has a trip/);
     assert.ok(p.ud.open, "the pop-up is still under the question: closing it there would end the unlock");
@@ -3022,7 +3022,7 @@ test("BF-7: the pop-ups keep the page's rules: nothing closes one while a step r
     await p.dlg("retry");
     for (let n = 0; n < 3; n++) {
       await leave(p);
-      assert.ok(isPopup(p) && /We couldn't reach payments/.test(p.udHtml()), how + ": Try again is running");
+      assert.ok(isPopup(p) && /We couldn’t reach the payment service/.test(p.udHtml()), how + ": Try again is running");
       assert.ok(["retry", "later"].every((b) => p.ud.kid(b).off), how + ": its buttons are off");
     }
     p.w.release();
@@ -3119,7 +3119,7 @@ test("BF-8: after the form: the payment has to show before anything is saved, th
 });
 
 // ---- Fix round 1, BF-9 to BF-13 (from the review of the sample page) ----
-const OWNED_LINE_3 = "Included with your Premium, yours to change.";
+const OWNED_LINE_3 = "Included with your Premium and yours to change.";
 const accountReads = (p) => p.w.asked.filter((x) => x.startsWith("GET COMMERCE/entitlements")).length;
 
 test("BF-9: a tap on its way as the page or a pop-up closes reaches nothing under it, whichever way it closes; keys work at once, taps again after 450 ms, and nothing stays blocked", async () => {
@@ -3396,7 +3396,7 @@ test("F-2, F-3: the account step's title says their trip comes next (nothing the
   await p.click("mode", "signin");
   assert.deepEqual([title(), lead()], ["Sign in and we’ll build your trip", "Use your Kiwi Guide account. New here? " + to("create", "Create account")], "signing in");
   await p.click("mode", "forgot");
-  assert.deepEqual([title(), lead()], ["Reset your password", "We will email you a link to choose a new password."], "resetting a password");
+  assert.deepEqual([title(), lead()], ["Reset your password", "We’ll email you a link to choose a new password."], "resetting a password");
   assert.doesNotMatch(p.html(), /build your trip/, "nothing about the trip while resetting a password");
   await p.click("mode", "create");
   assert.equal(title(), "Create your free account and we’ll build your trip");
@@ -3674,7 +3674,7 @@ test("G-2 (fix round 1): the Driving box says what the trip aims for, beside the
   const drive = (p) => { const m = why(p).match(/#car"\/><\/svg><\/span><span><b>([^<]*)<\/b>, ([^<]*)<\/span><\/li>/); return m ? m[1] + ", " + m[2] : undefined; }; // (the Driving row: its car)
   const qt12 = { ...ANSWERS("queenstown", "queenstown", 12), band: "fortnight" };
   for (const [answers, key, line] of [
-    [qt12, "built-queenstown-12-loop", "Some driving, so drives are kept moderate where possible."],
+    [qt12, "built-queenstown-12-loop", "Some driving, so drives are kept to a medium length where possible."],
     [{ ...qt12, drive: 120 }, "built-queenstown-12-loop", "A little driving, so drives are kept short where possible."],
     [{ ...qt12, drive: 360 }, "built-queenstown-12-loop", "Happy to drive, so longer drives are fine."],
     // hand-checked: not planned with the driving answer, so no Driving box, whatever the answer
@@ -3786,7 +3786,7 @@ test("G-3, G-4: How it works comes after What's included, as a numbered list; th
   p = await atTrip({ checkoutFails: 500 });
   await p.click("unlock");
   await p.dlg("pay");
-  assert.match(p.text("u-err"), /We couldn't reach payments/);
+  assert.match(p.text("u-err"), /We couldn’t reach the payment service/);
   sells(p, "a checkout that failed keeps the page as it was, its error in the bar"); // B-3: the page stays, its button tries again
 });
 
@@ -4522,7 +4522,7 @@ function service() {
 }
 // what was charged (and kept), refunded, saved and spent, and the sessions that could still be paid
 const ledger = (sv) => ({ charged: sv.sessions.filter((s) => s.state === "paid" && !s.refunded).length, refunded: sv.sessions.filter((s) => s.refunded).length, saved: Object.values(sv.accts).reduce((t, a) => t + a.trips.length, 0), spent: sv.spends.length, payable: sv.sessions.filter((s) => s.state === "open").length });
-const WAIT = "Your payment went through and will show on your account shortly. Try again to check again.";
+const WAIT = "Your payment went through and will show on your account shortly. Try again in a moment.";
 const CREDIT = "You've paid for a trip that isn't saved yet. Unlock this one at no charge.";
 const evCount = (p, name) => p.w.events.filter((e) => e[0] === name).length;
 // what a tab says now, in short; and nothing it shows says, or suggests, what was charged (H-1)
@@ -4880,7 +4880,7 @@ test("H-1: whatever fails, on a fresh page (a reload, or another device) after a
     "checkout: 500": (sv) => { sv.answer = () => res(500, { ok: false, error: "internal" }); },
     "checkout: the connection drops": lost("POST COMMERCE/checkout"),
   };
-  const SAYS = [/^We couldn't reach payments\. Nothing was saved\.$/, /^the price, \$\d+\.00: (We couldn't reach payments\. Nothing was saved\.|A payment on this account is still being confirmed\. Try again in a minute\.)$/]; // (fix round 1, M5)
+  const SAYS = [/^We couldn’t reach the payment service\. Nothing was saved\.$/, /^the price, \$\d+\.00: (We couldn’t reach the payment service\. Nothing was saved\.|A payment on this account is still being confirmed\. Try again in a minute\.)$/]; // (fix round 1, M5)
   for (const paidFor of [BUILT4, HAND]) for (const unlocks of [BUILT4, HAND]) for (const [what, fail] of Object.entries(FAILS)) {
     const name = "paid for " + (paidFor === HAND ? "Premium" : "a trip") + ", then " + (unlocks === HAND ? "a hand-checked trip" : "a built trip") + " on a fresh page, " + what;
     const sv = service(), first = await sv.tab(A, paidFor);
@@ -5080,7 +5080,7 @@ test("I1: with tripview.js lost on the way (one dropped request), Unlock still s
   const lost = await run({ code: (c) => c.replace(pub("tripview.js"), "") }), whole = await run({});
   assert.match(lost.p.tv.innerHTML, /Your days would not show\. Reload the page to see them\./, "the trip page says so (tripview.js lost)");
   assert.match(lost.page, /<button type="button" class="q-cta" data-u="pay">Unlock for \$20\.00<\/button>/, "the price");
-  assert.doesNotMatch(lost.page, /u-days-h|q-strip|We couldn't reach payments/, "no day strip, and no failure");
+  assert.doesNotMatch(lost.page, /u-days-h|q-strip|We couldn’t reach the payment service/, "no day strip, and no failure");
   assert.ok(lost.page.includes(SHOTS_PART) && lost.page.includes(HOW_IT_WORKS + FAQ_PART), "the rest of the page as ever");
   assert.ok(whole.page.includes(DAYS_PART), "(with the trip view: its days)");
   assert.equal(lost.page, whole.page.replace(/<section class="q-more"><h3 id="u-days-h">.*?<\/section>/, ""), "the same page, less the day strip");

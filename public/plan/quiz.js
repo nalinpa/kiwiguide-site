@@ -8,10 +8,10 @@ var PHOTO = "https://api.blacksands.app/images/southislandguide/";
 var TOWNS = [
   { id: "queenstown", out: "Fly out of Queenstown", name: "Queenstown", sub: "Lakes, mountains and Milford Sound", fact: "Lake and mountains in every direction and more adventure than you could pack into a month.", img: PHOTO + "a6904a0d-2c8e-4f25-b533-e51241d6665e.webp", site: "skyline-queenstown-gondola-and-luge" },
   { id: "christchurch", out: "Fly out of Christchurch", name: "Christchurch", sub: "The Garden City, Tekapo and Kaikōura", fact: "A garden city with fresh energy, great food and a lively bar scene, and the beach and the Port Hills both close by.", img: PHOTO + "2f5a12e0-dfbc-4fcd-a7bc-f86ca3e0e0dd.webp" },
-  { id: "picton", out: "Take the ferry back to Wellington", name: "Picton", sub: "Off the ferry from Wellington", fact: "A laid-back harbour town at the edge of the Marlborough Sounds with boat trips, bush walks and wineries close by.", img: PHOTO + "7711e2f4-268e-4f3e-ab25-30d72a357cbe.webp", site: "queen-charlotte-track-day-walk" },
+  { id: "picton", out: "Take the ferry back to Wellington", name: "Picton", sub: "Off the ferry and into the Marlborough Sounds", fact: "A laid-back harbour town at the edge of the Marlborough Sounds with boat trips, bush walks and wineries close by.", img: PHOTO + "7711e2f4-268e-4f3e-ab25-30d72a357cbe.webp", site: "queen-charlotte-track-day-walk" },
   // Larnach Castle, Moturoa / Rabbit Island, Stirling Point (Bluff): featured places in each town
   // more: behind the start screen's "Other towns" button (the owner, 2026-11-23)
-  { id: "dunedin", out: "Fly out of Dunedin", name: "Dunedin", sub: "Wildlife, castles and steep streets", fact: "A southern city with real character and a wild peninsula where albatross, penguins and seals live just out of town.", img: PHOTO + "6bdb19f2-c7e1-4601-bfd2-0c4265831f74.webp", site: "larnach-castle", more: true },
+  { id: "dunedin", out: "Fly out of Dunedin", name: "Dunedin", sub: "Wildlife, a castle and steep streets", fact: "A southern city with real character and a wild peninsula where albatross, penguins and seals live just out of town.", img: PHOTO + "6bdb19f2-c7e1-4601-bfd2-0c4265831f74.webp", site: "larnach-castle", more: true },
   { id: "nelson", out: "Fly out of Nelson", name: "Nelson", sub: "Golden beaches and Abel Tasman", fact: "The sunniest spot in the country with golden beaches and Abel Tasman a short drive away.", img: PHOTO + "8d44a03a-d3ba-4c71-ba59-a25faf23e4b5.webp", site: "moturoa-rabbit-island", more: true },
   { id: "invercargill", out: "Fly out of Invercargill", name: "Invercargill", sub: "The far south: Bluff and the Catlins", fact: "Friendly and unhurried and your way in to Bluff, the Catlins and the ferry across to Stewart Island.", img: PHOTO + "a2f24963-ec1c-4a10-a50c-31733b302595.webp", site: "stirling-point-bluff", more: true },
 ];
@@ -456,12 +456,12 @@ function driveLine(minutes, limit) {
 // What a trip aims for with the driving answer (owner, 2026-12-02: "the trips attempt to keep driving lower or mid tier depending
 // on their choices"): an aim, not a cap (the route search only costs a day's minutes over the answer, builder.js step), and no
 // hours, so nothing to set against a day's own figure
-var DRIVE_AIM = { 120: "so drives are kept short where possible.", 240: "so drives are kept moderate where possible.", 360: "so longer drives are fine." };
+var DRIVE_AIM = { 120: "so drives are kept short where possible.", 240: "so drives are kept to a medium length where possible.", 360: "so longer drives are fine." };
 var DRIVE_SAID = { 120: "A little driving", 240: "Some driving", 360: "Happy to drive" };
 // What the pace does to every trip, built or hand-checked (builder.js personalise): Easy takes a busy day's longest walk out
 // (more than three stops, two walks or more: the longest that isn't featured, never its only walk; the quiz's own words); no other pace
 // takes a walk out (so Some walking's days keep theirs); Lots of walking gives a day with no walk of two hours or more one, from its towns, when one fits.
-var PACE_WHY = { easy: "so a busy day skips its longest walk.", some: "so your days keep their walks.", hikes: "so a day with no long walk gets one where it fits." };
+var PACE_WHY = { easy: "so a busy day skips its longest walk.", some: "so your days keep their walks.", hikes: "so any day without a long walk gets one where it fits." };
 
 // "Why this trip?" (G-2, owner 2026-12-02; reasons, round 3): up to four rows, { label, said, line }: their answer (said), then
 // what the trip does with it, each true of the trip t as built (its final days) for the answers st; look(id) is a place. label
@@ -487,7 +487,7 @@ function whyBoxes(t, st, look) {
     if (c.into && st.into.indexOf(c.into) >= 0 && has("category", c.into)) picked.push(labelOf(INTO, c.into));
     if (c.act && st.activities.indexOf(c.act) >= 0 && t.missing.indexOf(c.act) < 0 && has("activities", c.act)) picked.push(labelOf(ACTIVITIES, c.act));
   });
-  if (picked.length) boxes.push({ label: "Interests", said: picked.length > 3 ? picked.slice(0, 3).join(", ") + " and " + (picked.length - 3) + " more" : and(picked), line: "so the trip picks places like these first." });
+  if (picked.length) boxes.push({ label: "Interests", said: picked.length > 3 ? picked.slice(0, 3).join(", ") + " and " + (picked.length - 3) + " more" : and(picked), line: "so we pick places like these first." });
   var eats = has("category", "Food");
   if (st.food === eats) boxes.push(eats ? { label: "Food", said: "Food tips", line: "so each day keeps its places to eat." } : { label: "Food", said: "No food tips", line: "so places to eat are left out." });
   return boxes;
@@ -495,14 +495,14 @@ function whyBoxes(t, st, look) {
 
 // The price dialog's "What's included" (the app's paywall list, owner 2026-12-02): the custom trip only when a built trip is
 // sold, the rest only when Premium comes with it. offer: the unlock's ({ offer: "premium" }, or "trip" with bundle when
-// Premium is in it); n: the hand-checked trips, counted from the trip list.
+// Premium is in it); n: the hand-checked trips, counted from the trip list (no line says it since the copy pass, 2026-12-07).
 var INCLUDED = [
-  { trip: true, name: "Your custom trip", line: "Built from your answers, saved to Trips, yours to change." },
+  { trip: true, name: "Your custom trip", line: "Built from your answers, saved to Trips and yours to change." },
   { name: "Every place in the guide", line: "The full write-up, opening hours and reviews for every place, not just Christchurch." },
-  { name: "Every suggested trip", line: "All {N} hand-checked trips, from a day in one town to three weeks around the island." },
-  { name: "Plan your own trips", line: "Start from scratch or from a suggested trip, and add any place." },
-  { name: "Change anything", line: "Reorder a day, move stops between days, change how many days." },
-  { name: "Every place on the map", line: "See what's near you, wherever you are." },
+  { name: "Every suggested trip", line: "All our hand-checked trips, from a day in one town to three weeks around the island." },
+  { name: "Plan your own trips", line: "Start from scratch or from a suggested trip and add any place." },
+  { name: "Change anything", line: "Reorder a day, move stops between days or change how many days." },
+  { name: "Every place on the map", line: "See what’s near you wherever you are." },
 ];
 function includedFor(offer, n) {
   var premium = offer.offer === "premium" || offer.bundle === true;
@@ -570,7 +570,7 @@ if (typeof document !== "undefined") (function () {
   // Paused wins on every way in (a reload, a link back from Google or Apple, an old address): nothing below runs, so no trip
   // is built, no sign-in or save request goes out, and no later render can replace this page.
   if (PAUSED) {
-    root.innerHTML = '<div class="q-done"><h1 tabindex="-1">Building trips is paused</h1><p class="q-lead">We\'ll be back shortly. In the meantime, get the Kiwi Guide app.</p>' +
+    root.innerHTML = '<div class="q-done"><h1 tabindex="-1">Building trips is paused</h1><p class="q-lead">We’ll be back shortly. In the meantime get the Kiwi Guide app.</p>' +
       '<a class="badge" href="' + APP + '"><img src="/img/app-store-badge-black.svg" alt="Download Kiwi Guide on the App Store" width="162" height="54"></a></div>';
     history.replaceState(null, "", location.pathname + location.search); // a sign-in answer in the address bar goes too
     if (bar && bar.parentNode) bar.parentNode.hidden = true;
@@ -696,7 +696,7 @@ if (typeof document !== "undefined") (function () {
   // - trip: a built trip alone (the account has Premium already; or it isn't read yet, and every built trip's unlock leaves the
   //   account with Premium: the bundle has it, and the trip alone is sold only to an account with it)
   // - credit: a trip paid for already, saved at no charge (WORDS.credit); owned: a hand-checked trip with Premium; free: its template's
-  var UNLOCK_LINE = { more: "Save it, change anything, get every place in the guide.", trip: "Save it to Trips and change anything.", credit: "Save it at no charge: you’ve paid for a trip.", owned: "Included with your Premium, yours to change.", free: "This trip is free." };
+  var UNLOCK_LINE = { more: "Save it, change anything and get every place in the guide.", trip: "Save it to Trips and change anything.", credit: "Save it at no charge. You’ve already paid for a trip.", owned: "Included with your Premium and yours to change.", free: "This trip is free." };
   function unlockLine(t) {
     var o = tripOffer(t, acctEnt);
     return UNLOCK_LINE[o.kind === "free" || o.kind === "owned" || o.kind === "credit" ? o.kind : t.kind === "suggested" || o.bundle ? "more" : "trip"];
@@ -876,7 +876,7 @@ if (typeof document !== "undefined") (function () {
         '<button type="button" class="q-cta q-next" data-act="next">' + esc(b.next) + "</button>";
     },
     season: function () {
-      return '<div class="q-ask q-ask-long"><h1 tabindex="-1">When are you travelling?</h1><p class="q-lead">Southern hemisphere seasons!</p></div>' +
+      return '<div class="q-ask q-ask-long"><h1 tabindex="-1">When are you travelling?</h1><p class="q-lead">Summer here is December to February.</p></div>' +
         SEASONS.map(function (s) { return choice(s.label, s.hint + ". " + s.feel, "season", s.id, st.season === s.id); }).join("") +
         choice("Not sure yet", "Set your dates later in the app.", "season", "unsure", st.season === "unsure");
     },
@@ -929,7 +929,7 @@ if (typeof document !== "undefined") (function () {
         '<button type="button" class="q-round q-round-yes" data-act="yes" aria-label="Yes, add ' + what + '" aria-describedby="q-card-n q-card-line"><svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.3 3 4.5 6.7 4.5c2.1 0 3.5 1.2 4.3 2.4h2c.8-1.2 2.2-2.4 4.3-2.4 3.7 0 5.8 3.8 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg>Yes</button></div>';
     },
     food: function () {
-      return '<div class="q-ask"><h1 tabindex="-1">Food tips?</h1><p class="q-lead">Cafés and places to eat, placed along each day.</p></div>' +
+      return '<div class="q-ask"><h1 tabindex="-1">Food tips?</h1><p class="q-lead">Cafés and places to eat along each day.</p></div>' +
         choice("Yes", "Add the good places to eat", "food", "yes", st.food === true) + choice("No", "Just the places to see", "food", "no", st.food === false);
     },
     heard: function () {
@@ -1005,7 +1005,7 @@ if (typeof document !== "undefined") (function () {
       var mode = acct.mode, home = town(st.start), w = whenLabel(st.days), open = mode === "forgot" || !!(acct.open || acct.email || acct.error);
       var to = function (m, label) { return '<button type="button" class="q-link" data-act="mode" data-val="' + m + '">' + label + "</button>"; };
       var title = mode === "forgot" ? "Reset your password" : mode === "signin" ? "Sign in and we’ll build your trip" : "Create your free account and we’ll build your trip";
-      var lead = mode === "forgot" ? "We will email you a link to choose a new password." : mode === "signin" ? "Use your Kiwi Guide account. New here? " + to("create", "Create account") : "Already have one? " + to("signin", "Sign in");
+      var lead = mode === "forgot" ? "We’ll email you a link to choose a new password." : mode === "signin" ? "Use your Kiwi Guide account. New here? " + to("create", "Create account") : "Already have one? " + to("signin", "Sign in");
       // (where it goes kept whole, or broken before the arrow, never after it)
       var trip = '<div class="q-paytrip q-acct-trip"><img src="' + esc(home.img) + '" alt="" width="640" height="360"><div><p>' + esc(home.name + (st.end === st.start ? " loop" : " →\u00a0" + town(st.end).name)) +
         '</p><p><span class="q-nb">' + esc((whenOf(st, new Date()) || {}).date ? w : days(st.days) + (w ? " · " + w : "")) + "</span></p></div></div>";
@@ -1713,7 +1713,7 @@ if (typeof document !== "undefined") (function () {
     "<figcaption>A place in the app: its photo, directions and the full write-up.</figcaption></figure></section>";
   // Questions, each answer as the terms (/terms/, section 2) and this page's code have it
   var FAQ = '<section class="q-more"><h3>Questions</h3><div class="q-faq">' + [
-    ["Is it a subscription?", "No. It's one payment, not a subscription."],
+    ["Is it a subscription?", "No. You pay once."],
     ["Do I need the app?", "Yes. Your trip and everything included are in the Kiwi Guide app. It's free, for iPhone and iPad."], // (Android is named only in its own notice: F-1)
     ["Can I change my dates?", "Yes, in the app. Open Trips and change them there."],
     ["Who takes the payment?", "Stripe, in US dollars. Its payment form opens on this page."],
@@ -1788,7 +1788,7 @@ if (typeof document !== "undefined") (function () {
     if (g.busy()) return setTimeout(runFinish, 300); // a form that completes while another step is answering
     if (!mine(u)) { // another trip is on screen: this unlock's trip is not saved and nothing is spent (a payment stays in `pendings`)
       u.failed = true; // it can be closed, every way
-      showU('<h2 id="u-h">Unlock this trip</h2><p class="q-error" role="alert">Your paid trip is waiting on your account. Close this and unlock the trip on screen with it.</p>' + buttons('<button type="button" class="q-cta" data-u="close">Close</button>', ""));
+      showU('<h2 id="u-h">Unlock this trip</h2><p class="q-error" role="alert">You have a paid trip waiting on your account. Close this and use it to unlock the trip on screen.</p>' + buttons('<button type="button" class="q-cta" data-u="close">Close</button>', ""));
       return;
     }
     u.stage = "finish"; u.failed = false; u.again = runFinish;
@@ -1896,10 +1896,10 @@ if (typeof document !== "undefined") (function () {
     u.failed = true;
     var late = u.paidOnce || (u.offer && u.offer.kind === "credit");
     var text = err && err.error === "grant_pending" ? (u.stage === "checkout" ? "A payment on this account is still being confirmed. Try again in a minute." // a pay tap's answer: a payment from elsewhere, perhaps another device's (fix round 1, M5)
-      : "Your payment went through and will show on your account shortly. Try again to check again.")
+      : "Your payment went through and will show on your account shortly. Try again in a moment.")
       : u.stage === "finish" && u.lost.length && err && err.status === 0 ? (late ? "Your trip is paid for, but we couldn't check that it was saved. Try again at no charge." : "We couldn't check that your trip was saved. Try again.")
       : u.stage === "finish" ? (late ? (err && err.status === 409 && err.error === "date_overlap" ? saveErrorMessage(409, "date_overlap") + " Your paid trip is kept for it." : "Your trip is paid for but isn't saved yet. Try again and it will be saved at no charge.") : saveErrorMessage(err && err.status, err && err.error))
-      : "We couldn't reach payments. " + (cantSay[u.uid] ? "Try again." : "Nothing was saved.");
+      : "We couldn’t reach the payment service. " + (cantSay[u.uid] ? "Try again." : "Nothing was saved.");
     if (u.stage === "checkout") { // the page stays, and its button tries again: focus goes back to it, if it was lost when the button went off
       uErr(text);
       var pay = ud.querySelector('[data-u="pay"]'), on = document.activeElement;
@@ -1928,7 +1928,7 @@ if (typeof document !== "undefined") (function () {
   // the server about it, then goes on with next (the account read again, or the save that waited for it).
   function showPaidWait(u, next) {
     u.again = next || runPrepare; u.failed = true;
-    showU('<h2 id="u-h">Unlock this trip</h2><p class="q-error" role="alert">Your payment went through and will show on your account shortly. Try again to check again.</p>' +
+    showU('<h2 id="u-h">Unlock this trip</h2><p class="q-error" role="alert">Your payment went through and will show on your account shortly. Try again in a moment.</p>' +
       buttons('<button type="button" class="q-cta" data-u="retry">Try again</button>', '<button type="button" class="q-again" data-u="close">Close</button>'));
   }
 

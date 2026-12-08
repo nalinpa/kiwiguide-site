@@ -6,8 +6,8 @@ var PHOTO = "https://api.blacksands.app/images/southislandguide/";
 // its photo shows, which that break leaves out of its photos (Christchurch's tram isn't featured). sub: the start screen card's
 // line, one short line to take in at a glance before the tap
 var TOWNS = [
-  { id: "queenstown", out: "Fly out of Queenstown", name: "Queenstown", sub: "Lakes, mountains and Milford Sound", fact: "Lake and mountains in every direction and more adventure than you could pack into a month.", img: PHOTO + "a6904a0d-2c8e-4f25-b533-e51241d6665e.webp", site: "skyline-queenstown-gondola-and-luge" },
-  { id: "christchurch", out: "Fly out of Christchurch", name: "Christchurch", sub: "The Garden City, Tekapo and Kaikōura", fact: "A garden city with fresh energy, great food and a lively bar scene, and the beach and the Port Hills both close by.", img: PHOTO + "2f5a12e0-dfbc-4fcd-a7bc-f86ca3e0e0dd.webp" },
+  { id: "queenstown", out: "Fly out of Queenstown", name: "Queenstown", sub: "Lakes, mountains and Milford Sound", fact: "Lake and mountains in every direction and more adventure than you could pack into a month.", img: PHOTO + "83c8fb79-67b4-43a7-a0cc-de7a7b82b9b1.webp", site: "skyline-queenstown-gondola-and-luge" },
+  { id: "christchurch", out: "Fly out of Christchurch", name: "Christchurch", sub: "The Garden City, Tekapo and Kaikōura", fact: "A garden city with fresh energy, great food and a lively bar scene, and the beach and the Port Hills both close by.", img: PHOTO + "d0b04f9f-6230-4ca0-aa7d-7192a27d06e0.webp" },
   { id: "picton", out: "Take the ferry back to Wellington", name: "Picton", sub: "Off the ferry and into the Marlborough Sounds", fact: "A laid-back harbour town at the edge of the Marlborough Sounds with boat trips, bush walks and wineries close by.", img: PHOTO + "7711e2f4-268e-4f3e-ab25-30d72a357cbe.webp", site: "queen-charlotte-track-day-walk" },
   // Larnach Castle, Moturoa / Rabbit Island, Stirling Point (Bluff): featured places in each town
   // more: behind the start screen's "Other towns" button (the owner, 2026-11-23)
@@ -117,11 +117,11 @@ var DECK = [
   { into: "Walks", site: "routeburn-track-day-walk", img: PHOTO + "75144c4e-3c1c-47c3-b1c9-fbe3e9041c51.webp", alt: "A wooden swing bridge on a walking track, leading into misty beech forest", credit: "ShakyIsles, CC BY-SA 4.0, resized" },
   { into: "Nature", act: "wildlife", site: "whale-watch-kaikoura", img: PHOTO + "d07fe98e-0016-4bdd-addc-5f078dc4c73e.webp", alt: "A whale’s tail rising out of the sea, with mountains behind", credit: "Whale Watch Kaikoura" },
   { into: "Water", site: "cruise-milford-small-boat-cruise", img: PHOTO + "67aba220-6978-4ea7-9ea9-5c747da82491.webp", alt: "A small cruise boat on Milford Sound below a sheer, bush-covered mountain wall, with a waterfall to the left", credit: "Great South" },
-  { act: "hot-pools", site: "onsen-hot-pools", img: PHOTO + "af2e0c60-d2be-4628-a5c8-72f8c7a89dd2.webp", alt: "A woman soaking in a cedar hot tub, looking out at mountains in evening light", credit: "Onsen Hot Pools" },
+  { act: "hot-pools", site: "hanmer-springs-thermal-pools-and-spa", img: PHOTO + "cdbfb936-5b50-4d7c-9000-22a7ccdb4e04.webp", alt: "Turquoise thermal pools edged with rocks and bush, under a green shade sail", credit: "Kiwi05, CC BY-SA 3.0, resized" },
   { into: "Culture", site: "toitu-otago-settlers-museum", img: PHOTO + "c2dc5a91-bd45-4279-92eb-140446f5876e.webp", alt: "Two girls walking past a red wall covered in old framed portraits of settlers", credit: "DunedinNZ" },
   { act: "kayaking", site: "marahau-sea-kayaks", img: PHOTO + "bb7b4ee2-3468-46ed-a501-97df6aee549e.webp", alt: "Two people paddling an orange sea kayak past granite boulders in clear green water", credit: "Nelson Tasman" },
   { into: "Attractions", site: "west-coast-treetop-walk", img: PHOTO + "7e5886dd-76f1-4bf9-9c26-883d1b354eb2.webp", alt: "Two people walking along a steel walkway high above the rainforest canopy", credit: "BareKiwi" },
-  { act: "stargazing", site: "dark-sky-project-summit-experience", img: PHOTO + "442f673d-dc53-45e3-bc73-30136399e184.webp", alt: "The Milky Way over Lake Tekapo, with the town’s lights below", credit: "Ekant Veer" },
+  { act: "stargazing", site: "dark-sky-project-summit-experience", img: PHOTO + "79feb9fe-90eb-48c5-853d-b4aaa193c5d7.webp", alt: "The Milky Way over a small observatory dome, with a group of stargazers in silhouette", credit: "Maki Yanagimachi, CC BY 4.0, resized" },
   { into: "Adventure", site: "franz-josef-glacier-heli-hike", img: PHOTO + "ff1293cd-b943-48ed-b68f-d7324dcfe48d.webp", alt: "Five hikers in helmets with ice axes standing on Franz Josef Glacier among towering blue-white ice", credit: "Franz Josef Glacier Guides" },
   { act: "wine", site: "wine-tours-by-bike", img: PHOTO + "4be2fd1c-491d-45fa-8c71-344cd6c7d1cb.webp", alt: "Two cyclists riding a lane between rows of golden autumn vines", credit: "Only Marlborough" },
 ];

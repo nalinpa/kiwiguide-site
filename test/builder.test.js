@@ -1302,11 +1302,11 @@ test("spare days in Dunedin, Christchurch, Nelson, Queenstown or Wānaka if poss
   // (day 12), not one in Christchurch at the start
   const cd = buildTrips(data, pack, { start: "christchurch", end: "dunedin", days: 21, drive: 120, pace: "easy", food: true, ...nature }).find((x) => x.key === "built-christchurch-21-oneway");
   assert.deepEqual(restAt(cd), ["12:queenstown", "19:dunedin", "21:dunedin"]);
-  // even where the day after drives further over the limit (days over it are OK, owner 2026-11-24): Christchurch and back in 7
-  // days at 2 hours a day, Easy, adventure: its spare day in Tekapo is one in Christchurch (day 4), and Tekapo's arrival a day
-  // later drives 3½ hours where it drove 3
+  // (Christchurch and back in 7 days at 2 hours a day, Easy, adventure, was the example of a spare day moved to Christchurch
+  // ahead of a longer drive. It stayed home 6 days of 7, so it now goes out as Some driving would, with no spare day: owner,
+  // 2026-12-09, and the test of that rule below.)
   const cc = buildTrips(data, pack, { start: "christchurch", end: "christchurch", days: 7, drive: 120, pace: "easy", food: true, ...adv }).find((x) => x.kind === "built");
-  assert.deepEqual([restAt(cc), cc.days.filter((d) => d.free).length, cc.days[4].town, cc.days[4].driveMinutes], [["2:christchurch", "4:christchurch", "7:christchurch"], 0, "tekapo", 210]);
+  assert.deepEqual([restAt(cc), cc.days[0].town], [[], "kaikoura"]);
   // a spare day in Nelson, which has no town day: Queenstown to Nelson in 21 days at 6 hours a day, Easy, food on, adventure,
   // ends with one there rather than going on to Kaikōura from Picton and back (on the days before the West Coast ones: with
   // them it loops home from Picton through Abel Tasman, Westport and the Buller Gorge), and without the Milford day (with it the
@@ -1515,4 +1515,18 @@ test("fast", () => {
   const avg = ms / sweep.length;
   console.log(`builder: ${sweep.length} calls, ${avg.toFixed(1)} ms average`);
   assert.ok(avg < 50, avg + " ms");
+});
+
+// Owner, 2026-12-09: Christchurch in 7 days on "A little" driving stayed 6 days in Christchurch ("make this the same even if
+// they have to drive a lot"). A loop that keeps most of its days at home takes the route "Some" driving would.
+test("a loop that would stay home most days on A little driving goes out as Some would, its long days marked", () => {
+  const little = ask({ start: "christchurch", end: "christchurch", days: 7, drive: 120 }).find((o) => o.kind === "built");
+  const some = ask({ start: "christchurch", end: "christchurch", days: 7, drive: 240 }).find((o) => o.kind === "built");
+  const towns = (o) => o.days.map((d) => blockOf(d).endTown);
+  assert.deepEqual(towns(little), towns(some));
+  assert.ok(towns(little).filter((t) => t === "christchurch").length * 2 <= 7, towns(little).join(" > "));
+  assert.ok(little.days.some((d) => d.overLimit), "its days over 2 hours are marked as over the answer");
+  // A loop that stays home just as much on Some keeps its own route (Christchurch in 5 days).
+  const five = (drive) => towns(ask({ start: "christchurch", end: "christchurch", days: 5, drive }).find((o) => o.kind === "built"));
+  assert.deepEqual(five(120), ["christchurch", "christchurch", "tekapo", "christchurch", "christchurch"]);
 });

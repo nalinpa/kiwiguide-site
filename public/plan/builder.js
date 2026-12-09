@@ -868,12 +868,32 @@ function moveEarlier(blocks, pack, look, add) {
 // Suggested trips with the same start and length always come first (over-limit days marked); then the best loop
 // and the best one-way built from the blocks, the one-way only when it scores at least as well as the loop.
 // answers.end, when given, is where the trip finishes: the start for a loop only, another start town for a one-way there only.
+// The days a route spends in its start town: its days that end there, and its free days (null) while it is there.
+function homeDays(blocks, start) {
+  var at = start, n = 0;
+  blocks.forEach(function (b) { if (b) at = b.endTown; if (at === start) n++; });
+  return n;
+}
+function withDrive(ans, drive) {
+  var o = {};
+  Object.keys(ans).forEach(function (k) { o[k] = ans[k]; });
+  o.drive = drive;
+  return o;
+}
+
 function buildTrips(data, pack, ans) {
   var ctx = prepare(data), pts = new Array(ctx.words * 32);
   Object.keys(ctx.stopIx).forEach(function (id) { pts[ctx.stopIx[id]] = fitScore(data.places[id], ans); });
   var loopOk = !ans.end || ans.end === ans.start;
   var ends = !ans.end ? data.starts.filter(function (s) { return s !== ans.start; }) : loopOk ? [] : [ans.end];
   var loop = loopOk ? bestRoute(ctx, ans, [ans.start], pts) : null, oneWay = ends.length ? bestRoute(ctx, ans, ends, pts) : null;
+  // A loop of a week or more that "A little" driving keeps in its start town most of the time takes the route "Some" driving would, when that
+  // one gets out (Christchurch in 7 days stayed 6 days in Christchurch: owner, 2026-12-09, "make this the same even if they
+  // have to drive a lot"). Only the route changes: its longer days are still marked over the answer, and say so.
+  if (loop && ans.end === ans.start && ans.days >= 7 && ans.drive < 240 && homeDays(loop.blocks, ans.start) * 2 > ans.days) {
+    var wider = bestRoute(ctx, withDrive(ans, 240), [ans.start], pts);
+    if (wider && wider.cost < 1e9 && homeDays(wider.blocks, ans.start) * 2 <= ans.days) loop = wider;
+  }
   var built = [];
   if (loop) built.push(loop);
   if (oneWay && (!loop || oneWay.cost <= loop.cost)) built.push(oneWay);

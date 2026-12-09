@@ -6,14 +6,14 @@ var PHOTO = "https://api.blacksands.app/images/southislandguide/";
 // its photo shows, which that break leaves out of its photos (Christchurch's tram isn't featured). sub: the start screen card's
 // line, one short line to take in at a glance before the tap
 var TOWNS = [
-  { id: "queenstown", out: "Fly out of Queenstown", name: "Queenstown", sub: "Lakes, mountains and Milford Sound", fact: "Lake and mountains in every direction and more adventure than you could pack into a month.", img: PHOTO + "83c8fb79-67b4-43a7-a0cc-de7a7b82b9b1.webp", site: "skyline-queenstown-gondola-and-luge" },
-  { id: "christchurch", out: "Fly out of Christchurch", name: "Christchurch", sub: "The Garden City, Tekapo and Kaikōura", fact: "A garden city with fresh energy, great food and a lively bar scene, and the beach and the Port Hills both close by.", img: PHOTO + "d0b04f9f-6230-4ca0-aa7d-7192a27d06e0.webp" },
+  { id: "queenstown", out: "Finish in Queenstown", name: "Queenstown", sub: "Lakes, mountains and Milford Sound", fact: "Lake and mountains in every direction and more adventure than you could pack into a month.", img: PHOTO + "83c8fb79-67b4-43a7-a0cc-de7a7b82b9b1.webp", site: "skyline-queenstown-gondola-and-luge" },
+  { id: "christchurch", out: "Finish in Christchurch", name: "Christchurch", sub: "The Garden City, Tekapo and Kaikōura", fact: "A garden city with fresh energy, great food and a lively bar scene, and the beach and the Port Hills both close by.", img: PHOTO + "d0b04f9f-6230-4ca0-aa7d-7192a27d06e0.webp" },
   { id: "picton", out: "Take the ferry back to Wellington", name: "Picton", sub: "Off the ferry and into the Marlborough Sounds", fact: "A laid-back harbour town at the edge of the Marlborough Sounds with boat trips, bush walks and wineries close by.", img: PHOTO + "7711e2f4-268e-4f3e-ab25-30d72a357cbe.webp", site: "queen-charlotte-track-day-walk" },
   // Larnach Castle, Moturoa / Rabbit Island, Stirling Point (Bluff): featured places in each town
   // more: behind the start screen's "Other towns" button (the owner, 2026-11-23)
-  { id: "dunedin", out: "Fly out of Dunedin", name: "Dunedin", sub: "Wildlife, a castle and steep streets", fact: "A southern city with real character and a wild peninsula where albatross, penguins and seals live just out of town.", img: PHOTO + "6bdb19f2-c7e1-4601-bfd2-0c4265831f74.webp", site: "larnach-castle", more: true },
-  { id: "nelson", out: "Fly out of Nelson", name: "Nelson", sub: "Golden beaches and Abel Tasman", fact: "The sunniest spot in the country with golden beaches and Abel Tasman a short drive away.", img: PHOTO + "8d44a03a-d3ba-4c71-ba59-a25faf23e4b5.webp", site: "moturoa-rabbit-island", more: true },
-  { id: "invercargill", out: "Fly out of Invercargill", name: "Invercargill", sub: "The far south: Bluff and the Catlins", fact: "Friendly and unhurried and your way in to Bluff, the Catlins and the ferry across to Stewart Island.", img: PHOTO + "a2f24963-ec1c-4a10-a50c-31733b302595.webp", site: "stirling-point-bluff", more: true },
+  { id: "dunedin", out: "Finish in Dunedin", name: "Dunedin", sub: "Wildlife, a castle and steep streets", fact: "A southern city with real character and a wild peninsula where albatross, penguins and seals live just out of town.", img: PHOTO + "6bdb19f2-c7e1-4601-bfd2-0c4265831f74.webp", site: "larnach-castle", more: true },
+  { id: "nelson", out: "Finish in Nelson", name: "Nelson", sub: "Golden beaches and Abel Tasman", fact: "The sunniest spot in the country with golden beaches and Abel Tasman a short drive away.", img: PHOTO + "8d44a03a-d3ba-4c71-ba59-a25faf23e4b5.webp", site: "moturoa-rabbit-island", more: true },
+  { id: "invercargill", out: "Finish in Invercargill", name: "Invercargill", sub: "The far south: Bluff and the Catlins", fact: "Friendly and unhurried and your way in to Bluff, the Catlins and the ferry across to Stewart Island.", img: PHOTO + "a2f24963-ec1c-4a10-a50c-31733b302595.webp", site: "stirling-point-bluff", more: true },
 ];
 
 var STEPS = ["start", "band", "days", "finish", "break1", "season", "month", "dates", "pace", "drive", "who", "age", "vibe", "break2", "into", "food", "heard", "account", "choice", "reveal", "done"];
@@ -128,7 +128,7 @@ var DECK = [
 // The second photo break: the first picked vibe in this order, else the last. The site's own photos (docs/photo-sources.md).
 var VIBE_PHOTOS = [
   { vibe: "adventure", img: "/img/photo-shotover-jet-1200.webp", credit: "Photo: Shotover Jet, CC0, via Wikimedia Commons" },
-  { vibe: "nature", img: "/img/photo-diamond-lake-1200.webp", credit: "Photo: Diamond Lake, public domain, via Wikimedia Commons" },
+  { vibe: "nature", img: "/img/photo-wanaka-tree-1200.webp", credit: "Photo: That Wānaka Tree, Keerti Siag photography, CC BY-SA 2.0, resized" },
   { vibe: "relax", img: "/img/photo-gore-bay-1200.webp", credit: "Photo: Cathedral Cliffs, Gore Bay, Michal Klajban, CC BY-SA 4.0, resized" },
   { vibe: "sightseeing", img: "/img/photo-pukaki-1200.webp", credit: "Photo: Lake Pukaki, Francis Vallance (Heritage Warrior), CC BY 2.0, resized" },
 ];
@@ -1526,7 +1526,7 @@ if (typeof document !== "undefined") (function () {
   // the plan's own paywall words (calls made in the plan, 10). paid: under the trip, for every offer; bundle, trip, premium: under
   // What's included, leading into its list (or, for an account with Premium, saying why the list is the trip alone)
   var WORDS = {
-    paid: "Pay once and your trip is saved to your account, ready in the free Kiwi Guide app.",
+    paid: "Pay once and your trip is saved to your account, ready in the Kiwi Guide app.",
     bundle: "You also get all of this in the app:",
     trip: "Your account has Premium already, so you pay for this trip only.",
     premium: "You also get all of this in the app:",
@@ -1692,7 +1692,7 @@ if (typeof document !== "undefined") (function () {
     }).join("") + "</ul>";
   }
   // a numbered list read as one (role: Safari drops an unbulleted list's); the number is a word in the circle, not only its colour
-  var HOW = '<h3>How it works</h3><ol class="q-inc q-how" role="list">' + [["Pay here.", "Then we save your trip to your account."], ["Get the free app.", "For iPhone and iPad. Sign in with the same account."], ["Open Trips.", "Your trip is there, ready to change."]].map(function (s, i) {
+  var HOW = '<h3>How it works</h3><ol class="q-inc q-how" role="list">' + [["Pay here.", "Then we save your trip to your account."], ["Get the app.", "For iPhone and iPad. Sign in with the same account."], ["Open Trips.", "Your trip is there, ready to change."]].map(function (s, i) {
     return '<li><span class="q-n">' + (i + 1) + "</span><span><b>" + s[0] + "</b> " + s[1] + "</span></li>";
   }).join("") + "</ol>";
   // The long page's other parts, each its own <section class="q-more"> (only on the selling page, as the rest).
@@ -1714,7 +1714,7 @@ if (typeof document !== "undefined") (function () {
   // Questions, each answer as the terms (/terms/, section 2) and this page's code have it
   var FAQ = '<section class="q-more"><h3>Questions</h3><div class="q-faq">' + [
     ["Is it a subscription?", "No. You pay once."],
-    ["Do I need the app?", "Yes. Your trip and everything included are in the Kiwi Guide app. It's free, for iPhone and iPad."], // (Android is named only in its own notice: F-1)
+    ["Do I need the app?", "Yes. Your trip and everything included are in the Kiwi Guide app, for iPhone and iPad."], // (Android is named only in its own notice: F-1)
     ["Can I change my dates?", "Yes, in the app. Open Trips and change them there."],
     ["Who takes the payment?", "Stripe, in US dollars. Its payment form opens on this page."],
   ].map(function (q) { return "<details><summary>" + q[0] + "</summary><p>" + q[1] + "</p></details>"; }).join("") + "</div></section>";

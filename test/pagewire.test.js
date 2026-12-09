@@ -3435,8 +3435,8 @@ test("F-1: the paywall says it's for iPhone and iPad; on Android a notice comes 
     assert.ok(body.startsWith('<div class="q-body"><h2 id="u-h">Unlock this trip</h2>' + (android ? '<p class="q-warn">' + NOT_ANDROID + "</p>" : "") + '<div class="q-paytrip">'), name + ": " + body.slice(0, 240)); // (then G-3's trip)
     assert.equal((p.udHtml().match(/Android/g) || []).length, android ? 1 : 0, name + ": once, and only there");
     // (the paywall's round 4: For iPhone and iPad is in How it works and the questions, always; the bar's caption says how it's paid)
-    assert.ok(body.includes("<b>Get the free app.</b> For iPhone and iPad. Sign in with the same account."), name + ": How it works, always");
-    assert.ok(body.includes("<summary>Do I need the app?</summary><p>Yes. Your trip and everything included are in the Kiwi Guide app. It's free, for iPhone and iPad.</p>"), name + ": and the questions");
+    assert.ok(body.includes("<b>Get the app.</b> For iPhone and iPad. Sign in with the same account."), name + ": How it works, always");
+    assert.ok(body.includes("<summary>Do I need the app?</summary><p>Yes. Your trip and everything included are in the Kiwi Guide app, for iPhone and iPad.</p>"), name + ": and the questions");
     assert.match(bar, /<p class="q-once"><b>One payment\. No subscription\.<\/b> <span class="q-secure">Paid via Stripe\.<\/span> <a href="\/terms\/" target="_blank" rel="noopener">Terms<\/a><\/p>/, name + ": the bar, always (Paid via Stripe its own span: very short screens leave it out, styles.css)");
     assert.doesNotMatch(p.html(), /Android|iPhone and iPad/, name + ": not on the trip under it");
   }
@@ -3700,11 +3700,11 @@ const payCard = (html) => { const at = html.indexOf('<div class="q-paytrip">'); 
 const payTrip = (html) => { const c = payCard(html), ps = [...c.matchAll(/<p>(.*?)<\/p>/g)].map((m) => m[1].replace(/<[^>]*>/g, "")); return { name: ps[0], line: ps[1], photos: (c.match(/<img /g) || []).length }; };
 const HOW_IT_WORKS = '<h3>How it works</h3><ol class="q-inc q-how" role="list">' +
   '<li><span class="q-n">1</span><span><b>Pay here.</b> Then we save your trip to your account.</span></li>' +
-  '<li><span class="q-n">2</span><span><b>Get the free app.</b> For iPhone and iPad. Sign in with the same account.</span></li>' +
+  '<li><span class="q-n">2</span><span><b>Get the app.</b> For iPhone and iPad. Sign in with the same account.</span></li>' +
   '<li><span class="q-n">3</span><span><b>Open Trips.</b> Your trip is there, ready to change.</span></li></ol>';
 // the long page's other parts, in their order (quiz.js dayStrip, SHOTS, FAQ), and the line under the trip for every offer
 const DAYS_PART = '<section class="q-more"><h3 id="u-days-h">Your trip, day by day</h3>', SHOTS_PART = '<section class="q-more"><h3>What the app looks like</h3>', FAQ_PART = '<section class="q-more"><h3>Questions</h3>';
-const PAID = "Pay once and your trip is saved to your account, ready in the free Kiwi Guide app.";
+const PAID = "Pay once and your trip is saved to your account, ready in the Kiwi Guide app.";
 const { whyBoxes } = req("../public/plan/quiz.js"), TV = req("../public/plan/tripview.js");
 const WHY_ICON = { Pace: "footprints", Driving: "car", Interests: "camera", Food: "utensils" }; // (the app's icons: tripview.js)
 const cardName = (p, key) => (p.html().match(new RegExp('data-val="' + key + '">.*?<strong>([^<]*)</strong>')) || [])[1];

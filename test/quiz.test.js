@@ -79,7 +79,7 @@ test("where does your trip finish: only the towns the days can reach; the start 
   assert.match(src, /<h1 tabindex="-1">Where does your trip finish\?<\/h1>/);
   assert.match(src, /\(f\.home \? card\(home, "Finish back in " \+ home\.name, "A loop, back where you started", " q-home"\) : ""\)/);
   assert.match(src, /data-act="other-ends"/);
-  assert.deepEqual(Q.TOWNS.map((t) => t.out), ["Fly out of Queenstown", "Fly out of Christchurch", "Take the ferry back to Wellington", "Fly out of Dunedin", "Fly out of Nelson", "Fly out of Invercargill"]);
+  assert.deepEqual(Q.TOWNS.map((t) => t.out), ["Finish in Queenstown", "Finish in Christchurch", "Take the ferry back to Wellington", "Finish in Dunedin", "Finish in Nelson", "Finish in Invercargill"]);
   // a new start asks the finish again; fewer days than the finish needs ask it again; the finish leads to the break
   assert.match(src, /if \(st\.start !== v\) \{ st\.end = null; allEnds = false; \}/);
   assert.match(src, /st\.days = draft; if \(st\.end && minDays\(st\.start, st\.end\) > draft\) st\.end = null; st\.pick = null; save\(\); go\(S\.finish\);/);
@@ -328,10 +328,10 @@ test("breakLine: the start town and days, then the vibe's photo", () => {
   }
   const photo = (vibes) => Q.breakLine(2, { vibes }).img;
   assert.match(photo(["adventure"]), /photo-shotover-jet-/);
-  assert.match(photo(["nature"]), /photo-diamond-lake-/);
+  assert.match(photo(["nature"]), /photo-wanaka-tree-/);
   assert.match(photo(["relax"]), /photo-gore-bay-/);
   assert.match(photo(["sightseeing"]), /photo-pukaki-/);
-  assert.match(photo(["relax", "nature"]), /photo-diamond-lake-/);
+  assert.match(photo(["relax", "nature"]), /photo-wanaka-tree-/);
   const b2 = Q.breakLine(2, { vibes: ["relax"] });
   assert.equal(b2.line, "Over 500 places on the island. Picking the ones that fit you.");
   assert.match(b2.credit, /^Photo: .*Michal Klajban, CC BY-SA 4\.0/);
@@ -990,7 +990,7 @@ test("analytics: paywall_shown, begin_checkout and purchase carry the offer's ow
 test("the price dialog: the label from the offer, the plan's own words", () => {
   assert.match(fn("showPrice"), /priceLabel\(u\.offer\.priceCents, u\.offer\.currency\)/);
   for (const line of [
-    'paid: "Pay once and your trip is saved to your account, ready in the free Kiwi Guide app."',
+    'paid: "Pay once and your trip is saved to your account, ready in the Kiwi Guide app."',
     'bundle: "You also get all of this in the app:"',
     'trip: "Your account has Premium already, so you pay for this trip only."',
     'premium: "You also get all of this in the app:"',

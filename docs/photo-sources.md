@@ -9,7 +9,7 @@ On 23 Nov 2026 the owner OK'd the app's own place photos for the trip quiz's "Wh
 | Used as | Photo | Source | Licence | Credit on page | Checked |
 |---|---|---|---|---|---|
 | Hero (`img/hero-road-*`, the plain photo), share image (`img/og.jpg`, the header art built from it) | "Road towards Mount Cook", Jean-Pierre Brungs (first published on Unsplash), [file page](https://commons.wikimedia.org/wiki/File:Road_towards_Mount_Cook_(Unsplash).jpg), via the app repo's `store/header/` | Wikimedia Commons | CC0 | Courtesy credit in the footer (none required) | 30 Oct 2026, app repo `docs/photo-sources.md` |
-| Features panel (`img/photo-wanaka-tree-*`) | That Wānaka Tree, `wanaka/resized/full/that-wanaka-tree.webp` | Wikimedia Commons | CC BY-SA 2.0 | Keerti Siag photography, CC BY-SA 2.0, resized | 1 Nov 2026 |
+| Features panel; the quiz's nature photo break (`img/photo-wanaka-tree-*`, from 2026-12-09, was Diamond Lake) | That Wānaka Tree, `wanaka/resized/full/that-wanaka-tree.webp` | Wikimedia Commons | CC BY-SA 2.0 | Keerti Siag photography, CC BY-SA 2.0, resized | 1 Nov 2026 |
 | Trips (`img/photo-pukaki-*`) | Lake Pukaki from Peters Lookout, `twizel/resized/full/peters-lookout.webp` | Wikimedia Commons | CC BY 2.0 | Francis Vallance (Heritage Warrior), CC BY 2.0, resized | 1 Nov 2026 |
 | Places strip (`img/photo-gore-bay-*`) | Cathedral Cliffs, Gore Bay, `kaikoura/resized/full/cathedral-cliffs-gore-bay.webp` | Wikimedia Commons | CC BY-SA 4.0 | Michal Klajban, CC BY-SA 4.0, resized | 1 Nov 2026 |
 | Places strip (`img/photo-crown-range-*`) | Crown Range Summit Lookout, `arrowtown/resized/full/crown-range-summit-lookout.webp` | Wikimedia Commons | CC BY-SA 2.0 | BriYYZ, CC BY-SA 2.0, resized | 1 Nov 2026 |

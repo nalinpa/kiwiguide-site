@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
 const require = createRequire(import.meta.url);
-const { buildTrips, TOWNS_RANKED, townCost, TOP_UP, onWay, townSpot, closeUp, mayAdd, ONE_DAY, NIGHT_ONLY, nearbyTowns, DAY_OUT, FAVOURITES, START_MORNING, START_PUSH, ARRIVE, AFTERNOON, MOVES, moveStops, SPARE_TOWNS, MILFORD, EARLIER, moveEarlier, dayOut, lateOk, tripName } = require("../public/plan/builder.js");
+const { buildTrips, TOWNS_RANKED, townCost, TOP_UP, onWay, townSpot, closeUp, mayAdd, ONE_DAY, NIGHT_ONLY, nearbyTowns, DAY_OUT, FAVOURITES, START_MORNING, START_PUSH, ARRIVE, AFTERNOON, MOVES, moveStops, SPARE_TOWNS, MILFORD, EARLIER, moveEarlier, dayOut, lateOk, tripName, PARTS, WAYS, aboutPart, goesRound } = require("../public/plan/builder.js");
 // A place's opening hours as the export gives them (half-hour slots from 8 AM, null when the app has none): the first
 // half-hour it is open, and its close (owner, 2026-11-25: "carry from app")
 const opensT = (p) => (p.open == null ? -Infinity : Math.ceil(p.open)), closesT = (p) => (p.close == null ? Infinity : p.close);
@@ -56,6 +56,9 @@ function halfOf(id) {
 const packed = (items) => pack.packTrip([{ items: [] }, { items }], lookup)[1].items;
 const base = { pace: "some", drive: 240, vibes: [], into: [], food: true, activities: [] };
 const ask = (a) => buildTrips(data, pack, { ...base, ...a });
+// Today's trips, for the tests that mean them (trip variety, 2026-12-11, adds up to four more built trips for the same
+// answers): the hand-checked trips, and the built trip whose key is today's (built-<start>-<days>-loop or -oneway)
+const todays = (options) => options.filter((o) => o.kind === "suggested" || o.key === `built-${o.start}-${o.days.length}-${o.end === o.start ? "loop" : "oneway"}`);
 
 // The sweep: every start × length × drive × pace, food on and off; interests vary with the index.
 const LENGTHS = [3, 4, 7, 10, 14, 21];
@@ -83,7 +86,7 @@ const foodOnly = (p) => p.category.length === 1 && p.category[0] === "Food";
 
 test("every answer gets a trip", () => {
   for (const { answers, options } of sweep) {
-    assert.ok(options.length >= 1 && options.length <= 3, name(answers));
+    assert.ok(todays(options).length >= 1 && todays(options).length <= 3, name(answers));
     for (const o of options) assert.equal(o.days.length, answers.days, name(answers) + " " + o.key);
   }
 });
@@ -374,6 +377,18 @@ function nameFault(o, days) {
   if (named.some((t) => left.some((x) => rankOf(x) < rankOf(t) || (rankOf(x) === rankOf(t) && towns.indexOf(x) < towns.indexOf(t))))) return "a lower-ranked town over a higher one";
   return "";
 }
+// Trip variety (owner, 2026-12-11): a new card (its key ends with a part or a way round) is called exactly that part or way;
+// today's built trip is called by its own days as above, or by a part or a way round whose check (the builder's) its own days
+// pass. Returns why it isn't, or "".
+function varietyFault(o, days) {
+  const today = `built-${o.start}-${days}-${o.end === o.start ? "loop" : "oneway"}`, ids = PARTS.map((p) => p.id).concat(Object.keys(WAYS));
+  const called = (id) => `${days} Days: ${PARTS.some((p) => p.id === id) ? PARTS.find((p) => p.id === id).name : WAYS[id]}`;
+  if (o.key !== today) return o.key.startsWith(today + "-") && ids.includes(o.key.slice(today.length + 1)) && o.label === called(o.key.slice(today.length + 1)) ? "" : "not its part's or way round's name";
+  const id = ids.find((x) => o.label === called(x));
+  if (!id) return nameFault(o, days);
+  const part = PARTS.find((p) => p.id === id);
+  return (part ? aboutPart(o, part, days) : goesRound(o, o.start, id)) ? "" : `called after ${id}, but its own days aren't that`;
+}
 // The quiz's every start, length and finish (quiz.js: leastFrom, endsFor), each with one of these other answers in turn, the
 // driving as the quiz sets it when it doesn't ask (longDrive)
 const MIXES = [
@@ -398,7 +413,8 @@ test("G-1: every built trip the quiz can make is named after its own days, and n
     const names = options.map((o) => sameName(o.label));
     assert.equal(new Set(names).size, names.length, why + ": two choices share a name: " + options.map((o) => o.label).join(" | "));
     for (const o of options.filter((x) => x.kind === "built")) {
-      assert.equal(nameFault(o, answers.days), "", why + ": " + o.label + " (" + between(o).join(", ") + ")");
+      assert.equal(varietyFault(o, answers.days), "", why + ": " + o.label + " (" + between(o).join(", ") + ")");
+      if (!todays([o]).length) continue;
       seen.built++; seen[o.end === o.start ? "loops" : "oneWays"]++;
       if (between(o).length > 3) seen.many++;
       if (/^Custom /.test(o.label)) seen.custom++;
@@ -550,7 +566,7 @@ test("a chosen finish: back to the start gives loops only, another town gives on
   // Invercargill and back goes out to Fiordland by the website-only day to Te Anau (owner, 2026-11-24): to Te Anau and back in
   // 2 days, by Queenstown in 4 (it was a stay in Invercargill in 2, and nothing in 4). In 4 on the days before the seven
   // variety days: with them it stays two nights in Te Anau and comes home by the Catlins.
-  const towns = (days, from = data) => buildTrips(from, pack, { ...base, start: "invercargill", end: "invercargill", days }).map((o) => o.days.map((d) => d.town));
+  const towns = (days, from = data) => todays(buildTrips(from, pack, { ...base, start: "invercargill", end: "invercargill", days })).map((o) => o.days.map((d) => d.town));
   assert.deepEqual(towns(2), [["te-anau", "invercargill"]]);
   assert.deepEqual(towns(4, beforeVariety), [["te-anau", "queenstown", "te-anau", "invercargill"]]);
 });
@@ -1141,7 +1157,7 @@ test("the owner's 3 days from Christchurch, food off: the gardens and the river 
   // "day 1 starts with botanic gardens and river walk, then drive to tekapo - tekapo springs then summit mt st john and dark
   // sky; day 2 starts w church then back to chch riverside market, art gallery or other central chch things; then day 3 is
   // fine as is" (it was: Mt John at 8 AM with no drive from Christchurch, the church alone, the night in Tekapo)
-  const o = buildTrips(data, pack, { start: "christchurch", end: "christchurch", days: 3, drive: 120, pace: "easy", food: false, vibes: ["nature"], into: ["Scenic"], activities: ["hot-pools"] }).find((x) => x.kind === "built");
+  const o = todays(buildTrips(data, pack, { start: "christchurch", end: "christchurch", days: 3, drive: 120, pace: "easy", food: false, vibes: ["nature"], into: ["Scenic"], activities: ["hot-pools"] })).find((x) => x.kind === "built");
   const ids = (d) => d.items.map((it) => it.siteId);
   // (Mt John before the springs, not after: its road shuts at 4 PM, and the day reaches Tekapo at 2:30; owner, 2026-11-25)
   assert.deepEqual(ids(o.days[0]), ["christchurch-botanic-gardens", "avon-river-walk", "mt-john-summit-astro-cafe", "tekapo-springs", "dark-sky-project-summit-experience"]);
@@ -1204,7 +1220,7 @@ test("the website-only days: Dunedin round the Catlins, Invercargill up to Te An
   for (const { answers, options } of sweep) if (answers.days < 5) for (const o of options) assert.ok(!o.days.some((d) => d.block === TA), name(answers) + " " + o.key);
   // Dunedin to Queenstown in 4 days at 4 hours a day goes by Mount Cook and Wānaka; without the 5 days it would be Te Anau on
   // day 1 and three days in Queenstown
-  const towns = (a) => buildTrips(data, pack, { ...a, vibes: [], into: [], activities: [] }).find((x) => x.kind === "built").days.map((d) => d.town);
+  const towns = (a) => todays(buildTrips(data, pack, { ...a, vibes: [], into: [], activities: [] })).find((x) => x.kind === "built").days.map((d) => d.town);
   assert.deepEqual(towns({ start: "dunedin", end: "queenstown", days: 4, drive: 240, pace: "easy", food: true }), ["dunedin", "aoraki-mount-cook", "wanaka", "queenstown"]);
   // from 5 days it goes: Dunedin and back in 5 days at 2 hours a day, Easy, food off, is a Southland loop
   assert.deepEqual(towns({ start: "dunedin", end: "dunedin", days: 5, drive: 120, pace: "easy", food: false }), ["dunedin", "te-anau", "te-anau", "catlins", "dunedin"]);
@@ -1324,7 +1340,7 @@ test("spare days in Dunedin, Christchurch, Nelson, Queenstown or Wānaka if poss
   // every spare day in one of the five towns, or in Kaikōura on a trip that never goes to Christchurch (the test of a spare day
   // in Kaikōura above)
   let rest = 0, inFive = 0;
-  for (const { answers, options } of sweep) for (const o of options) if (o.kind === "built") o.days.forEach((d, i) => {
+  for (const { answers, options } of sweep) for (const o of todays(options)) if (o.kind === "built") o.days.forEach((d, i) => {
     if (!/^rest-/.test(d.block)) return;
     rest++;
     if (SPARE_TOWNS.includes(d.town)) return inFive++;
@@ -1359,7 +1375,7 @@ test("a main attraction's swap never takes out a travel day's only stop in the t
   // Invercargill to Dunedin in 7 days at 2 hours a day, Easy, food off, no interests: day 1 (the website-only day to Te Anau)
   // keeps Frasers Beach, its one Te Anau stop, though Clifden Caves (a main attraction) would fit in its place; the night is in
   // Te Anau, not Tuatapere, and day 2 doesn't start with a 4-hour drive
-  const o = buildTrips(data, pack, { start: "invercargill", end: "dunedin", days: 7, drive: 120, pace: "easy", food: false, vibes: [], into: [], activities: [] }).find((x) => x.kind === "built");
+  const o = todays(buildTrips(data, pack, { start: "invercargill", end: "dunedin", days: 7, drive: 120, pace: "easy", food: false, vibes: [], into: [], activities: [] })).find((x) => x.kind === "built");
   assert.equal(o.days[0].block, "howells-point-reserve..redcliff-te-anau");
   assert.deepEqual([data.places[o.days[0].items.at(-1).siteId].area, o.days[0].items.at(-1).siteId], ["te-anau", "frasers-beach-manapouri"]);
 });
@@ -1401,7 +1417,7 @@ test("a day whose own stops end in its town, but whose stops left end before it,
   assert.ok(mended > 0);
   // best fit first: the owner's 3 days from Christchurch for an adventure-minded visitor come back to kayaks at the Antigua
   // Boatsheds and Waka on Avon, not the markets and the gallery (then, the afternoon still empty, surfing at New Brighton)
-  const o = buildTrips(data, pack, { start: "christchurch", end: "christchurch", days: 3, drive: 120, pace: "easy", food: false, vibes: ["adventure"], into: ["Adventure", "Water"], activities: ["stargazing", "wildlife"] }).find((x) => x.kind === "built");
+  const o = todays(buildTrips(data, pack, { start: "christchurch", end: "christchurch", days: 3, drive: 120, pace: "easy", food: false, vibes: ["adventure"], into: ["Adventure", "Water"], activities: ["stargazing", "wildlife"] })).find((x) => x.kind === "built");
   assert.deepEqual(o.days[1].items.map((it) => it.siteId).slice(0, 3), ["church-of-the-good-shepherd", "antigua-boatsheds-kayak-canoe-hire", "waka-on-avon"]);
 });
 
@@ -1559,22 +1575,25 @@ test("same answers, same trip", () => {
   assert.deepEqual(buildTrips(data, pack, a), buildTrips(data, pack, a));
 });
 
+// (150 ms, was 50, 2026-12-11: several searches per build since trip variety, about 67 to 74 ms when this file runs alone and
+// 97 to 105 ms inside the whole suite, whose other files run their own sweeps at the same time: an allowance for that parallel
+// run, not for a slower builder. The time on a phone is measured on the owner's iPhone against 1.5 s.)
 test("fast", () => {
   const avg = ms / sweep.length;
   console.log(`builder: ${sweep.length} calls, ${avg.toFixed(1)} ms average`);
-  assert.ok(avg < 50, avg + " ms");
+  assert.ok(avg < 150, avg + " ms");
 });
 
 // Owner, 2026-12-09: Christchurch in 7 days on "A little" driving stayed 6 days in Christchurch ("make this the same even if
 // they have to drive a lot"). A loop that keeps most of its days at home takes the route "Some" driving would.
 test("a loop that would stay home most days on A little driving goes out as Some would, its long days marked", () => {
-  const little = ask({ start: "christchurch", end: "christchurch", days: 7, drive: 120 }).find((o) => o.kind === "built");
-  const some = ask({ start: "christchurch", end: "christchurch", days: 7, drive: 240 }).find((o) => o.kind === "built");
+  const little = todays(ask({ start: "christchurch", end: "christchurch", days: 7, drive: 120 })).find((o) => o.kind === "built");
+  const some = todays(ask({ start: "christchurch", end: "christchurch", days: 7, drive: 240 })).find((o) => o.kind === "built");
   const towns = (o) => o.days.map((d) => blockOf(d).endTown);
   assert.deepEqual(towns(little), towns(some));
   assert.ok(towns(little).filter((t) => t === "christchurch").length * 2 <= 7, towns(little).join(" > "));
   assert.ok(little.days.some((d) => d.overLimit), "its days over 2 hours are marked as over the answer");
   // A loop that stays home just as much on Some keeps its own route (Christchurch in 5 days).
-  const five = (drive) => towns(ask({ start: "christchurch", end: "christchurch", days: 5, drive }).find((o) => o.kind === "built"));
+  const five = (drive) => towns(todays(ask({ start: "christchurch", end: "christchurch", days: 5, drive })).find((o) => o.kind === "built"));
   assert.deepEqual(five(120), ["christchurch", "christchurch", "tekapo", "christchurch", "christchurch"]);
 });

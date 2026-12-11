@@ -174,10 +174,104 @@ function freeNeeded(ctx, towns, targets, days, freeOk) {
 }
 function freeCap(days) { return Math.floor(days / 4); }
 
+// Trip variety (owner, 2026-12-11, the sample trips page approved): for the same answers, beside today's trip, a trip about
+// each part of the island and, for a loop of two weeks or more, the whole island either way round; five cards at most.
+// The parts, in the cards' order (a tie in their driving goes to the first). Every town a day ends in is in one, or is
+// Christchurch (test/variety.test.js).
+var PARTS = [
+  { id: "north", name: "Top of the South", towns: ["kaikoura", "picton", "nelson", "abel-tasman", "golden-bay"] },
+  { id: "west", name: "West Coast", towns: ["westport", "greymouth", "hokitika", "franz-josef", "fox-glacier", "haast"] },
+  { id: "lakes", name: "Southern Lakes", towns: ["wanaka", "queenstown", "te-anau"] },
+  { id: "high", name: "Aoraki and Tekapo", towns: ["tekapo", "aoraki-mount-cook"] },
+  { id: "south", name: "Deep South", towns: ["dunedin", "catlins", "invercargill"] },
+];
+function partOf(town) { for (var i = 0; i < PARTS.length; i++) if (PARTS[i].towns.indexOf(town) >= 0) return PARTS[i].id; return null; }
+// Round the island clockwise on the map (Christchurch sits between the last and the first); anticlockwise is this reversed.
+var RING = ["high", "south", "lakes", "west", "north"];
+var WAYS = { anticlockwise: "Round the Island, Anticlockwise", clockwise: "Round the Island, Clockwise" };
+// partReward, ringReward: what a night towards the aim takes off a route's cost, far over any drive's; same: two trips whose
+// longest run of nights' towns in order is this share of the days or more follow the same route; most: cards at most;
+// ringDays: the shortest loop that goes round the island; ringParts: the fewest parts it reaches, the start town's own
+// counting; share: the most of the days a part's search rewards.
+var VARIETY = { partReward: 1000, ringReward: 1000, same: 0.8, most: 5, ringDays: 14, ringParts: 4, share: 0.5 };
+// The fewest nights in a part that make a trip about it (a third of the days, at least 2), and the most its search rewards.
+function leastNights(days) { return Math.max(2, Math.ceil(days / 3)); }
+function mostNights(days) { return Math.max(leastNights(days), Math.ceil(days * VARIETY.share)); }
+// The search's aim (search, step and bestRoute take one or none; with none they are as they were): a part's towns, the cap on
+// its rewards and the reward;
+function partAim(part, days) {
+  var on = {};
+  part.towns.forEach(function (t) { on[t] = true; });
+  return { part: on, cap: mostNights(days), reward: VARIETY.partReward };
+}
+// or a way round from the start town: each town's place in the order a loop meets the parts that way, its own part left out.
+function ringAim(start, way) {
+  var ring = way === "clockwise" ? RING : RING.slice().reverse(), own = partOf(start), at = ring.indexOf(own), order = {};
+  var seq = own ? ring.slice(at + 1).concat(ring.slice(0, at)) : ring;
+  PARTS.forEach(function (p) { var i = seq.indexOf(p.id); if (i >= 0) p.towns.forEach(function (t) { order[t] = i; }); });
+  return { order: order, reward: VARIETY.ringReward };
+}
+// The aim's part of a step from route s to route t by block b (null: a spare day, which earns nothing). s.aim counts, from 0.
+// A part: the reward for the first arrival in each of its towns, and for each of a town's own days the first time it is used,
+// up to the cap; driving back into a town earns nothing (without this the search drove to and fro to collect nights).
+// Round the island: the reward for the first night in the next part round, or the one after it (s.aim: how far round); as
+// much again on the cost for a part further back or further ahead, for driving into a town a second time (home at the end is
+// the one return), and for driving out of the start town once the trip is under way.
+function aimStep(aim, ans, s, t, b) {
+  if (!aim || !b) return;
+  var town = b.endTown, stay = b.startTown === town;
+  if (aim.part) {
+    if (aim.part[town] && s.aim < aim.cap && (stay ? !s.uses[b.ix] : s.seen.indexOf("|" + town + "|") < 0)) { t.aim = s.aim + 1; t.cost -= aim.reward; }
+    return;
+  }
+  if (stay) return;
+  if (b.startTown === ans.start && s.seen !== "|" + ans.start + "|") t.cost += aim.reward;
+  if (town !== ans.start && s.seen.indexOf("|" + town + "|") >= 0) t.cost += aim.reward;
+  var i = aim.order[town];
+  if (i === undefined) return;
+  if (i === s.aim || i === s.aim + 1) { t.aim = i + 1; t.cost -= aim.reward; }
+  else if (i !== s.aim - 1) t.cost += aim.reward; // (a night on in the part just reached is neither)
+}
+// A finished trip (buildTrips) is about a part with at least leastNights of its nights there and no other part with more.
+// Part trips may come home and go out again (otherwise a long trip to a small part sat at home for days).
+function aboutPart(trip, part, days) {
+  var per = {};
+  trip.days.forEach(function (d) { var p = partOf(d.town); if (p) per[p] = (per[p] || 0) + 1; });
+  var n = per[part.id] || 0;
+  return n >= leastNights(days) && Object.keys(per).every(function (p) { return per[p] <= n; });
+}
+// A finished trip goes round the island `way` when it meets the parts in that order (the next part, or the one after it; a
+// night back in the part just left is fine), reaches at least ringParts of them (the start town's own counting), and drives
+// into no town twice (home at the end is the one return).
+function goesRound(trip, start, way) {
+  var order = ringAim(start, way).order, at = 0, wrong = false, met = {}, runs = [];
+  if (partOf(start)) met[partOf(start)] = true;
+  trip.days.forEach(function (d) {
+    if (runs[runs.length - 1] !== d.town) runs.push(d.town);
+    var i = order[d.town];
+    if (i === undefined) return;
+    met[partOf(d.town)] = true;
+    if (i === at || i === at + 1) at = i + 1;
+    else if (i !== at - 1) wrong = true;
+  });
+  var twice = runs.some(function (x, k) { return x === start ? k > 0 && k < runs.length - 1 : runs.indexOf(x) < k; });
+  return !wrong && !twice && Object.keys(met).length >= VARIETY.ringParts;
+}
+// Two finished trips follow the same route when the longest run of nights' towns they share, in order, is `same` of the
+// days or more: not day by day, so a trip one day out of step is still the same route.
+function sameRoute(a, b) {
+  var row = new Array(b.days.length + 1).fill(0);
+  a.days.forEach(function (x) {
+    var diag = 0;
+    b.days.forEach(function (y, j) { var up = row[j + 1]; row[j + 1] = x.town === y.town ? diag + 1 : Math.max(up, row[j]); diag = up; });
+  });
+  return row[b.days.length] >= VARIETY.same * Math.max(a.days.length, b.days.length);
+}
+
 // The best route of exactly ans.days days from ans.start to one of `targets`, as a beam search over the blocks.
 // mode 0: at most a quarter of the days free and never two in a row, in towns that have a town day; 1 (last resort): free
-// days anywhere, no cap.
-function search(ctx, ans, targets, mode, pts) {
+// days anywhere, no cap. aim: what else the route is for (aimStep), or none.
+function search(ctx, ans, targets, mode, pts, aim) {
   var n = ans.days, start = ans.start, cap = mode === 1 ? n : freeCap(n);
   var freeOk = function (t) { return mode === 1 || !!ctx.stays[t] || SPARE_TOWNS.indexOf(t) >= 0; };
   var towns = Object.keys(ctx.out).concat(targets, [start]);
@@ -187,7 +281,7 @@ function search(ctx, ans, targets, mode, pts) {
     return t[town] !== undefined && free + t[town] <= cap;
   };
   if (!can(n, start, 0, false)) return null;
-  var states = [{ town: start, cost: 0, key: "", seq: [], uses: new Uint8Array(ctx.blocks.length), mask: new Uint32Array(ctx.words), seen: "|" + start + "|", last: null, prevBlock: null, home: 0, free: 0, wasFree: false }];
+  var states = [{ town: start, cost: 0, key: "", seq: [], uses: new Uint8Array(ctx.blocks.length), mask: new Uint32Array(ctx.words), seen: "|" + start + "|", last: null, prevBlock: null, home: 0, free: 0, wasFree: false, aim: 0 }];
   for (var day = 0; day < n; day++) {
     var rem = n - day - 1, next = [];
     states.forEach(function (s) {
@@ -203,12 +297,12 @@ function search(ctx, ans, targets, mode, pts) {
       if (freeOk(s.town) && !s.wasFree && can(rem, s.town, s.free + 1, true)) { moves.push(null); fresh = true; } // never two free days in a row
       moves.forEach(function (b) {
         if (b && fresh && s.uses[b.ix]) return; // a block again only when nothing else is left
-        next.push(step(ctx, ans, s, b, pts));
+        next.push(step(ctx, ans, s, b, pts, aim));
       });
     });
-    var perTown = {};
+    var perTown = {}, beam = aim && aim.order ? BEAM * 3 : BEAM; // round the island: the right way round earns nothing on its first days
     next.sort(cheaper);
-    states = next.filter(function (s) { perTown[s.town] = (perTown[s.town] || 0) + 1; return perTown[s.town] <= BEAM; });
+    states = next.filter(function (s) { perTown[s.town] = (perTown[s.town] || 0) + 1; return perTown[s.town] <= beam; });
   }
   var loop = targets.length === 1 && targets[0] === start;
   states.forEach(function (s) { if (loop && s.home) s.cost -= COST.revisit; });
@@ -229,8 +323,9 @@ function townCost(town, seen, free) {
   return pref < 0 || seen.indexOf("|" + town + "|") < 0 ? -COST.town * pref : 0;
 }
 
-function step(ctx, ans, s, b, pts) {
-  var t = { town: s.town, cost: s.cost, key: s.key + "|" + (b ? b.id : "~"), seq: s.seq.concat([b]), uses: s.uses, mask: s.mask, seen: s.seen, last: b, prevBlock: s.prevBlock, home: s.home, free: s.free, wasFree: !b };
+function step(ctx, ans, s, b, pts, aim) {
+  var t = { town: s.town, cost: s.cost, key: s.key + "|" + (b ? b.id : "~"), seq: s.seq.concat([b]), uses: s.uses, mask: s.mask, seen: s.seen, last: b, prevBlock: s.prevBlock, home: s.home, free: s.free, wasFree: !b, aim: s.aim };
+  aimStep(aim, ans, s, t, b);
   if (!b) { t.cost += COST.free + townCost(s.town, s.seen, true); t.free++; return t; }
   t.town = b.endTown;
   t.cost += townCost(b.endTown, s.seen, false);
@@ -255,10 +350,10 @@ function step(ctx, ans, s, b, pts) {
   return t;
 }
 
-function bestRoute(ctx, ans, targets, pts) {
+function bestRoute(ctx, ans, targets, pts, aim) {
   for (var mode = 0; mode < 2; mode++) {
-    var r = search(ctx, ans, targets, mode, pts);
-    if (r && mode === 1) r.cost += 1e9; // free days in a town with no town day: worse than any long drive
+    var r = search(ctx, ans, targets, mode, pts, aim);
+    if (r && mode === 1) { r.cost += 1e9; r.lastResort = true; } // free days in a town with no town day: worse than any long drive
     if (r) return r;
   }
   return null;
@@ -448,8 +543,9 @@ function personalise(data, pack, ans, route) {
   route.blocks.forEach(function (b) {
     if (b && b.items.length) { visited[b.startTown] = visited[b.endTown] = true; b.items.forEach(function (it) { visited[places[it.siteId].area] = true; }); }
   });
+  var filledFrom = []; // where the traveller was before each day when it was filled (retime)
   var dayOf = function (b, bi) {
-    var prevLast = lastBefore(bi);
+    var prevLast = filledFrom[bi] = lastBefore(bi);
     // where this day leads on to: tomorrow's first stop (the first that stays when food is off), else tomorrow's town, else the
     // finish; none on a rest day, which is based in its town, not travelling, so the direction rule doesn't hold it (owner, 2026-11-24)
     var nb = route.blocks[bi + 1], nf = nb && nb.items.filter(function (it) { return ans.food || !foodOnly(places[it.siteId]); })[0];
@@ -632,8 +728,23 @@ function personalise(data, pack, ans, route) {
   // An afternoon still empty then takes more in the day's town (AFTERNOON), in order, once every day has had its own (a whole
   // rest day before half a day). The night is in the town, so the places head for its middle. A favourite not twice in a day,
   // nor the day after it was had.
+  // A day timed again from where the traveller now is before it, when that has changed since the day was filled (a day before
+  // it took more): a stop the builder added that this pushes past its end (6 PM, its close) goes; only the day's own stops and
+  // the evening place run later (not for Lots of walking, left as it was for now)
+  var at = function (it) { return it && it.siteId + "@" + it.slotIndex + "+" + it.durationSlots; };
+  var retime = function (bi, from, items) {
+    if (at(from) === at(filledFrom[bi]) || fits(pack, look, from, items)) return items; // (the same place and time: it still fits)
+    items = packDay(pack, look, from, items);
+    if (ans.pace === "hikes") return items;
+    var own = {};
+    route.blocks[bi].items.forEach(function (it) { own[it.siteId] = true; });
+    return packDay(pack, look, from, items.filter(function (it) {
+      return own[it.siteId] || it.siteId === ARRIVE.evening[days[bi].town] || it.slotIndex + it.durationSlots <= Math.min(addEnd(places[it.siteId], ans.pace), closes(places[it.siteId]));
+    }));
+  };
   route.blocks.forEach(function (b, bi) {
-    var items = days[bi].items, prevLast = lastBefore(bi), last = items[items.length - 1];
+    // (timed again first: an afternoon fill moves no other stop, so it can't go into a day that no longer fits, trip variety 2026-12-11)
+    var prevLast = lastBefore(bi), items = retime(bi, prevLast, days[bi].items), last = items[items.length - 1];
     var lastEnd = function () { var l = items[items.length - 1]; return l.slotIndex + l.durationSlots; };
     if (!last || places[last.siteId].area !== b.endTown || lastEnd() >= AFTERNOON.before) return;
     var heart = townSpot(data, pack, b.endTown), had = items.concat(bi ? days[bi - 1].items : []);
@@ -654,6 +765,7 @@ function personalise(data, pack, ans, route) {
       items = tryAdd(pack, look, prevLast, items, walks, b.startTown, walks.length, heart, undefined, townSpot(data, pack, b.startTown), items.length, null, ans.pace) || items;
     }
     items.forEach(function (it) { used[it.siteId] = true; });
+    filledFrom[bi] = prevLast;
     days[bi] = { town: days[bi].town, block: days[bi].block, items: items.map(function (it) {
       return { siteId: it.siteId, siteName: it.siteName, slotIndex: it.slotIndex, durationSlots: it.durationSlots, timeLabel: it.timeLabel, durationLabel: it.durationLabel };
     }) };
@@ -662,19 +774,7 @@ function personalise(data, pack, ans, route) {
   // day that follows it can change: the final check again, then the day's drive against the limit.
   days.forEach(function (d, bi) {
     if (d.free) return;
-    var from = lastBefore(bi), items = d.items;
-    if (!fits(pack, look, from, items)) {
-      items = packDay(pack, look, from, items); // timed again from there
-      // a stop the builder added that this pushes past its end (6 PM, its close) goes: only the day's own stops and the
-      // evening place run later (not for Lots of walking, left as it was for now)
-      if (ans.pace !== "hikes") {
-        var own = {};
-        route.blocks[bi].items.forEach(function (it) { own[it.siteId] = true; });
-        items = packDay(pack, look, from, items.filter(function (it) {
-          return own[it.siteId] || it.siteId === ARRIVE.evening[d.town] || it.slotIndex + it.durationSlots <= Math.min(addEnd(places[it.siteId], ans.pace), closes(places[it.siteId]));
-        }));
-      }
-    }
+    var from = lastBefore(bi), items = retime(bi, from, d.items);
     while (items.length && !fits(pack, look, from, items)) items = packDay(pack, look, from, items.slice(0, -1));
     if (!items.length) { days[bi] = { town: d.town, block: d.block, free: true, items: [] }; return; }
     d.items = items;
@@ -726,15 +826,16 @@ function spareDays(data, ans, blocks) {
   return out;
 }
 
+// A filled trip's driving over the visitor's limit: its days over it, and its minutes over it in all.
+function overBy(q, ans) {
+  var n = { days: 0, mins: 0 };
+  q.days.forEach(function (d) { if (d.overLimit) { n.days++; n.mins += d.driveMinutes - ans.drive; } });
+  return n;
+}
 // A filled trip (personalise's result) that drives more over the visitor's limit than another: more days over it, or more
 // minutes over it in all (a day already over can't get longer either).
 function drivesMore(q, than, ans) {
-  var over = function (x) {
-    var n = { days: 0, mins: 0 };
-    x.days.forEach(function (d) { if (d.overLimit) { n.days++; n.mins += d.driveMinutes - ans.drive; } });
-    return n;
-  };
-  var a = over(q), b = over(than);
+  var a = overBy(q, ans), b = overBy(than, ans);
   return a.days > b.days || a.mins > b.mins;
 }
 
@@ -766,6 +867,16 @@ function milfordDay(data, pack, ans, r, p) {
     var stay = at >= 0 && i >= at && r.blocks.slice(at, i + 1).every(here);
     return stay || (b.rest && ans.days >= MILFORD.pullDays);
   }, false, function (k, at) { return r.blocks.slice(at, k + 1).every(here) ? rank(r.blocks[k]) : 3; });
+}
+// A route with both the Milford day and the Doubtful Sound day, Doubtful Sound first (a Southern Lakes trip uses every Te Anau
+// day: trip variety, 2026-12-11), has the two change places before its days are filled: Milford first, as above. Both are
+// Te Anau to Te Anau, so the route still chains, across two stays there as well.
+function milfordFirst(blocks) {
+  var ids = blocks.map(function (b) { return b && b.id; }), m = ids.indexOf(MILFORD.day), d = ids.indexOf(DOUBTFUL.day);
+  if (m < 0 || d < 0 || d > m) return blocks;
+  blocks = blocks.slice();
+  blocks[d] = blocks.splice(m, 1, blocks[d])[0];
+  return blocks;
 }
 
 // A sound's day (`cruise`, the place id; `day`, the block) the day after the trip first arrives in Te Anau, after any Milford
@@ -871,9 +982,10 @@ function moveEarlier(blocks, pack, look, add) {
   return blocks;
 }
 
-// buildTrips(data, pack, answers) -> up to three trip options, best first.
+// buildTrips(data, pack, answers) -> up to five trip options, best first.
 // Suggested trips with the same start and length always come first (over-limit days marked); then the best loop
-// and the best one-way built from the blocks, the one-way only when it scores at least as well as the loop.
+// and the best one-way built from the blocks, the one-way only when it scores at least as well as the loop; then, when
+// the answers have a finish, trip variety's (PARTS).
 // answers.end, when given, is where the trip finishes: the start for a loop only, another start town for a one-way there only.
 // The days a route spends in its start town: its days that end there, and its free days (null) while it is there.
 function homeDays(blocks, start) {
@@ -912,32 +1024,82 @@ function buildTrips(data, pack, ans) {
     var stay = { id: "stay-" + ans.start, startTown: ans.start, endTown: ans.start, driveMinutes: 0, items: [] };
     built.push({ cost: 0, end: ans.start, blocks: new Array(ans.days).fill(stay), stay: true });
   }
+  // Trip variety: when the answers have a finish, a route for each way round the island (a loop of ringDays or more), then
+  // one for each part, each with its key's ending, its name and its place among equals (rank: after today's trip)
+  var extras = [];
+  if (ans.end) {
+    if (ans.end === ans.start && ans.days >= VARIETY.ringDays) ["anticlockwise", "clockwise"].forEach(function (way, i) {
+      var r = bestRoute(ctx, ans, [ans.end], pts, ringAim(ans.start, way));
+      if (r) { r.way = way; r.suffix = way; r.what = WAYS[way]; r.rank = PARTS.length + i; extras.push(r); }
+    });
+    PARTS.forEach(function (p, i) {
+      var r = bestRoute(ctx, ans, [ans.end], pts, partAim(p, ans.days));
+      if (r) { r.part = p; r.suffix = p.id; r.what = p.name; r.rank = i; extras.push(r); }
+    });
+  }
   // Every free day of a built route (a last-resort route's too: Dunedin and back in 3 days, review 2026-11-23) is a rest day
   // ("rest-<town>", owner 2026-11-24), spent in the town it is in and filled from the town's places like any town day, or
   // out to a nearby town and back; one in Kaikōura is a night in Hanmer or a day in Christchurch first (spareDays).
-  built.forEach(function (r) {
+  built.concat(extras).forEach(function (r) {
     var at = ans.start;
     r.blocks = spareDays(data, ans, r.blocks).map(function (b) {
       if (b) { at = b.endTown; return b; }
       return { id: "rest-" + at, startTown: at, endTown: at, driveMinutes: 0, items: [], rest: true };
     });
-    r.blocks = moveEarlier(r.blocks, pack, function (id) { return data.places[id]; }, true);
-  });
-  built.forEach(function (r) {
+    r.blocks = moveEarlier(milfordFirst(r.blocks), pack, function (id) { return data.places[id]; }, true);
     r.kind = "built";
-    r.key = "built-" + ans.start + "-" + ans.days + "-" + (r.end === ans.start ? "loop" : "oneway"); // (its name comes from its final days: tripName)
+    r.key = "built-" + ans.start + "-" + ans.days + "-" + (r.end === ans.start ? "loop" : "oneway") + (r.suffix ? "-" + r.suffix : ""); // (its name comes from its final days: tripName)
   });
   var suggested = data.templates.filter(function (t) { return t.start === ans.start && t.blockIds.length === ans.days; }).map(function (t) {
     var look = function (id) { return data.places[id]; };
     var blocks = moveEarlier(moveStops(t.key, t.blockIds.map(function (id) { return ctx.byId[id]; }), pack, look), pack, look);
     return { kind: "suggested", key: t.key, label: t.label, blocks: blocks, end: blocks[blocks.length - 1].endTown };
   }).filter(function (r) { return !ans.end || r.end === ans.end; });
-  return suggested.concat(built).slice(0, 3).map(function (r) {
+  // A built route block for block the same as one already filled in this call (trip variety: a part's search often comes
+  // out as today's route) takes that one's days, not filled again: the filling is pure, so they would be the same.
+  var filled = {};
+  var finish = function (r) {
+    var same = r.kind === "built" && !r.stay && r.blocks.map(function (b) { return b.id; }).join(">");
+    if (same && filled[same]) return { kind: r.kind, key: r.key, label: filled[same].label, start: ans.start, end: r.end, days: filled[same].days, missing: filled[same].missing };
+    var t = fill(r);
+    if (same) filled[same] = { label: t.label, days: t.days, missing: t.missing };
+    return t;
+  };
+  var fill = function (r) {
     var p = personalise(data, pack, ans, r);
     if (r.stay && p.days.some(function (d) { return d.free; })) return null; // the town ran out of places
     if (r.kind === "built" && !r.stay) p = moveEmpty(data, pack, ans, r, doubtfulDay(data, pack, ans, r, milfordDay(data, pack, ans, r, p)));
     return { kind: r.kind, key: r.key, label: r.kind === "built" ? tripName(data, ans, p.days, r.end) : r.label, start: ans.start, end: r.end, days: p.days, missing: p.missing };
-  }).filter(Boolean);
+  };
+  var trips = suggested.concat(built).slice(0, 3).map(finish).filter(Boolean);
+  if (!extras.length) return trips;
+  // Trip variety's cards: today's trips (rank -1, never cut), then each extra route finished as today's are and dropped when
+  // it is a last resort, isn't about its part, doesn't go round that way, or follows the same route as a card already kept
+  // (round the island is checked before the parts, so a whole-island trip is called that and not after a part it passes
+  // through). The same route as today's built trip: that trip takes the dropped one's name, once, when its own days pass the
+  // same check (Invercargill in 10 days on A little: the Deep South's route, but today's days have more nights in the lakes).
+  var cards = trips.map(function (t) { return { trip: t, rank: -1, today: t.kind === "built" }; });
+  extras.forEach(function (r) {
+    if (r.lastResort) return;
+    var t = finish(r), isIt = function (x) { return r.part ? aboutPart(x, r.part, ans.days) : goesRound(x, ans.start, r.way); };
+    if (!isIt(t)) return;
+    t.label = ans.days + " Days: " + r.what;
+    for (var i = 0; i < cards.length; i++) if (sameRoute(cards[i].trip, t)) {
+      if (cards[i].today && !cards[i].named && isIt(cards[i].trip)) { cards[i].named = true; cards[i].trip.label = t.label; }
+      return;
+    }
+    cards.push({ trip: t, rank: r.rank });
+  });
+  // Hand-checked first, in their order; then the built by how well they fit the driving answer (fewest days over it, then
+  // fewest minutes over it; ties: today's trip, the parts in PARTS' order, anticlockwise, clockwise). Five at most: the
+  // last new cards go.
+  cards.forEach(function (c) { c.over = overBy(c.trip, ans); });
+  cards.sort(function (a, b) {
+    var x = a.trip.kind === "built", y = b.trip.kind === "built";
+    return x - y || (x ? a.over.days - b.over.days || a.over.mins - b.over.mins || a.rank - b.rank : 0);
+  });
+  for (var k = cards.length - 1; cards.length > VARIETY.most; k--) if (cards[k].rank >= 0) cards.splice(k, 1);
+  return cards.map(function (c) { return c.trip; });
 }
 
-if (typeof module !== "undefined") module.exports = { buildTrips: buildTrips, TOWNS_RANKED: TOWNS_RANKED, townCost: townCost, TOP_UP: TOP_UP, onWay: onWay, townSpot: townSpot, closeUp: closeUp, mayAdd: mayAdd, ONE_DAY: ONE_DAY, NIGHT_ONLY: NIGHT_ONLY, nearbyTowns: nearbyTowns, DAY_OUT: DAY_OUT, FAVOURITES: FAVOURITES, START_MORNING: START_MORNING, START_PUSH: START_PUSH, ARRIVE: ARRIVE, AFTERNOON: AFTERNOON, MOVES: MOVES, moveStops: moveStops, SPARE_TOWNS: SPARE_TOWNS, MILFORD: MILFORD, EARLIER: EARLIER, moveEarlier: moveEarlier, dayOut: dayOut, lateOk: lateOk, tripName: tripName };
+if (typeof module !== "undefined") module.exports = { buildTrips: buildTrips, PARTS: PARTS, partOf: partOf, WAYS: WAYS, VARIETY: VARIETY, leastNights: leastNights, mostNights: mostNights, aboutPart: aboutPart, goesRound: goesRound, prepare: prepare, search: search, step: step, bestRoute: bestRoute, TOWNS_RANKED: TOWNS_RANKED, townCost: townCost, TOP_UP: TOP_UP, onWay: onWay, townSpot: townSpot, closeUp: closeUp, mayAdd: mayAdd, ONE_DAY: ONE_DAY, NIGHT_ONLY: NIGHT_ONLY, nearbyTowns: nearbyTowns, DAY_OUT: DAY_OUT, FAVOURITES: FAVOURITES, START_MORNING: START_MORNING, START_PUSH: START_PUSH, ARRIVE: ARRIVE, AFTERNOON: AFTERNOON, MOVES: MOVES, moveStops: moveStops, SPARE_TOWNS: SPARE_TOWNS, MILFORD: MILFORD, EARLIER: EARLIER, moveEarlier: moveEarlier, dayOut: dayOut, lateOk: lateOk, tripName: tripName };

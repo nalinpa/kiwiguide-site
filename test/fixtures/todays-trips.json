@@ -1,5 +1,6 @@
 [
  {
+  "mix": "base",
   "start": "christchurch",
   "end": "christchurch",
   "days": 4,
@@ -13,6 +14,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "christchurch",
   "end": "christchurch",
   "days": 4,
@@ -26,6 +28,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "christchurch",
   "end": "christchurch",
   "days": 7,
@@ -39,6 +42,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "christchurch",
   "end": "christchurch",
   "days": 7,
@@ -52,6 +56,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "christchurch",
   "end": "christchurch",
   "days": 10,
@@ -70,6 +75,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "christchurch",
   "end": "christchurch",
   "days": 10,
@@ -88,6 +94,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "christchurch",
   "end": "christchurch",
   "days": 14,
@@ -106,6 +113,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "christchurch",
   "end": "christchurch",
   "days": 14,
@@ -124,6 +132,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "christchurch",
   "end": "christchurch",
   "days": 21,
@@ -142,6 +151,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "christchurch",
   "end": "christchurch",
   "days": 21,
@@ -160,6 +170,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "queenstown",
   "end": "queenstown",
   "days": 4,
@@ -178,6 +189,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "queenstown",
   "end": "queenstown",
   "days": 4,
@@ -196,6 +208,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "queenstown",
   "end": "queenstown",
   "days": 7,
@@ -209,6 +222,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "queenstown",
   "end": "queenstown",
   "days": 7,
@@ -222,6 +236,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "queenstown",
   "end": "queenstown",
   "days": 10,
@@ -240,6 +255,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "queenstown",
   "end": "queenstown",
   "days": 10,
@@ -258,6 +274,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "queenstown",
   "end": "queenstown",
   "days": 14,
@@ -276,6 +293,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "queenstown",
   "end": "queenstown",
   "days": 14,
@@ -294,6 +312,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "queenstown",
   "end": "queenstown",
   "days": 21,
@@ -312,6 +331,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "queenstown",
   "end": "queenstown",
   "days": 21,
@@ -330,6 +350,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "picton",
   "end": "picton",
   "days": 4,
@@ -343,6 +364,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "picton",
   "end": "picton",
   "days": 4,
@@ -356,6 +378,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "picton",
   "end": "picton",
   "days": 7,
@@ -369,6 +392,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "picton",
   "end": "picton",
   "days": 7,
@@ -382,6 +406,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "picton",
   "end": "picton",
   "days": 10,
@@ -395,6 +420,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "picton",
   "end": "picton",
   "days": 10,
@@ -408,6 +434,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "picton",
   "end": "picton",
   "days": 14,
@@ -421,6 +448,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "picton",
   "end": "picton",
   "days": 14,
@@ -434,6 +462,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "picton",
   "end": "picton",
   "days": 21,
@@ -452,6 +481,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "picton",
   "end": "picton",
   "days": 21,
@@ -470,6 +500,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "dunedin",
   "end": "dunedin",
   "days": 4,
@@ -483,6 +514,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "dunedin",
   "end": "dunedin",
   "days": 4,
@@ -496,6 +528,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "dunedin",
   "end": "dunedin",
   "days": 7,
@@ -509,6 +542,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "dunedin",
   "end": "dunedin",
   "days": 7,
@@ -522,6 +556,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "dunedin",
   "end": "dunedin",
   "days": 10,
@@ -535,6 +570,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "dunedin",
   "end": "dunedin",
   "days": 10,
@@ -548,6 +584,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "dunedin",
   "end": "dunedin",
   "days": 14,
@@ -561,6 +598,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "dunedin",
   "end": "dunedin",
   "days": 14,
@@ -574,6 +612,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "dunedin",
   "end": "dunedin",
   "days": 21,
@@ -587,6 +626,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "dunedin",
   "end": "dunedin",
   "days": 21,
@@ -600,6 +640,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "nelson",
   "end": "nelson",
   "days": 4,
@@ -613,6 +654,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "nelson",
   "end": "nelson",
   "days": 4,
@@ -626,6 +668,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "nelson",
   "end": "nelson",
   "days": 7,
@@ -639,6 +682,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "nelson",
   "end": "nelson",
   "days": 7,
@@ -652,6 +696,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "nelson",
   "end": "nelson",
   "days": 10,
@@ -665,6 +710,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "nelson",
   "end": "nelson",
   "days": 10,
@@ -678,6 +724,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "nelson",
   "end": "nelson",
   "days": 14,
@@ -691,6 +738,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "nelson",
   "end": "nelson",
   "days": 14,
@@ -704,6 +752,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "nelson",
   "end": "nelson",
   "days": 21,
@@ -717,6 +766,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "nelson",
   "end": "nelson",
   "days": 21,
@@ -730,6 +780,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "invercargill",
   "end": "invercargill",
   "days": 4,
@@ -743,6 +794,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "invercargill",
   "end": "invercargill",
   "days": 4,
@@ -756,6 +808,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "invercargill",
   "end": "invercargill",
   "days": 7,
@@ -769,6 +822,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "invercargill",
   "end": "invercargill",
   "days": 7,
@@ -782,6 +836,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "invercargill",
   "end": "invercargill",
   "days": 10,
@@ -795,6 +850,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "invercargill",
   "end": "invercargill",
   "days": 10,
@@ -808,6 +864,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "invercargill",
   "end": "invercargill",
   "days": 14,
@@ -821,6 +878,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "invercargill",
   "end": "invercargill",
   "days": 14,
@@ -834,6 +892,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "invercargill",
   "end": "invercargill",
   "days": 21,
@@ -847,6 +906,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "invercargill",
   "end": "invercargill",
   "days": 21,
@@ -860,6 +920,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "christchurch",
   "end": "queenstown",
   "days": 4,
@@ -878,6 +939,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "christchurch",
   "end": "picton",
   "days": 4,
@@ -891,6 +953,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "christchurch",
   "end": "dunedin",
   "days": 4,
@@ -904,6 +967,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "christchurch",
   "end": "nelson",
   "days": 4,
@@ -917,6 +981,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "christchurch",
   "end": "invercargill",
   "days": 4,
@@ -930,6 +995,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "christchurch",
   "end": "queenstown",
   "days": 7,
@@ -948,6 +1014,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "christchurch",
   "end": "picton",
   "days": 7,
@@ -961,6 +1028,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "christchurch",
   "end": "dunedin",
   "days": 7,
@@ -974,6 +1042,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "christchurch",
   "end": "nelson",
   "days": 7,
@@ -987,6 +1056,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "christchurch",
   "end": "invercargill",
   "days": 7,
@@ -1000,6 +1070,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "christchurch",
   "end": "queenstown",
   "days": 10,
@@ -1018,6 +1089,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "christchurch",
   "end": "picton",
   "days": 10,
@@ -1031,6 +1103,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "christchurch",
   "end": "dunedin",
   "days": 10,
@@ -1044,6 +1117,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "christchurch",
   "end": "nelson",
   "days": 10,
@@ -1057,6 +1131,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "christchurch",
   "end": "invercargill",
   "days": 10,
@@ -1070,6 +1145,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "christchurch",
   "end": "queenstown",
   "days": 14,
@@ -1083,6 +1159,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "christchurch",
   "end": "picton",
   "days": 14,
@@ -1096,6 +1173,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "christchurch",
   "end": "dunedin",
   "days": 14,
@@ -1109,6 +1187,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "christchurch",
   "end": "nelson",
   "days": 14,
@@ -1122,6 +1201,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "christchurch",
   "end": "invercargill",
   "days": 14,
@@ -1135,6 +1215,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "christchurch",
   "end": "queenstown",
   "days": 21,
@@ -1148,6 +1229,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "christchurch",
   "end": "picton",
   "days": 21,
@@ -1161,6 +1243,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "christchurch",
   "end": "dunedin",
   "days": 21,
@@ -1174,6 +1257,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "christchurch",
   "end": "nelson",
   "days": 21,
@@ -1187,6 +1271,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "christchurch",
   "end": "invercargill",
   "days": 21,
@@ -1200,6 +1285,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "queenstown",
   "end": "christchurch",
   "days": 4,
@@ -1218,6 +1304,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "queenstown",
   "end": "picton",
   "days": 4,
@@ -1231,6 +1318,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "queenstown",
   "end": "dunedin",
   "days": 4,
@@ -1244,6 +1332,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "queenstown",
   "end": "invercargill",
   "days": 4,
@@ -1257,6 +1346,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "queenstown",
   "end": "christchurch",
   "days": 7,
@@ -1275,6 +1365,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "queenstown",
   "end": "picton",
   "days": 7,
@@ -1288,6 +1379,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "queenstown",
   "end": "dunedin",
   "days": 7,
@@ -1301,6 +1393,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "queenstown",
   "end": "nelson",
   "days": 7,
@@ -1314,6 +1407,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "queenstown",
   "end": "invercargill",
   "days": 7,
@@ -1327,6 +1421,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "queenstown",
   "end": "christchurch",
   "days": 10,
@@ -1345,6 +1440,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "queenstown",
   "end": "picton",
   "days": 10,
@@ -1363,6 +1459,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "queenstown",
   "end": "dunedin",
   "days": 10,
@@ -1376,6 +1473,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "queenstown",
   "end": "nelson",
   "days": 10,
@@ -1389,6 +1487,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "queenstown",
   "end": "invercargill",
   "days": 10,
@@ -1402,6 +1501,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "queenstown",
   "end": "christchurch",
   "days": 14,
@@ -1415,6 +1515,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "queenstown",
   "end": "picton",
   "days": 14,
@@ -1428,6 +1529,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "queenstown",
   "end": "dunedin",
   "days": 14,
@@ -1441,6 +1543,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "queenstown",
   "end": "nelson",
   "days": 14,
@@ -1454,6 +1557,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "queenstown",
   "end": "invercargill",
   "days": 14,
@@ -1467,6 +1571,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "queenstown",
   "end": "christchurch",
   "days": 21,
@@ -1480,6 +1585,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "queenstown",
   "end": "picton",
   "days": 21,
@@ -1493,6 +1599,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "queenstown",
   "end": "dunedin",
   "days": 21,
@@ -1506,6 +1613,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "queenstown",
   "end": "nelson",
   "days": 21,
@@ -1519,6 +1627,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "queenstown",
   "end": "invercargill",
   "days": 21,
@@ -1532,6 +1641,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "picton",
   "end": "queenstown",
   "days": 4,
@@ -1545,6 +1655,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "picton",
   "end": "christchurch",
   "days": 4,
@@ -1558,6 +1669,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "picton",
   "end": "dunedin",
   "days": 4,
@@ -1571,6 +1683,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "picton",
   "end": "nelson",
   "days": 4,
@@ -1584,6 +1697,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "picton",
   "end": "queenstown",
   "days": 7,
@@ -1597,6 +1711,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "picton",
   "end": "christchurch",
   "days": 7,
@@ -1615,6 +1730,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "picton",
   "end": "dunedin",
   "days": 7,
@@ -1628,6 +1744,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "picton",
   "end": "nelson",
   "days": 7,
@@ -1641,6 +1758,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "picton",
   "end": "invercargill",
   "days": 7,
@@ -1654,6 +1772,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "picton",
   "end": "queenstown",
   "days": 10,
@@ -1672,6 +1791,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "picton",
   "end": "christchurch",
   "days": 10,
@@ -1685,6 +1805,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "picton",
   "end": "dunedin",
   "days": 10,
@@ -1698,6 +1819,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "picton",
   "end": "nelson",
   "days": 10,
@@ -1711,6 +1833,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "picton",
   "end": "invercargill",
   "days": 10,
@@ -1724,6 +1847,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "picton",
   "end": "queenstown",
   "days": 14,
@@ -1742,6 +1866,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "picton",
   "end": "christchurch",
   "days": 14,
@@ -1755,6 +1880,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "picton",
   "end": "dunedin",
   "days": 14,
@@ -1768,6 +1894,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "picton",
   "end": "nelson",
   "days": 14,
@@ -1781,6 +1908,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "picton",
   "end": "invercargill",
   "days": 14,
@@ -1794,6 +1922,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "picton",
   "end": "queenstown",
   "days": 21,
@@ -1807,6 +1936,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "picton",
   "end": "christchurch",
   "days": 21,
@@ -1820,6 +1950,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "picton",
   "end": "dunedin",
   "days": 21,
@@ -1833,6 +1964,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "picton",
   "end": "nelson",
   "days": 21,
@@ -1846,6 +1978,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "picton",
   "end": "invercargill",
   "days": 21,
@@ -1859,6 +1992,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "dunedin",
   "end": "queenstown",
   "days": 4,
@@ -1872,6 +2006,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "dunedin",
   "end": "christchurch",
   "days": 4,
@@ -1885,6 +2020,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "dunedin",
   "end": "picton",
   "days": 4,
@@ -1898,6 +2034,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "dunedin",
   "end": "nelson",
   "days": 4,
@@ -1911,6 +2048,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "dunedin",
   "end": "invercargill",
   "days": 4,
@@ -1924,6 +2062,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "dunedin",
   "end": "queenstown",
   "days": 7,
@@ -1937,6 +2076,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "dunedin",
   "end": "christchurch",
   "days": 7,
@@ -1950,6 +2090,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "dunedin",
   "end": "picton",
   "days": 7,
@@ -1963,6 +2104,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "dunedin",
   "end": "nelson",
   "days": 7,
@@ -1976,6 +2118,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "dunedin",
   "end": "invercargill",
   "days": 7,
@@ -1989,6 +2132,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "dunedin",
   "end": "queenstown",
   "days": 10,
@@ -2002,6 +2146,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "dunedin",
   "end": "christchurch",
   "days": 10,
@@ -2015,6 +2160,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "dunedin",
   "end": "picton",
   "days": 10,
@@ -2028,6 +2174,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "dunedin",
   "end": "nelson",
   "days": 10,
@@ -2041,6 +2188,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "dunedin",
   "end": "invercargill",
   "days": 10,
@@ -2054,6 +2202,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "dunedin",
   "end": "queenstown",
   "days": 14,
@@ -2067,6 +2216,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "dunedin",
   "end": "christchurch",
   "days": 14,
@@ -2080,6 +2230,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "dunedin",
   "end": "picton",
   "days": 14,
@@ -2093,6 +2244,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "dunedin",
   "end": "nelson",
   "days": 14,
@@ -2106,6 +2258,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "dunedin",
   "end": "invercargill",
   "days": 14,
@@ -2119,6 +2272,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "dunedin",
   "end": "queenstown",
   "days": 21,
@@ -2132,6 +2286,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "dunedin",
   "end": "christchurch",
   "days": 21,
@@ -2145,6 +2300,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "dunedin",
   "end": "picton",
   "days": 21,
@@ -2158,6 +2314,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "dunedin",
   "end": "nelson",
   "days": 21,
@@ -2171,6 +2328,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "dunedin",
   "end": "invercargill",
   "days": 21,
@@ -2184,6 +2342,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "nelson",
   "end": "christchurch",
   "days": 4,
@@ -2197,6 +2356,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "nelson",
   "end": "picton",
   "days": 4,
@@ -2210,6 +2370,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "nelson",
   "end": "queenstown",
   "days": 7,
@@ -2223,6 +2384,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "nelson",
   "end": "christchurch",
   "days": 7,
@@ -2236,6 +2398,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "nelson",
   "end": "picton",
   "days": 7,
@@ -2249,6 +2412,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "nelson",
   "end": "dunedin",
   "days": 7,
@@ -2262,6 +2426,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "nelson",
   "end": "invercargill",
   "days": 7,
@@ -2275,6 +2440,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "nelson",
   "end": "queenstown",
   "days": 10,
@@ -2288,6 +2454,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "nelson",
   "end": "christchurch",
   "days": 10,
@@ -2301,6 +2468,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "nelson",
   "end": "picton",
   "days": 10,
@@ -2314,6 +2482,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "nelson",
   "end": "dunedin",
   "days": 10,
@@ -2327,6 +2496,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "nelson",
   "end": "invercargill",
   "days": 10,
@@ -2340,6 +2510,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "nelson",
   "end": "queenstown",
   "days": 14,
@@ -2353,6 +2524,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "nelson",
   "end": "christchurch",
   "days": 14,
@@ -2366,6 +2538,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "nelson",
   "end": "picton",
   "days": 14,
@@ -2379,6 +2552,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "nelson",
   "end": "dunedin",
   "days": 14,
@@ -2392,6 +2566,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "nelson",
   "end": "invercargill",
   "days": 14,
@@ -2405,6 +2580,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "nelson",
   "end": "queenstown",
   "days": 21,
@@ -2418,6 +2594,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "nelson",
   "end": "christchurch",
   "days": 21,
@@ -2431,6 +2608,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "nelson",
   "end": "picton",
   "days": 21,
@@ -2444,6 +2622,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "nelson",
   "end": "dunedin",
   "days": 21,
@@ -2457,6 +2636,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "nelson",
   "end": "invercargill",
   "days": 21,
@@ -2470,6 +2650,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "invercargill",
   "end": "queenstown",
   "days": 4,
@@ -2483,6 +2664,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "invercargill",
   "end": "christchurch",
   "days": 4,
@@ -2496,6 +2678,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "invercargill",
   "end": "dunedin",
   "days": 4,
@@ -2509,6 +2692,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "invercargill",
   "end": "queenstown",
   "days": 7,
@@ -2522,6 +2706,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "invercargill",
   "end": "christchurch",
   "days": 7,
@@ -2535,6 +2720,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "invercargill",
   "end": "picton",
   "days": 7,
@@ -2548,6 +2734,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "invercargill",
   "end": "dunedin",
   "days": 7,
@@ -2561,6 +2748,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "invercargill",
   "end": "nelson",
   "days": 7,
@@ -2574,6 +2762,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "invercargill",
   "end": "queenstown",
   "days": 10,
@@ -2587,6 +2776,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "invercargill",
   "end": "christchurch",
   "days": 10,
@@ -2600,6 +2790,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "invercargill",
   "end": "picton",
   "days": 10,
@@ -2613,6 +2804,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "invercargill",
   "end": "dunedin",
   "days": 10,
@@ -2626,6 +2818,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "invercargill",
   "end": "nelson",
   "days": 10,
@@ -2639,6 +2832,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "invercargill",
   "end": "queenstown",
   "days": 14,
@@ -2652,6 +2846,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "invercargill",
   "end": "christchurch",
   "days": 14,
@@ -2665,6 +2860,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "invercargill",
   "end": "picton",
   "days": 14,
@@ -2678,6 +2874,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "invercargill",
   "end": "dunedin",
   "days": 14,
@@ -2691,6 +2888,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "invercargill",
   "end": "nelson",
   "days": 14,
@@ -2704,6 +2902,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "invercargill",
   "end": "queenstown",
   "days": 21,
@@ -2717,6 +2916,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "invercargill",
   "end": "christchurch",
   "days": 21,
@@ -2730,6 +2930,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "invercargill",
   "end": "picton",
   "days": 21,
@@ -2743,6 +2944,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "invercargill",
   "end": "dunedin",
   "days": 21,
@@ -2756,6 +2958,7 @@
   ]
  },
  {
+  "mix": "base",
   "start": "invercargill",
   "end": "nelson",
   "days": 21,
@@ -2765,6 +2968,2978 @@
     "kind": "built",
     "key": "built-invercargill-21-oneway",
     "days": "41220c744bdd1d211a697e5eea47a59c8cdedb3e0ae585d49380a795926c6f0e"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "christchurch",
+  "end": "christchurch",
+  "days": 4,
+  "drive": 120,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-christchurch-4-loop",
+    "days": "2f6f9e3dc3ab505f998cb8d50531f6947b5a9e0df4da3bea1b811144855470d8"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "christchurch",
+  "end": "christchurch",
+  "days": 4,
+  "drive": 360,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-christchurch-4-loop",
+    "days": "6c785bf1ecd011a8d61675fbdbb974860d113a97faaaa7f21d2aec1516caa9c2"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "christchurch",
+  "end": "christchurch",
+  "days": 7,
+  "drive": 120,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-christchurch-7-loop",
+    "days": "4bd9cc4b8e8e3f1b4acdf127b2c47f576a2ce6781679f4eb032d02af40e93e2a"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "christchurch",
+  "end": "christchurch",
+  "days": 7,
+  "drive": 360,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-christchurch-7-loop",
+    "days": "55e0d59624671b0dca9f8eacd3d1fe3280888b7cb1f671694b40b3e07b0a1aea"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "christchurch",
+  "end": "christchurch",
+  "days": 10,
+  "drive": 120,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "southern-loop-from-christchurch",
+    "days": "e53035007ae0686e72e86a6ce5410aa8a9ba32c568bc0ab37b70190f731307e3"
+   },
+   {
+    "kind": "built",
+    "key": "built-christchurch-10-loop",
+    "days": "72327196f7642d19712a6fbc5da5d086a435fb7aa1651fa80821c1a079d1e3c7"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "christchurch",
+  "end": "christchurch",
+  "days": 10,
+  "drive": 360,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "southern-loop-from-christchurch",
+    "days": "93a6682dd161a1a38aa56521ed33f53b39d868f07f851657a82381ba03945263"
+   },
+   {
+    "kind": "built",
+    "key": "built-christchurch-10-loop",
+    "days": "a2c7955c813043fe82805dfcd8fe7d5d20c99db5dae233ea0d3bfab88807d123"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "christchurch",
+  "end": "christchurch",
+  "days": 14,
+  "drive": 120,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "south-island-in-14-days-from-christchurch",
+    "days": "d227cfc883389af66ebf8fcd5cf9744e4a516f1f219b46162a25f4d6e96957c8"
+   },
+   {
+    "kind": "built",
+    "key": "built-christchurch-14-loop",
+    "days": "ee238a6bbbacde637246cf371f1cbd6c9515c6100746661d4117599561258b39"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "christchurch",
+  "end": "christchurch",
+  "days": 14,
+  "drive": 360,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "south-island-in-14-days-from-christchurch",
+    "days": "4b16639201f3d35bc4144f3e8ee0525c9e990d0189cf715b3e0233347280b0af"
+   },
+   {
+    "kind": "built",
+    "key": "built-christchurch-14-loop",
+    "days": "eaed4e6c09f4040b3284958359b8c049ec29fa980b53280c19b8a4031dfe849e"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "christchurch",
+  "end": "christchurch",
+  "days": 21,
+  "drive": 120,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "south-island-in-21-days-from-christchurch",
+    "days": "6e38249398a30ac08ed2fd2fbf44440bc7a7936669def2ab0ef6b1e5bb2108eb"
+   },
+   {
+    "kind": "built",
+    "key": "built-christchurch-21-loop",
+    "days": "68db877b5f75638cf6bf7ca033cf539cc6cecddc5310755e9bc71576c0a7b809"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "christchurch",
+  "end": "christchurch",
+  "days": 21,
+  "drive": 360,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "south-island-in-21-days-from-christchurch",
+    "days": "0ab5f8641911398f34bf51f541cc31692b67796c22ee418df72c1fc28d32e15f"
+   },
+   {
+    "kind": "built",
+    "key": "built-christchurch-21-loop",
+    "days": "7a5811cadcea9df7cc5a2d16a0ec523b59bf7de020c9e5d96c4521285287e464"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "queenstown",
+  "end": "queenstown",
+  "days": 4,
+  "drive": 120,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "queenstown-and-wanaka-in-four-days",
+    "days": "62272e536234eff703bae5fee463775127d262e619f5a6cc396c82ef10939070"
+   },
+   {
+    "kind": "built",
+    "key": "built-queenstown-4-loop",
+    "days": "62272e536234eff703bae5fee463775127d262e619f5a6cc396c82ef10939070"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "queenstown",
+  "end": "queenstown",
+  "days": 4,
+  "drive": 360,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "queenstown-and-wanaka-in-four-days",
+    "days": "62272e536234eff703bae5fee463775127d262e619f5a6cc396c82ef10939070"
+   },
+   {
+    "kind": "built",
+    "key": "built-queenstown-4-loop",
+    "days": "31639da3c39741623940c2fa006ae79412c88f399b5cc53cd656c42ab51afb37"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "queenstown",
+  "end": "queenstown",
+  "days": 7,
+  "drive": 120,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-queenstown-7-loop",
+    "days": "bd6a3db94ed5fd139c231355e4faf6d6307cfde8f569834219c7018fbcba5d26"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "queenstown",
+  "end": "queenstown",
+  "days": 7,
+  "drive": 360,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-queenstown-7-loop",
+    "days": "fcd7d9c92189e94a71839de37e67a5e1fb5cbcc41896de014a6d645b457887a3"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "queenstown",
+  "end": "queenstown",
+  "days": 10,
+  "drive": 120,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "southern-loop-from-queenstown",
+    "days": "5254ea85f0612f36dc1db1d7a49f29aa7338f20aa9f362f4fcda4637aa49e8cc"
+   },
+   {
+    "kind": "built",
+    "key": "built-queenstown-10-loop",
+    "days": "f1b6d475b641d0661a4944eaeee283d0f00b4c424e371661d57f10f615a5975d"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "queenstown",
+  "end": "queenstown",
+  "days": 10,
+  "drive": 360,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "southern-loop-from-queenstown",
+    "days": "d3412c38c2f3cce9044d2b8e2a5e670858f4c9d3c4f877a601933d4e8f59d143"
+   },
+   {
+    "kind": "built",
+    "key": "built-queenstown-10-loop",
+    "days": "6b171075adfe778abb5586a68e11ca1a212ab82b7da09f5b3e7df9e3e672748e"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "queenstown",
+  "end": "queenstown",
+  "days": 14,
+  "drive": 120,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "south-island-in-14-days-from-queenstown",
+    "days": "850165f19c35afdad215399249828ec1d5672e7944f4c736256f279fdc7aee13"
+   },
+   {
+    "kind": "built",
+    "key": "built-queenstown-14-loop",
+    "days": "00c255e6410d1a62e15b05a03dfc46e973afbad93d2db5daf33e943692d6c9e7"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "queenstown",
+  "end": "queenstown",
+  "days": 14,
+  "drive": 360,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "south-island-in-14-days-from-queenstown",
+    "days": "740a29da6cd9191d21a6ebe329a84bc84ba4c63aa60374bd14883078ce079ef5"
+   },
+   {
+    "kind": "built",
+    "key": "built-queenstown-14-loop",
+    "days": "800ead205f9811f02e7f576eca8cec1d3b954e356ec27fcb0ea66c9801159995"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "queenstown",
+  "end": "queenstown",
+  "days": 21,
+  "drive": 120,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "south-island-in-21-days-from-queenstown",
+    "days": "5e80940f35531b9215e0926862b8b79858c62955a6ed68f8d581ff0fca41bd07"
+   },
+   {
+    "kind": "built",
+    "key": "built-queenstown-21-loop",
+    "days": "11db98efae1e263a20f51e420bb7bab4e97446f82227fe69f64dc0fc92930ddb"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "queenstown",
+  "end": "queenstown",
+  "days": 21,
+  "drive": 360,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "south-island-in-21-days-from-queenstown",
+    "days": "5478b1432d26feaedb17ac6643e0eed5a5eed79149c792d688f11d923ab83bd9"
+   },
+   {
+    "kind": "built",
+    "key": "built-queenstown-21-loop",
+    "days": "30fc7e50083c338040a53d7c2e066d6a197e4187fab80ce399154fd178100b11"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "picton",
+  "end": "picton",
+  "days": 4,
+  "drive": 120,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-picton-4-loop",
+    "days": "5e0f55b1618b8558b541fe46286896241229b418c9a2f3fa87e0dcb440e6f466"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "picton",
+  "end": "picton",
+  "days": 4,
+  "drive": 360,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-picton-4-loop",
+    "days": "8819ed78d086f3af250e83dcd9d6b121610f8a67cfe3cde8f8190ed09540abcd"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "picton",
+  "end": "picton",
+  "days": 7,
+  "drive": 120,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-picton-7-loop",
+    "days": "d24109d53c51e85ee9cad099f68c692f6bc565c683725d5f54c7a6535697048f"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "picton",
+  "end": "picton",
+  "days": 7,
+  "drive": 360,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-picton-7-loop",
+    "days": "cb63a5222c0bb5968a045cc7af658eb2091521d7c91c8f73731ed4ad22c5631a"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "picton",
+  "end": "picton",
+  "days": 10,
+  "drive": 120,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-picton-10-loop",
+    "days": "cc695f3c848aca15d25af8dce5cdb9e2df71a329849fc6cda0b5df11f21a2cba"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "picton",
+  "end": "picton",
+  "days": 10,
+  "drive": 360,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-picton-10-loop",
+    "days": "eaa487d34e40ce7f8e7b58651d8beb9070a82988f10033aea031ca033d3d65c6"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "picton",
+  "end": "picton",
+  "days": 14,
+  "drive": 120,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-picton-14-loop",
+    "days": "0fbcc1d4985fd6eae9b2e981b1294193c067e17f78c251a2027a4e0b9b6a7deb"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "picton",
+  "end": "picton",
+  "days": 14,
+  "drive": 360,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-picton-14-loop",
+    "days": "abe27909111fe1339c727ac26ab86369fe4ab226cc870598ae5d186d57f0655b"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "picton",
+  "end": "picton",
+  "days": 21,
+  "drive": 120,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "south-island-in-21-days-from-picton",
+    "days": "ca19dd76a8cd132895d0d068f6af5c35829f2c00a0159d44f03bd036d8b561f9"
+   },
+   {
+    "kind": "built",
+    "key": "built-picton-21-loop",
+    "days": "0a25b4950a64c3d0cde36e2c6ee756eb8c459bc681841bccfa4a97332ef3665f"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "picton",
+  "end": "picton",
+  "days": 21,
+  "drive": 360,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "south-island-in-21-days-from-picton",
+    "days": "e69b279efbc6d4d5cb774fb57570fbe650bf08e896aea851b2cad92abfd92454"
+   },
+   {
+    "kind": "built",
+    "key": "built-picton-21-loop",
+    "days": "290561014dc2b859dcd655830b264c63487d20397845784efa69a89a8703e408"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "dunedin",
+  "end": "dunedin",
+  "days": 4,
+  "drive": 120,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-4-loop",
+    "days": "ee8186de0bea61c2c11b8fe3bc37d191661d9b61dc436e59a495f28241e6196b"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "dunedin",
+  "end": "dunedin",
+  "days": 4,
+  "drive": 360,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-4-loop",
+    "days": "f798f339673b6b0e2bdc2ce88e73f2ffbed173a0c45a0e6d9ab4cf1d87c26952"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "dunedin",
+  "end": "dunedin",
+  "days": 7,
+  "drive": 120,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-7-loop",
+    "days": "477a538e662bdb10082d413970240cbf8851bf7c40f5ffc94bce43854fe4e231"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "dunedin",
+  "end": "dunedin",
+  "days": 7,
+  "drive": 360,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-7-loop",
+    "days": "4ef4eb383d2a46299c33740ebea9d7074bffcd7945b2ceffa07a71098a83374f"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "dunedin",
+  "end": "dunedin",
+  "days": 10,
+  "drive": 120,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-10-loop",
+    "days": "76dc2d2d6e421f831679bfd4857b86e36503a0945c19e1ff12a8459956ef182b"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "dunedin",
+  "end": "dunedin",
+  "days": 10,
+  "drive": 360,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-10-loop",
+    "days": "fcbf628ed9d99fb2ac17dc0bbe19fe1eff046312018751e42376d9ad00396314"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "dunedin",
+  "end": "dunedin",
+  "days": 14,
+  "drive": 120,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-14-loop",
+    "days": "7ecb122f348a5fe57a4dee47dbd0ae840de0331d6e7d4d16538e49440e7446ac"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "dunedin",
+  "end": "dunedin",
+  "days": 14,
+  "drive": 360,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-14-loop",
+    "days": "cda2d9117e6d6c2e7e8e16ed28e88a092d9e3fdfd37715e5a73d7351d06e92ee"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "dunedin",
+  "end": "dunedin",
+  "days": 21,
+  "drive": 120,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-21-loop",
+    "days": "287a56d694c647bf300a8b001e9ccb0a40971f9c4f7b5cdaa8d304b235d8c57a"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "dunedin",
+  "end": "dunedin",
+  "days": 21,
+  "drive": 360,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-21-loop",
+    "days": "f0b9992f277b87a06283f550d0b6f504eb0d997471273bb4dd69f5c295ebfebe"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "nelson",
+  "end": "nelson",
+  "days": 4,
+  "drive": 120,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-4-loop",
+    "days": "df63f8dbe7f504258d691014346c1e1e3161778bf8cc82fdcbb8d20bc7acf3b1"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "nelson",
+  "end": "nelson",
+  "days": 4,
+  "drive": 360,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-4-loop",
+    "days": "20bfc250dc96b7e02cd7679d1256155780e3079873953502ef0611b4e176794f"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "nelson",
+  "end": "nelson",
+  "days": 7,
+  "drive": 120,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-7-loop",
+    "days": "18e983f74fd17303a632fe7f12d365c76a283d741b98ca43f9b76117aa697f73"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "nelson",
+  "end": "nelson",
+  "days": 7,
+  "drive": 360,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-7-loop",
+    "days": "873bdedce57a8027878d8d599f08e3066adc6763c45c6e968742de425a7ac92e"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "nelson",
+  "end": "nelson",
+  "days": 10,
+  "drive": 120,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-10-loop",
+    "days": "3c4646e09c1cd17fdd0f2004adc6c5a15385304040751b778c5c0a7016c90c53"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "nelson",
+  "end": "nelson",
+  "days": 10,
+  "drive": 360,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-10-loop",
+    "days": "8161059e2b3f1a531fe45a002ae4413f1584e3647f5f6cd7fc9d0ba7a2b7973d"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "nelson",
+  "end": "nelson",
+  "days": 14,
+  "drive": 120,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-14-loop",
+    "days": "e6f0335464c3561711f0d3357e24dc1dcbe9e59edc4b58461adf402e4285d147"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "nelson",
+  "end": "nelson",
+  "days": 14,
+  "drive": 360,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-14-loop",
+    "days": "16f4658614731e7d8f22e91f8a0c48ba285d9bfeb87b15e24e433ee9fa2d2520"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "nelson",
+  "end": "nelson",
+  "days": 21,
+  "drive": 120,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-21-loop",
+    "days": "5c1d32dd9ad8dcd1813e9a3e0a4058e8ccef33ecc0730bfdd77ecfcee6c6b99d"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "nelson",
+  "end": "nelson",
+  "days": 21,
+  "drive": 360,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-21-loop",
+    "days": "6ceaeadab30b77643bb547b79ed10afe9f66274712db46b801af1301350da8dc"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "invercargill",
+  "end": "invercargill",
+  "days": 4,
+  "drive": 120,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-4-loop",
+    "days": "03cb565486fe6acb2d85bcf5bd9cbf9518ecb10f9650f5333aee377f097d0199"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "invercargill",
+  "end": "invercargill",
+  "days": 4,
+  "drive": 360,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-4-loop",
+    "days": "0d8c36db184a459e82f975c145e5f7cd120506631aebaa46c126417fa481402a"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "invercargill",
+  "end": "invercargill",
+  "days": 7,
+  "drive": 120,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-7-loop",
+    "days": "a2e33c09a12278fe4f6b709ab55be07746409e121d018f9c31a695b55317b206"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "invercargill",
+  "end": "invercargill",
+  "days": 7,
+  "drive": 360,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-7-loop",
+    "days": "f7579c1c08f82035847c27ab95e9db11ab8a4a1ce8060d0f512b7f6f9d7b014a"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "invercargill",
+  "end": "invercargill",
+  "days": 10,
+  "drive": 120,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-10-loop",
+    "days": "67a88f55e0fbff0d08cbabf08a013088a6ff0fd947a9e8079dd1bbfb4a355b9f"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "invercargill",
+  "end": "invercargill",
+  "days": 10,
+  "drive": 360,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-10-loop",
+    "days": "723b8cc8bb48a721cc75af25057de423eee205a330bc340ee2d8b344a35a9d1a"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "invercargill",
+  "end": "invercargill",
+  "days": 14,
+  "drive": 120,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-14-loop",
+    "days": "03347f0a7f391ecccdc3324e8e64b7e00d98718f6a46abea12101650a8e02658"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "invercargill",
+  "end": "invercargill",
+  "days": 14,
+  "drive": 360,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-14-loop",
+    "days": "542d95ef71806dce943522f42d6247625102fb0f850172b48cbf8220322e5c8e"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "invercargill",
+  "end": "invercargill",
+  "days": 21,
+  "drive": 120,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-21-loop",
+    "days": "a02300ad4ef2e8ac2e4ed77e9dd52ff090aa53e6d632a585f0e8a4006c6ba2b0"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "invercargill",
+  "end": "invercargill",
+  "days": 21,
+  "drive": 360,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-21-loop",
+    "days": "38d8672a71847b0cb3baacd3da3cedd82cebbdd9d1e08e26177551bd87609557"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "christchurch",
+  "end": "queenstown",
+  "days": 4,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "christchurch-to-queenstown-via-tekapo-and-mount-cook",
+    "days": "7f0f0a5f5067d3fdfbe9ab3098fb1301bf5684c9e142e36ac938b76817785003"
+   },
+   {
+    "kind": "built",
+    "key": "built-christchurch-4-oneway",
+    "days": "bd0d02cbe67408d53020c7a8fe458c09454d58adfcda3f427c3a20793aa1d41e"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "christchurch",
+  "end": "picton",
+  "days": 4,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-christchurch-4-oneway",
+    "days": "69672c9b784a1eaf5e88a3f0b3d2e7466b178701eb8ff9740840e90a947b0f40"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "christchurch",
+  "end": "dunedin",
+  "days": 4,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-christchurch-4-oneway",
+    "days": "f4ccefebbf142f0daad8d98d422abe055269f9289d90e7af69efc630eda11dbc"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "christchurch",
+  "end": "nelson",
+  "days": 4,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-christchurch-4-oneway",
+    "days": "d27be10c5a1b665544392664fd3141c52c04bd326c13324ba345e201cf44953d"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "christchurch",
+  "end": "invercargill",
+  "days": 4,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-christchurch-4-oneway",
+    "days": "dc6e48207812da81e6e29f7029693c8642b7097273e15ebb8a754d3cc0a05119"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "christchurch",
+  "end": "queenstown",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "south-island-in-7-days-from-christchurch",
+    "days": "26f275c0b0c49ae6e50c2d53ca1df0d27234685105f2ea4e304513c1576ed1f1"
+   },
+   {
+    "kind": "built",
+    "key": "built-christchurch-7-oneway",
+    "days": "cd4da9f90e93ec09b0655c6a09fa50b6d5f2239ba5d5761ce2b6484a140e7513"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "christchurch",
+  "end": "picton",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-christchurch-7-oneway",
+    "days": "58405e2d9e169d5a3a2c4362f79662491f221006de992ddceb924916dee31576"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "christchurch",
+  "end": "dunedin",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-christchurch-7-oneway",
+    "days": "3dddb0b224b5a9bc5be1cd3d9ab06f05dc4d3d8e7025d2024a792cbdc186cfae"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "christchurch",
+  "end": "nelson",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-christchurch-7-oneway",
+    "days": "94c59a75506cd95ceeb00b2d54b015294581c9be61e2c74b086fa0cc1912c8b8"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "christchurch",
+  "end": "invercargill",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-christchurch-7-oneway",
+    "days": "2ff1b5a01f5e77e3be6ff98c21d4f55cadb91e087a1e08e2db4ae37dff60a06d"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "christchurch",
+  "end": "queenstown",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "south-island-in-10-days-from-christchurch",
+    "days": "08ae892d32310e9dcf314a4c81c73140a804b88b381a5c872d7ebf3f37e314a9"
+   },
+   {
+    "kind": "built",
+    "key": "built-christchurch-10-oneway",
+    "days": "626f9e06a8a0930b8ec9c3ffeac872f7b05ee2f84fa1bf504939b5f3251743b2"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "christchurch",
+  "end": "picton",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-christchurch-10-oneway",
+    "days": "fd2d695cd94e59964f2491bf0b1d6b6fb8392fe1debb60ccec96570db69492f1"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "christchurch",
+  "end": "dunedin",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-christchurch-10-oneway",
+    "days": "5d6cf2ebce78368cb4629ca42bf9057b93928ac1e6b2f44e331c70314370914e"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "christchurch",
+  "end": "nelson",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-christchurch-10-oneway",
+    "days": "f42768fda15ec45712996ee80741730a52bdf38c6349c4a3d439f1f55895dbc8"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "christchurch",
+  "end": "invercargill",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-christchurch-10-oneway",
+    "days": "58a4f4e4606b481e7061062b97aec85a0b7ec100e9c8deec57023e03e03081d9"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "christchurch",
+  "end": "queenstown",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-christchurch-14-oneway",
+    "days": "43bff26b8a0e561ce26e14a1f058a12ba18f386061c59d41e1533795547a282f"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "christchurch",
+  "end": "picton",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-christchurch-14-oneway",
+    "days": "0bcab6a4bcf43429010a47971dde7ac48bc8fd7013869da989b7432e5ea02ffd"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "christchurch",
+  "end": "dunedin",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-christchurch-14-oneway",
+    "days": "d867ce9f05d13963c3613de5f9de4ae8e91c04fa8f64f66a420c915769bec5e8"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "christchurch",
+  "end": "nelson",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-christchurch-14-oneway",
+    "days": "07669cdf3b8bdb9fef41bbb025a344daf2b99db21b02ed3a28163268d01877b4"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "christchurch",
+  "end": "invercargill",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-christchurch-14-oneway",
+    "days": "a6f896096b00767a5fd19c1a3ab00e80d921ee420bbe742625eaa625d0d445aa"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "christchurch",
+  "end": "queenstown",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-christchurch-21-oneway",
+    "days": "004673d0a136db4b794791cadd1145bf096aa3963a3a663877fdb66f8b382ef2"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "christchurch",
+  "end": "picton",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-christchurch-21-oneway",
+    "days": "57a84bb363523813eafde02c56ae8b3d8523b158c2b67b0cfb185576b9d0a57c"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "christchurch",
+  "end": "dunedin",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-christchurch-21-oneway",
+    "days": "2a8d4204f8b54977db80491813698c63b39f20fdccab16671816e7d1b8a7480a"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "christchurch",
+  "end": "nelson",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-christchurch-21-oneway",
+    "days": "94a3aec95f63528a6251e9a7bea9c54d6b70f4e933d717b82fa33a8c08158774"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "christchurch",
+  "end": "invercargill",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-christchurch-21-oneway",
+    "days": "99d722802f2166c8865e2a2484297bc6cf9e8edf439ebb498a130b9db5a4495f"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "queenstown",
+  "end": "christchurch",
+  "days": 4,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "queenstown-to-christchurch-via-mount-cook-and-tekapo",
+    "days": "785c82f87c396fb441bf0421f033c3dfd82d7ba4303b0ff773a7e9a8ef28de35"
+   },
+   {
+    "kind": "built",
+    "key": "built-queenstown-4-oneway",
+    "days": "785c82f87c396fb441bf0421f033c3dfd82d7ba4303b0ff773a7e9a8ef28de35"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "queenstown",
+  "end": "picton",
+  "days": 4,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-queenstown-4-oneway",
+    "days": "6846cdb05378f9c913c4fdee25dc28994c4cb6c8e83ed029e5b0c9f117664ba6"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "queenstown",
+  "end": "dunedin",
+  "days": 4,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-queenstown-4-oneway",
+    "days": "434e5d091633992e9f65e8b3e43a69215f1c2ff268c99a317043427c79390a2d"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "queenstown",
+  "end": "invercargill",
+  "days": 4,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-queenstown-4-oneway",
+    "days": "e84d957971f65bbf36ec5d584e6bd5c5ad9f96e322e2b4e611da6b8cd0222819"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "queenstown",
+  "end": "christchurch",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "south-island-in-7-days-from-queenstown",
+    "days": "5723e349161a609e45492ad98d7abddb678659c85f27dbb29dfc63ae9fdb0875"
+   },
+   {
+    "kind": "built",
+    "key": "built-queenstown-7-oneway",
+    "days": "6b25e05adc664a4fbb8020c3f8401ad3bc0951e0eb2462b7101a30a2015d355e"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "queenstown",
+  "end": "picton",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-queenstown-7-oneway",
+    "days": "3d07c6d1b685f96574fc57699d5237f2704611fdb57cacf2fecc635ee775fbac"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "queenstown",
+  "end": "dunedin",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-queenstown-7-oneway",
+    "days": "3c26920ffb4b126897966a09db5effbeb29a218986a9d62493ebbd19486444e1"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "queenstown",
+  "end": "nelson",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-queenstown-7-oneway",
+    "days": "120e82b6bfa974e0f43d06706c78eaad9dbb3c10262b8ffaa179b1441412ce81"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "queenstown",
+  "end": "invercargill",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-queenstown-7-oneway",
+    "days": "f38febd24c9bc444f94d92f72a795edf7727149be9fc151a186092a03fbda4da"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "queenstown",
+  "end": "christchurch",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "south-island-in-10-days-from-queenstown",
+    "days": "fe5a938e513c905867c85eb8152ace902cf16210c4a91468f7eeb295cc8d8dbb"
+   },
+   {
+    "kind": "built",
+    "key": "built-queenstown-10-oneway",
+    "days": "4cf5f83272c7ee822277a3806a2f10fbeb85464014fa4607ffc16f71f63288bf"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "queenstown",
+  "end": "picton",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "queenstown-to-picton-via-the-west-coast",
+    "days": "1f8a26d5da28a8ef191ea943bfe4c95cafd726ce85dfeb5a98ba96adc1308599"
+   },
+   {
+    "kind": "built",
+    "key": "built-queenstown-10-oneway",
+    "days": "844f5a01304ce6b08384b62b0c86a07a9daab432edcd4541ca70f362fa0735e8"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "queenstown",
+  "end": "dunedin",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-queenstown-10-oneway",
+    "days": "4009cd4a75c6645b3b894b5d13f6080f08d652180970b94407b84748c0b1f828"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "queenstown",
+  "end": "nelson",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-queenstown-10-oneway",
+    "days": "59a72983493146454cb7b98ac2cfa66ad7dfd12f705790cdf5b00ed832b04b22"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "queenstown",
+  "end": "invercargill",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-queenstown-10-oneway",
+    "days": "aca9f43fdcfbfe146b12d8996d5f72133be966a7a7076783ec885f6377558909"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "queenstown",
+  "end": "christchurch",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-queenstown-14-oneway",
+    "days": "e968432df8e08c924b81d8efbd869c891c8ebc4089fb9dd802f87c8f937d428d"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "queenstown",
+  "end": "picton",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-queenstown-14-oneway",
+    "days": "2572dcf2f5f7d16a22ce1fbc455a4ba857a54d6f443f25a3d7e573bef9c1b737"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "queenstown",
+  "end": "dunedin",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-queenstown-14-oneway",
+    "days": "f9248c5268d00681f9445d24f6a78cbdb9998a79afce1e4bd8564eecd0210c6f"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "queenstown",
+  "end": "nelson",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-queenstown-14-oneway",
+    "days": "c64f3047fb4edf59e3eec8f58089021be806146316b2ed801bf349f7a06320f8"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "queenstown",
+  "end": "invercargill",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-queenstown-14-oneway",
+    "days": "2227dbbdcdf246b0fa64cf19d6bce2392252a097a6a2b78ac2ed9c0a20b84b24"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "queenstown",
+  "end": "christchurch",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-queenstown-21-oneway",
+    "days": "e55d992c9ee9dccc5d2aea0b17df322eaba9045354ae8af495c22d3a5cfbeefd"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "queenstown",
+  "end": "picton",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-queenstown-21-oneway",
+    "days": "91644b40e3a398209df5363af028234788b0ef5c3c5c92f4d192d714e460c080"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "queenstown",
+  "end": "dunedin",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-queenstown-21-oneway",
+    "days": "120eada09fce1c242d43737c1a11627d7de4c69b45a685e3ea5976958e9da9b5"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "queenstown",
+  "end": "nelson",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-queenstown-21-oneway",
+    "days": "c5675db4576ac64fcf41b199b481fe7c93d799ee1aadad5c762cd8d0dffd4c74"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "queenstown",
+  "end": "invercargill",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-queenstown-21-oneway",
+    "days": "2ebe37a86ec55337422683eb69f896182eca432a00e0284eacc37c496ab1ad61"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "picton",
+  "end": "queenstown",
+  "days": 4,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-picton-4-oneway",
+    "days": "4883b3eb836a53ee04b90481e18e741a63d2cd218f84e0954952b356d09359f6"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "picton",
+  "end": "christchurch",
+  "days": 4,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-picton-4-oneway",
+    "days": "dd13253713b899d0f45664148978f5c68933f58540b0e4e84eb8c718eeeb74ca"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "picton",
+  "end": "dunedin",
+  "days": 4,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-picton-4-oneway",
+    "days": "e0eb18577cdd7f54f61263995ea3253eec87a881de58780d39a7ac7d9b6ca657"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "picton",
+  "end": "nelson",
+  "days": 4,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-picton-4-oneway",
+    "days": "dbfdd5bf38258019ae4cc6a1d2c8a7d7d7df6ac201c427f7c9ec3975d867d30f"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "picton",
+  "end": "queenstown",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-picton-7-oneway",
+    "days": "d3b9858875ea26392eac527e1d6f33a3ef1a5711648c7bc67416b66576b6d2c0"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "picton",
+  "end": "christchurch",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "south-island-in-7-days-from-picton",
+    "days": "a64a89c06130ad5c86e8bd38170dccf967033e592303154542835cb444c1f882"
+   },
+   {
+    "kind": "built",
+    "key": "built-picton-7-oneway",
+    "days": "0762e8ce5cee07a691888676900c1b093f90190c1168e7c72bef8f0d5e37ae5e"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "picton",
+  "end": "dunedin",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-picton-7-oneway",
+    "days": "9d31e4d181b16c8470411081e32a3b925e698152450068812dad1fa6c6d065be"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "picton",
+  "end": "nelson",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-picton-7-oneway",
+    "days": "5cfbd7f6028c88d2bd70699712f7c16a579da52d80eed6ae391e66c0ee8f63c6"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "picton",
+  "end": "invercargill",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-picton-7-oneway",
+    "days": "1a0cd608c9e4301a6b00dc1c291bfc3de6d66aa65654445c174c8c36f4065a19"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "picton",
+  "end": "queenstown",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "south-island-in-10-days-from-picton",
+    "days": "5130f3b321df99c32d65ae83396ce190ba5fde5db1d74b5ad95f66832917a26b"
+   },
+   {
+    "kind": "built",
+    "key": "built-picton-10-oneway",
+    "days": "d485bd684d9bd44490cd9051c9910f724b799f22540db4743141a32240fb4b27"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "picton",
+  "end": "christchurch",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-picton-10-oneway",
+    "days": "7e82dbb2939cd184e739d6a43fdbd8960f2ac09ffb865d9a99778ee8ea67f59b"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "picton",
+  "end": "dunedin",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-picton-10-oneway",
+    "days": "0757907d101cab746482337c0051d500377e273a4df1660860ff93286b03fed3"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "picton",
+  "end": "nelson",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-picton-10-oneway",
+    "days": "d9a430885c2a97cc1dafa15797c9ae42cd7dde73509aff17ae8234843186ecb1"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "picton",
+  "end": "invercargill",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-picton-10-oneway",
+    "days": "3c4d099b423459c3988a3c439afa84d5988a8feb609f9bfff7b8f982d1cad128"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "picton",
+  "end": "queenstown",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "south-island-in-14-days-from-picton",
+    "days": "0e0ed3d53b7ccf4d6887216f8209ddeabaf03ad5d64ca772c704ee9635b0c423"
+   },
+   {
+    "kind": "built",
+    "key": "built-picton-14-oneway",
+    "days": "62f681d92ce1320838b5cd28e81c0ea6ee4b60097b1c6476ea219f54b4de4686"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "picton",
+  "end": "christchurch",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-picton-14-oneway",
+    "days": "e481e1f81b0a0d8767f448d66611af05d4ec8a510be2b27903db12353cb84a10"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "picton",
+  "end": "dunedin",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-picton-14-oneway",
+    "days": "d71c54afd176be326a1e6a5ade8e1bf07324f148f89b7b9ea9d407bc58e43a25"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "picton",
+  "end": "nelson",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-picton-14-oneway",
+    "days": "aef52556bd7d20149e32910e30032f185792fa25d81ff2794686e66205f0e4dd"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "picton",
+  "end": "invercargill",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-picton-14-oneway",
+    "days": "79d67a1a3a7c33808392f94c0cba2e87211058d84e178544bf0835dc28fa267d"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "picton",
+  "end": "queenstown",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-picton-21-oneway",
+    "days": "5f02c92408baf92464573b725c869d1eae1d4f3c3564d96256198b6c5a7c9393"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "picton",
+  "end": "christchurch",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-picton-21-oneway",
+    "days": "46864174522b347ed1d7a9c1143ff25e92f0d880afdd8ceedadc2f7b5b94a90c"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "picton",
+  "end": "dunedin",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-picton-21-oneway",
+    "days": "0995a20008513ccff8cb4a120151402e5b8e848e7e6d9a2ba69c307da20b8b89"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "picton",
+  "end": "nelson",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-picton-21-oneway",
+    "days": "38e24983bed8b330f61e73a84235cd67f5e93d3d15d023cee458c9045bad9adb"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "picton",
+  "end": "invercargill",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-picton-21-oneway",
+    "days": "4489456708844701beb1c9a2a53622f5c326590357787d921ca6855e05fcd613"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "dunedin",
+  "end": "queenstown",
+  "days": 4,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-4-oneway",
+    "days": "0472c83d73d9d8707d4ef1901113d6b55ecd3575e96f8030caeff366daa4aa72"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "dunedin",
+  "end": "christchurch",
+  "days": 4,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-4-oneway",
+    "days": "ee17dc478fe9ace10ad964802c8899db4e1b2e3443ce6bdab32a0c88fed7de8f"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "dunedin",
+  "end": "picton",
+  "days": 4,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-4-oneway",
+    "days": "7bfea5b0ca8f322cac576856dafb6b19bdc364dc89f7061c57c434c54befbc7f"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "dunedin",
+  "end": "nelson",
+  "days": 4,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-4-oneway",
+    "days": "f787a8e4e7df124dd59b6339cf217fcdad1573ff49114c680e04cc73e85a88a4"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "dunedin",
+  "end": "invercargill",
+  "days": 4,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-4-oneway",
+    "days": "574f5de5523395f79f0478938d8974aa909315c4d872cc7e66f64980ee3ab2a6"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "dunedin",
+  "end": "queenstown",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-7-oneway",
+    "days": "6d9976d3d2f8a79a4e7cee877ebd9cdef5d8d258fcaf1f427163a8af3748c0bf"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "dunedin",
+  "end": "christchurch",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-7-oneway",
+    "days": "6457fe09b299f46125f061c2a2fcbe461f60d24a8458909e617fe84690935b6f"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "dunedin",
+  "end": "picton",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-7-oneway",
+    "days": "b5533b8ffe8d4a7eabd467e4ac943c708b27f893dde991d9efecf648307e80d7"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "dunedin",
+  "end": "nelson",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-7-oneway",
+    "days": "5e4ab2794ba9d2202b0473f87b03c66f9d4e8ae0377de484bae5e89f17fae6d3"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "dunedin",
+  "end": "invercargill",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-7-oneway",
+    "days": "7e1a99d21c47b5cdc70ee6c0880331804dfc740b0726c9e44c8c1f9aef5474ce"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "dunedin",
+  "end": "queenstown",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-10-oneway",
+    "days": "d4410688ecaa439af48b2be28c3efae81ad645afb961c77e3356c6cef2d8ec10"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "dunedin",
+  "end": "christchurch",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-10-oneway",
+    "days": "504c46df44fcba1f3285fa33052c88499361cd19654571c3c02f8b039e9a8070"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "dunedin",
+  "end": "picton",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-10-oneway",
+    "days": "f961866a6a7466ba3243a44e7a65b6863f686de6be1eb5d982366b8bb43c1d74"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "dunedin",
+  "end": "nelson",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-10-oneway",
+    "days": "11b19afd8577f5d2bb397d20ffda80c864a7bef6b0053bebe399cbee4768709b"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "dunedin",
+  "end": "invercargill",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-10-oneway",
+    "days": "fd8891550d752deef02ce3a6ce4be5f34fb7a087db50215c7833584e5d50e4fe"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "dunedin",
+  "end": "queenstown",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-14-oneway",
+    "days": "d5f435dba1bb85f834126a9244590642878ff2a6fa0ae1bedc5e83a708308d60"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "dunedin",
+  "end": "christchurch",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-14-oneway",
+    "days": "e37ab305bbe9c0e8d81c30c093ed879068a7b00a2600d23320cf855e5e1a50ba"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "dunedin",
+  "end": "picton",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-14-oneway",
+    "days": "aeaaffa7ae1e4b821bb33b6dcedb8dc3e1800ff8ac41d7071a3293565e7cb8d1"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "dunedin",
+  "end": "nelson",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-14-oneway",
+    "days": "cf7709044d7cbe6ae66d8d8a4affacd4e22faed5e4aaef750101b64b9acc6f81"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "dunedin",
+  "end": "invercargill",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-14-oneway",
+    "days": "440b611dd12e26ff5bd588a7d8b5ffa4680db9ee575d8895cb4f65287deb9286"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "dunedin",
+  "end": "queenstown",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-21-oneway",
+    "days": "d96aca4bdaab4c6b6d6de10ac57c463268b73a78bc676e7a930337d7dd3b09b6"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "dunedin",
+  "end": "christchurch",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-21-oneway",
+    "days": "f28c5d2e758fc618d05aae14dbfd2c704d8368c5b6b28fa8be719c4ddb1c9c70"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "dunedin",
+  "end": "picton",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-21-oneway",
+    "days": "4281e84c31f2184d017bbb2ca303fac71cbb2f7d29ef9a411d4b7f9ff47d079f"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "dunedin",
+  "end": "nelson",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-21-oneway",
+    "days": "93b5caf58187ae2435b3eb5e40e3f22de1ca0780adc0fabd1a4f3e453919cf03"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "dunedin",
+  "end": "invercargill",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-21-oneway",
+    "days": "66d201d76bac135066f410859b100ce922466d82d22567d7e3ca30c0896427e8"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "nelson",
+  "end": "christchurch",
+  "days": 4,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-4-oneway",
+    "days": "7c01989389958c02f8da5f6d3c571f77a970f58d17b19d8dc58ac2ba8b6d166a"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "nelson",
+  "end": "picton",
+  "days": 4,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-4-oneway",
+    "days": "e6b6e0a875a3635eb1ba4b4102f71b7443fda96a599455e6c37a8a4e3a279d27"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "nelson",
+  "end": "queenstown",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-7-oneway",
+    "days": "31975b82b0b7a53b081af310ead1a42abcd84cf5648ac944527170af7397ba78"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "nelson",
+  "end": "christchurch",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-7-oneway",
+    "days": "4f7faaa7ed4840c8dc3cdfbfb957f93b430ec001baca2ce40ddec5fb06d59894"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "nelson",
+  "end": "picton",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-7-oneway",
+    "days": "82f5fde0601441cdae8f8c10727da617cd99dee542e683b651e3b4f3d43a47d3"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "nelson",
+  "end": "dunedin",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-7-oneway",
+    "days": "ed359978cc2bd4303e3914d11c17dd16690d2a95e3c10ec1dd2e3a5b06d54459"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "nelson",
+  "end": "invercargill",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-7-oneway",
+    "days": "dcd673f94b168656e6e5e921957bc537967fe28628208b6a70b09008bce956bb"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "nelson",
+  "end": "queenstown",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-10-oneway",
+    "days": "2c7bc661b37fa9c4032e897a1f73d58a3f9f8fb3d457802e63aa1783b3f96d9b"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "nelson",
+  "end": "christchurch",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-10-oneway",
+    "days": "c6ef89d617803740f25ce071293b799099cac065f3354982aaba822449a623ae"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "nelson",
+  "end": "picton",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-10-oneway",
+    "days": "0596574413463a324357898b2cb59aaf312892586c46079c9eaf46a31f7bf478"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "nelson",
+  "end": "dunedin",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-10-oneway",
+    "days": "1145410ee6b861aa1e19f6eefacedd22655e8cc8ee09150577d4deedcf23f33e"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "nelson",
+  "end": "invercargill",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-10-oneway",
+    "days": "00f4e330505bfbe2cde4302eb30d6609cae2870fa0a2ea38c86a7ee07b4bbf39"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "nelson",
+  "end": "queenstown",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-14-oneway",
+    "days": "060b1882b62b3802014461e2a4cba3cdf19de7fff45e9598eb34e6465a563645"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "nelson",
+  "end": "christchurch",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-14-oneway",
+    "days": "d2ce1f2741c67642627ee56a3e096c4feb242654a21c964a32e006dba75b4193"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "nelson",
+  "end": "picton",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-14-oneway",
+    "days": "ecd628167634e8e87c0ddd330b84f2c0b70c2ea694f3d2539b3b695e8c59d2cf"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "nelson",
+  "end": "dunedin",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-14-oneway",
+    "days": "8b4c32c21b819c129b50050d6d0765e8f8ddf2e5f925a46816c52f55df8cb361"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "nelson",
+  "end": "invercargill",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-14-oneway",
+    "days": "1e0fffb84d8c2a8fabe9e643cfea4770d5341b8b86e1af90f12e68e8fd020d29"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "nelson",
+  "end": "queenstown",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-21-oneway",
+    "days": "8784fd8bc16825f1ce670da474146f8a00451cf36da18114de78ed94bcec89b8"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "nelson",
+  "end": "christchurch",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-21-oneway",
+    "days": "5b6ae235f90021facafa87de8b0321f87f8bdbcaade7343ee955993361c5aebf"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "nelson",
+  "end": "picton",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-21-oneway",
+    "days": "8f98bfc99f96db58bddf522f7da6c443029eed6dce8659a1fcd8135ff534b777"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "nelson",
+  "end": "dunedin",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-21-oneway",
+    "days": "8a50c19ba3f651e9dcef2d0099470df44e505c344e62c3d0c8a87d1d0201c2e9"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "nelson",
+  "end": "invercargill",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-21-oneway",
+    "days": "5d65d17784b768975dceba912235f49180dd1613781d63a6ad2dd81c8aef6e81"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "invercargill",
+  "end": "queenstown",
+  "days": 4,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-4-oneway",
+    "days": "7d6c1593c05c941f41fb6b872eb20e78225052559de5982a4e68cc03be0fc5cc"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "invercargill",
+  "end": "christchurch",
+  "days": 4,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-4-oneway",
+    "days": "083295f9a983e32afc49eaaf92504271c5b2cf50ce430e5095d04558ae9e91ba"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "invercargill",
+  "end": "dunedin",
+  "days": 4,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-4-oneway",
+    "days": "02494da3b7c993f925e931024bf7a592af86c0c7743c7538bd4bec98e696e2c0"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "invercargill",
+  "end": "queenstown",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-7-oneway",
+    "days": "120fc5092166fea8a180ccd88cf687aeca1ec302a2cc2d7a6b8e2ddacf06d759"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "invercargill",
+  "end": "christchurch",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-7-oneway",
+    "days": "6fb457a3fc40a25f85de853fa7ca8aef4bc1f41415c7ffcfdce9f85a76ed9d92"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "invercargill",
+  "end": "picton",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-7-oneway",
+    "days": "7ad7d4324307fc5ce37b7859b7ca2c4fb5e6dacde5d486325edc95f9c903c9a9"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "invercargill",
+  "end": "dunedin",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-7-oneway",
+    "days": "4677ea6589e43520beaf9605612815dc4b6bb35699ec4dd4ada270f1f555ec55"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "invercargill",
+  "end": "nelson",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-7-oneway",
+    "days": "d1a92ff49d0013d898714ee6a92a8d1c53941324bc007704124498672c235e7a"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "invercargill",
+  "end": "queenstown",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-10-oneway",
+    "days": "ffe5e76112f71ed1d0e2806175b6cb0aa89e918cda909809fa6756cb886c8ef7"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "invercargill",
+  "end": "christchurch",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-10-oneway",
+    "days": "10f0c1de8a7ae685404254bb3d6e8d4a5c6c4f26f24b080000702708ecd0b2ec"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "invercargill",
+  "end": "picton",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-10-oneway",
+    "days": "82a4a58a3810b9bddd185844de3d6d8839090c18239aaee91f459b1fc8d8e892"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "invercargill",
+  "end": "dunedin",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-10-oneway",
+    "days": "5ab8b8e5442061a640166d022e5ada34065d48ee58a1d923f2a0f3fe386b37c2"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "invercargill",
+  "end": "nelson",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-10-oneway",
+    "days": "ae859e2f0afcc5e117e39bb4c5e9e572450dcdbafe84333bf916ae15d1637fd6"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "invercargill",
+  "end": "queenstown",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-14-oneway",
+    "days": "9a22644d4f35622fe4b60ebe0f0f7d7402b2d285cf64f88fa8fd074aaecc2319"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "invercargill",
+  "end": "christchurch",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-14-oneway",
+    "days": "88bfad238e936de6a71692b2fb16c1f08dc3112f2fd66e7be258d03f3b8c99ab"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "invercargill",
+  "end": "picton",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-14-oneway",
+    "days": "0ac359dad68855d0fc264ba627f41da89b8e5d7dc3a9f5c70730a0cb0b68f5f7"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "invercargill",
+  "end": "dunedin",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-14-oneway",
+    "days": "5208d1c0550eb8cd3ca736a183660914f28bb4709333d4a3fee9b541011de96d"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "invercargill",
+  "end": "nelson",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-14-oneway",
+    "days": "3a97108e60c656a8982d6db4ecf134d6dcd597dffd68836958893540e2d267f0"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "invercargill",
+  "end": "queenstown",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-21-oneway",
+    "days": "fb7024a0bae1844464ac16b0ebd5a3bfa4ea2aa03a73291931d56eb8386e5084"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "invercargill",
+  "end": "christchurch",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-21-oneway",
+    "days": "35e60bc4620dc20ee894660df2ac7399c57971137795e534235deaa45f049809"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "invercargill",
+  "end": "picton",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-21-oneway",
+    "days": "c2ccb8ba1805d7ed166bd91fabd0fd4d04c72a8360d37dc9d0270998577f2f22"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "invercargill",
+  "end": "dunedin",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-21-oneway",
+    "days": "44092c61d09efd04c8a87d51f2dbcd8b798161b38fcd861ec29bbb66f34da756"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "invercargill",
+  "end": "nelson",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-21-oneway",
+    "days": "e4a24f289ff257088a4d3fe0b63d42478dfb7bab6f8b82d1d11eabf913b2447e"
    }
   ]
  }

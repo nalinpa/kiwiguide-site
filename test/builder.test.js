@@ -1338,7 +1338,7 @@ test("the owner's answers, 2026-11-24: Riverside Markets late, Ōhau Point on da
 test("spare days in Dunedin, Christchurch, Nelson, Queenstown or Wānaka if possible (owner, 2026-11-25)", () => {
   assert.deepEqual(SPARE_TOWNS, ["dunedin", "christchurch", "nelson", "queenstown", "wanaka"]);
   // every spare day in one of the five towns, or in Kaikōura on a trip that never goes to Christchurch (the test of a spare day
-  // in Kaikōura above)
+  // in Kaikōura above). On today's trips only: a part's card may rest in its own part (trip variety, 2026-12-11)
   let rest = 0, inFive = 0;
   for (const { answers, options } of sweep) for (const o of todays(options)) if (o.kind === "built") o.days.forEach((d, i) => {
     if (!/^rest-/.test(d.block)) return;

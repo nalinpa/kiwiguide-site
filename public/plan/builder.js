@@ -177,7 +177,7 @@ function freeCap(days) { return Math.floor(days / 4); }
 // Trip variety (owner, 2026-12-11, the sample trips page approved): for the same answers, beside today's trip, a trip about
 // each part of the island and, for a loop of two weeks or more, the whole island either way round; five cards at most.
 // The parts, in the cards' order (a tie in their driving goes to the first). Every town a day ends in is in one, or is
-// Christchurch (test/variety.test.js).
+// Christchurch, or Hanmer Springs: the night a spare day in Kaikōura makes there (spareDays), in no part (test/variety.test.js).
 var PARTS = [
   { id: "north", name: "Top of the South", towns: ["kaikoura", "picton", "nelson", "abel-tasman", "golden-bay"] },
   { id: "west", name: "West Coast", towns: ["westport", "greymouth", "hokitika", "franz-josef", "fox-glacier", "haast"] },
@@ -543,9 +543,8 @@ function personalise(data, pack, ans, route) {
   route.blocks.forEach(function (b) {
     if (b && b.items.length) { visited[b.startTown] = visited[b.endTown] = true; b.items.forEach(function (it) { visited[places[it.siteId].area] = true; }); }
   });
-  var filledFrom = []; // where the traveller was before each day when it was filled (retime)
   var dayOf = function (b, bi) {
-    var prevLast = filledFrom[bi] = lastBefore(bi);
+    var prevLast = lastBefore(bi);
     // where this day leads on to: tomorrow's first stop (the first that stays when food is off), else tomorrow's town, else the
     // finish; none on a rest day, which is based in its town, not travelling, so the direction rule doesn't hold it (owner, 2026-11-24)
     var nb = route.blocks[bi + 1], nf = nb && nb.items.filter(function (it) { return ans.food || !foodOnly(places[it.siteId]); })[0];
@@ -731,9 +730,8 @@ function personalise(data, pack, ans, route) {
   // A day timed again from where the traveller now is before it, when that has changed since the day was filled (a day before
   // it took more): a stop the builder added that this pushes past its end (6 PM, its close) goes; only the day's own stops and
   // the evening place run later (not for Lots of walking, left as it was for now)
-  var at = function (it) { return it && it.siteId + "@" + it.slotIndex + "+" + it.durationSlots; };
   var retime = function (bi, from, items) {
-    if (at(from) === at(filledFrom[bi]) || fits(pack, look, from, items)) return items; // (the same place and time: it still fits)
+    if (fits(pack, look, from, items)) return items;
     items = packDay(pack, look, from, items);
     if (ans.pace === "hikes") return items;
     var own = {};
@@ -765,7 +763,6 @@ function personalise(data, pack, ans, route) {
       items = tryAdd(pack, look, prevLast, items, walks, b.startTown, walks.length, heart, undefined, townSpot(data, pack, b.startTown), items.length, null, ans.pace) || items;
     }
     items.forEach(function (it) { used[it.siteId] = true; });
-    filledFrom[bi] = prevLast;
     days[bi] = { town: days[bi].town, block: days[bi].block, items: items.map(function (it) {
       return { siteId: it.siteId, siteName: it.siteName, slotIndex: it.slotIndex, durationSlots: it.durationSlots, timeLabel: it.timeLabel, durationLabel: it.durationLabel };
     }) };

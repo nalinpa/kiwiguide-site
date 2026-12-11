@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
-import { BASE, hashDays } from "./fixtures/todays-trips.mjs";
+import { BASE, MIXES, hashDays } from "./fixtures/todays-trips.mjs";
 const require = createRequire(import.meta.url);
 const { buildTrips, tripName, PARTS, partOf, VARIETY, leastNights, mostNights, prepare, bestRoute } = require("../public/plan/builder.js");
 const pack = require("../public/plan/pack.js");
@@ -64,8 +64,9 @@ function goesRound(t, start, way) {
 const over = (a, t) => t.days.reduce((n, d) => (d.overLimit ? { days: n.days + 1, mins: n.mins + d.driveMinutes - a.drive } : n), { days: 0, mins: 0 });
 const name = (a) => `${a.start}>${a.end} ${a.days}d ${a.drive}${a.pace !== "some" ? " " + a.pace : ""}${a.food ? "" : " no food"}`;
 
-// The sample answer sets (the fixture's), each built once
-const runs = fixture.map((row) => { const a = { ...BASE, start: row.start, end: row.end, days: row.days, drive: row.drive }; return { a, row, cards: buildTrips(data, pack, a) }; });
+// The sample answer sets (the fixture's), each built once: under both mixes for the pin, under the base mix for the rest
+const pinned = fixture.map((row) => { const a = { ...MIXES[row.mix], start: row.start, end: row.end, days: row.days, drive: row.drive }; return { a, row, cards: buildTrips(data, pack, a) }; });
+const runs = pinned.filter(({ row }) => row.mix === "base");
 // Review Focus 3: answers that change the days
 const changed = [
   { start: "christchurch", end: "christchurch", days: 10, drive: 240, into: ["Water", "Culture"] },
@@ -90,7 +91,8 @@ test("the values are the plan's", () => {
 });
 
 test("today's trip is still there", () => {
-  for (const { a, row, cards } of runs) for (const was of row.trips) {
+  assert.equal(pinned.length, runs.length * 2);
+  for (const { a, row, cards } of pinned) for (const was of row.trips) {
     const t = cards.find((c) => c.key === was.key);
     assert.ok(t, `${name(a)}: ${was.key} is gone`);
     assert.equal(t.kind, was.kind, `${name(a)} ${was.key}`);
@@ -192,10 +194,16 @@ test("last-resort routes are never new cards", () => {
   assert.ok(seen > 4, `${seen} answer sets with a last-resort route`);
 });
 
-test("every overnight town is in exactly one part, or is Christchurch", () => {
+test("every overnight town is in exactly one part, or is Christchurch or Hanmer Springs", () => {
+  // (Hanmer Springs: the night a spare day in Kaikōura splits the Kaikōura to Christchurch day with, spareDays)
+  for (const { a, cards } of pinned.concat(changed, anyLength)) for (const t of cards) for (const town of nights(t))
+    if (town !== "christchurch" && town !== "hanmer-springs") assert.equal(TABLE.filter((p) => p.towns.includes(town)).length, 1, `${name(a)} ${t.key}: ${town}`);
   const towns = new Set(data.blocks.flatMap((b) => [b.startTown, b.endTown]));
-  for (const t of towns) if (t !== "christchurch") assert.equal(TABLE.filter((p) => p.towns.includes(t)).length, 1, t);
   for (const p of TABLE) for (const t of p.towns) assert.ok(towns.has(t), `${p.id}: ${t} has no day`);
+});
+
+test("answers that change the days: each of the three sets has a new card", () => {
+  for (const { a, cards } of changed) assert.ok(newCards(a, cards).length >= 1, `${name(a)}: ${cards.map((t) => t.key).join(", ")}`);
 });
 
 test("any length from 2 to 21 days: five cards at most, keys all different", () => {
@@ -216,6 +224,21 @@ test("the Milford day before Doubtful Sound on a Southern Lakes trip too, in one
     assert.ok(t, name(a) + ": no Southern Lakes trip");
     assert.ok(on(t, MIL) >= 0 && on(t, DBT) > on(t, MIL), `${name(a)}: Milford on day ${on(t, MIL) + 1}, Doubtful Sound on day ${on(t, DBT) + 1}`);
   }
+});
+
+test("today's trip has the Milford day before Doubtful Sound too: Picton to Invercargill in 18 days (review, 2026-12-11)", () => {
+  // At 6 hours a day, Easy, food on, relax and nature, Walks and Water, hot pools: Doubtful Sound was on day 16, Milford on 17
+  const a = { start: "picton", end: "invercargill", days: 18, drive: 360, pace: "easy", food: true, vibes: ["relax", "nature"], into: ["Walks", "Water"], activities: ["hot-pools"] };
+  const t = buildTrips(data, pack, a).find((x) => x.key === todayKey(a)), on = (id) => t.days.findIndex((d) => d.items.some((it) => it.siteId === id));
+  assert.ok(on("cruise-milford-small-boat-cruise") >= 0 && on("doubtful-sound-wilderness-cruise") > on("cruise-milford-small-boat-cruise"), `${name(a)}: Milford on day ${on("cruise-milford-small-boat-cruise") + 1}, Doubtful Sound on day ${on("doubtful-sound-wilderness-cruise") + 1}`);
+});
+
+test("today's trip: an afternoon empty after the day is timed again takes a place (Dunedin to Invercargill in 13 days, review, 2026-12-11)", () => {
+  // At 2 hours a day, Easy, food off, nature, Scenic and Walks, hot pools and wildlife: the last day ended at Oreti Beach at
+  // 2:30 PM, timed again only after the afternoon fill had passed it by
+  const a = { start: "dunedin", end: "invercargill", days: 13, drive: 120, pace: "easy", food: false, vibes: ["nature"], into: ["Scenic", "Walks"], activities: ["hot-pools", "wildlife"] };
+  const last = buildTrips(data, pack, a).find((x) => x.key === todayKey(a)).days.at(-1).items.map((it) => it.siteId);
+  assert.ok(last.includes("oreti-beach") && last.indexOf("oreti-beach") < last.length - 1, `${name(a)}: the last day is ${last.join(", ")}`);
 });
 
 test("a start town inside a part: Queenstown in 7 days has one Southern Lakes trip, not today's beside its double", () => {

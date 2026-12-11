@@ -66,9 +66,9 @@ test("how many days: 2 to 21, asked before the finish (owner, 2026-11-23)", () =
   assert.match(src, /CHIPS\.filter\(function \(c\) \{ return c >= n; \}\)/);
   assert.equal(Q.cleanState({ ...full, days: 2 }, NOV20).days, 2);
   // a saved finish the days can't reach is dropped (and every answer after it); the days and the band stay
-  const far = Q.cleanState({ ...full, start: "nelson", end: "dunedin", band: "fortnight", days: 10 }, NOV20);
-  assert.equal(far.band, "fortnight"); assert.equal(far.days, 10); assert.equal(far.end, null); assert.equal(far.season, null);
-  assert.equal(Q.cleanState({ ...full, start: "nelson", end: "dunedin", band: "ten", days: 11 }, NOV20).end, "dunedin");
+  const far = Q.cleanState({ ...full, start: "nelson", end: "dunedin", band: "fortnight", days: 4 }, NOV20);
+  assert.equal(far.band, "fortnight"); assert.equal(far.days, 4); assert.equal(far.end, null); assert.equal(far.season, null);
+  assert.equal(Q.cleanState({ ...full, start: "nelson", end: "dunedin", band: "ten", days: 5 }, NOV20).end, "dunedin");
   assert.match(src, /BANDS\.filter\(function \(b\) \{ return b\.days >= least\(\); \}\)/);
   // every start can do 2 days (its shortest finish), so the picker always starts at the table's lowest number
   for (const t of Q.TOWNS) assert.equal(Q.leastFrom(t.id), Math.min(...Object.values(Q.MIN_DAYS[t.id])), t.id);
@@ -100,8 +100,8 @@ test("where does your trip finish: only the towns the days can reach; the start 
   // the progress bar grows in the order asked
   assert.match(src, /var PROGRESS = \{ start: 5, band: 10, days: 15, finish: 20, break1: 25, season: 30,/);
   // the towns on offer, in the towns' order
-  assert.deepEqual(Q.endsFor("queenstown", 3), ["queenstown", "dunedin", "invercargill"]);
-  assert.deepEqual(Q.endsFor("queenstown", 4), ["queenstown", "christchurch", "dunedin", "invercargill"]);
+  assert.deepEqual(Q.endsFor("queenstown", 3), ["queenstown", "christchurch", "dunedin", "invercargill"]);
+  assert.deepEqual(Q.endsFor("queenstown", 4), ["queenstown", "christchurch", "picton", "dunedin", "invercargill"]);
   assert.deepEqual(Q.endsFor("invercargill", 2), ["queenstown", "dunedin", "invercargill"], "Queenstown, and back to Invercargill, in 2 by the day to Te Anau");
   assert.deepEqual(Q.endsFor("invercargill", 7), ["queenstown", "christchurch", "picton", "dunedin", "nelson", "invercargill"]);
   assert.deepEqual(Q.endsFor("nelson", 2), ["nelson"]);
@@ -116,11 +116,11 @@ test("where does your trip finish: only the towns the days can reach; the start 
   const F = Q.finishCards;
   assert.deepEqual(F("queenstown", 7, false), { home: true, towns: ["christchurch", "picton"], behind: ["dunedin", "nelson", "invercargill"] });
   assert.deepEqual(F("queenstown", 7, true), { home: true, towns: ["christchurch", "picton", "dunedin", "nelson", "invercargill"], behind: [] });
-  assert.deepEqual(F("queenstown", 4, false), { home: true, towns: ["christchurch", "dunedin", "invercargill"], behind: [] }, "four cards: nothing hidden");
-  assert.deepEqual(F("queenstown", 3, false), { home: true, towns: ["dunedin", "invercargill"], behind: [] });
+  assert.deepEqual(F("queenstown", 4, false), { home: true, towns: ["christchurch", "picton"], behind: ["dunedin", "invercargill"] });
+  assert.deepEqual(F("queenstown", 3, false), { home: true, towns: ["christchurch", "dunedin", "invercargill"], behind: [] }, "four cards: nothing hidden");
   assert.deepEqual(F("invercargill", 2, false), { home: true, towns: ["queenstown", "dunedin"], behind: [] });
   assert.deepEqual(F("dunedin", 21, false), { home: true, towns: ["queenstown", "christchurch", "picton"], behind: ["nelson", "invercargill"] });
-  assert.deepEqual(F("dunedin", 4, false), { home: true, towns: ["queenstown", "christchurch", "picton", "nelson"], behind: [] }, "one extra town is a card, not a Somewhere else? of one");
+  assert.deepEqual(F("dunedin", 3, false), { home: true, towns: ["queenstown", "christchurch", "picton", "invercargill"], behind: [] }, "one extra town is a card, not a Somewhere else? of one");
   for (const t of Q.TOWNS) for (let d = 2; d <= 21; d++) for (const open of [false, true]) {
     const f = F(t.id, d, open), ends = Q.endsFor(t.id, d), why = t.id + " " + d + " " + open;
     assert.equal(f.home, ends.includes(t.id), why);
@@ -170,7 +170,7 @@ test("no driving question where the start and the finish are far apart for the d
     const mins = s.id === e.id ? 0 : pack.getLeg(pack.hubs[s.id], pack.hubs[e.id], look).slots * 30;
     assert.equal(Q.longDrive(s.id, e.id, d), mins / d > 120, `${s.id} to ${e.id} in ${d} days: ${mins} minutes`);
   }
-  assert.deepEqual(Q.LONG_DRIVES, { christchurch: { picton: 3 }, picton: { christchurch: 3 }, dunedin: { christchurch: 3, picton: 5, nelson: 5 }, invercargill: { christchurch: 4, picton: 6, nelson: 7 } });
+  assert.deepEqual(Q.LONG_DRIVES, { queenstown: { christchurch: 4, picton: 6, nelson: 6 }, christchurch: { queenstown: 4, picton: 3, dunedin: 3, invercargill: 4 }, picton: { queenstown: 6, christchurch: 3, dunedin: 5, invercargill: 6 }, dunedin: { christchurch: 3, picton: 5, nelson: 5 }, invercargill: { christchurch: 4, picton: 6, nelson: 7 } });
   // after How active?: straight to Who's travelling with Happy to drive set, and it never shows a driving answer they didn't give:
   // the question alone (its grey line of answers has gone: owner, 2026-12-03), and the trip so far under it has no driving in it
   assert.match(src, /act === "pace"\) \{ answered\("pace", v\); st\.pace = v; st\.pick = null; var far = longDrive\(st\.start, st\.end, st\.days\); if \(far\) st\.drive = 360; save\(\); go\(far \? S\.who : S\.drive\); \}/);
@@ -370,13 +370,16 @@ const look = (id) => data.places[id];
 // a trip of the days given: [town, driveMinutes, overLimit, ...places]
 const tripOf = (kind, start, end, ...days) => ({ kind, start, end, missing: [], days: days.map(([town, driveMinutes, overLimit, ...ids]) => ({ town, driveMinutes, overLimit, items: ids.map((siteId) => ({ siteId })) })) });
 const ST = (more) => ({ ...full, start: "christchurch", end: "queenstown", days: 3, pace: "some", drive: 240, into: [], activities: [], food: true, ...more });
+// the same in the fewest days the quiz still asks about driving for, for the tests of the Driving box: 4 since the long drives
+// that follow the seven days for trip variety (2026-12-11); in 3 it is a long way in few days, Happy to drive is set, no box
+const STD = (more) => ST({ days: 4, ...more });
 // Each row (the trip page's round 3, owner 2026-12-03): their answer (said), then what the trip does with it (reason), one sentence
 const box = (boxes, label) => (boxes.find((b) => b.label === label) || {}).said;
 const reason = (boxes, label) => (boxes.find((b) => b.label === label) || {}).line;
 
 test("G-2: why this trip: pace, driving, interests and food, in that order, each only when it's true of the trip; nothing from who's travelling, their age or how they heard", () => {
   const t = tripOf("built", "christchurch", "queenstown", ["tekapo", 150, false, "bridle-path", "akaroa-harbour-lookout", "a-la-baguette"], ["wanaka", 240, false, "glacier-hot-pools"], ["queenstown", 60, false, "allans-beach"]);
-  const st = ST({ into: ["Scenic", "Walks", "Culture"], activities: ["hot-pools"] });
+  const st = STD({ into: ["Scenic", "Walks", "Culture"], activities: ["hot-pools"] });
   assert.deepEqual(Q.whyBoxes(t, st, look), [
     { label: "Pace", said: "Some walking", line: "so your days keep their walks." },
     { label: "Driving", said: "Some driving", line: "so drives are kept to a medium length where possible." }, // (fix round 1: what the trip aims for)
@@ -402,10 +405,10 @@ test("G-2: driving: what the trip aims for, by their answer, when they were aske
   const over = tripOf("built", "christchurch", "queenstown", ["tekapo", 330, true, "bridle-path"], ["wanaka", 90, false, "bridle-path"], ["queenstown", 0, false, "bridle-path"]);
   const under = tripOf("built", "christchurch", "queenstown", ["tekapo", 60, false, "bridle-path"], ["queenstown", 30, false]);
   const line = (t, st) => reason(Q.whyBoxes(t, st, look), "Driving");
-  for (const t of [over, under]) assert.deepEqual([120, 240, 360].map((drive) => line(t, ST({ drive }))), [AIM[120], AIM[240], AIM[360]], "the same words, a day over their limit or not");
-  for (const t of [over, under]) assert.deepEqual([120, 240, 360].map((drive) => box(Q.whyBoxes(t, ST({ drive }), look), "Driving")), [SAID[120], SAID[240], SAID[360]], "their answer, whatever the day");
+  for (const t of [over, under]) assert.deepEqual([120, 240, 360].map((drive) => line(t, STD({ drive }))), [AIM[120], AIM[240], AIM[360]], "the same words, a day over their limit or not");
+  for (const t of [over, under]) assert.deepEqual([120, 240, 360].map((drive) => box(Q.whyBoxes(t, STD({ drive }), look), "Driving")), [SAID[120], SAID[240], SAID[360]], "their answer, whatever the day");
   // a hand-checked trip isn't planned with the driving answer (its route is the owner's): no Driving box, whatever the answer
-  for (const t of [over, under]) assert.deepEqual([120, 240, 360].map((drive) => line({ ...t, kind: "suggested" }, ST({ drive }))), [undefined, undefined, undefined], "hand-checked: no box");
+  for (const t of [over, under]) assert.deepEqual([120, 240, 360].map((drive) => line({ ...t, kind: "suggested" }, STD({ drive }))), [undefined, undefined, undefined], "hand-checked: no box");
   // not asked (a long way in few days: quiz.js longDrive, the quiz set Happy to drive): no box, however much driving
   const far = ST({ start: "christchurch", end: "picton", days: 2, drive: 360 });
   assert.ok(Q.longDrive(far.start, far.end, far.days));

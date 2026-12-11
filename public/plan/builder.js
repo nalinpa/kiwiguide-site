@@ -85,6 +85,9 @@ function byId(a, b) { return a.id < b.id ? -1 : a.id > b.id ? 1 : 0; }
 // Open one day a week: the builder doesn't know which weekday a trip day falls on, so it never adds these by itself
 // (owner, 2026-11-23: Motueka Sunday Market). None is in a hand-checked day; one that was would stay there.
 var ONE_DAY = ["motueka-sunday-market", "nelson-saturday-market"];
+// Only at night (owner, 2026-12-11: "dark sky can only be at night ... it cant be at 4 i believe it starts at 9"): the data has
+// no hours for it, so the builder never adds it by itself either. It stays on the owner's days that have it, at their time.
+var NIGHT_ONLY = ["dark-sky-project-summit-experience"];
 // A town's favourites (owner, 2026-11-24): a day ending there with no sight left goes back to them, in order, even ones the
 // trip has been to: Kaiteriteri Beach in Abel Tasman (a beach day); Queenstown Gardens, then the lakefront at Queenstown Bay
 // Beach. From 10 AM at the earliest when they open the day; the last fills the time to the day's next stop (less the drive)
@@ -341,8 +344,10 @@ function townSpot(data, pack, town) {
 // ahead: where the day leads on to (tomorrow's first stop, or a town); fromSpot: where the day's start town is; pace: the
 // visitor's, for how late the stop may run (addEnd);
 // at: the one position to try (before the stop now there; the place may then be in that stop's town too), else every position;
-// arrive: the day's end town, whose places may also go where the day has arrived there (after the drive in).
-function tryAdd(pack, look, prevLast, items, cands, from, tries, ahead, slack, fromSpot, at, arrive, pace) {
+// arrive: the day's end town, whose places may also go where the day has arrived there (after the drive in);
+// night: the day's end town and its middle: a place there put in after the day's last stop heads for the middle, not for
+// tomorrow, as the arrival's do: the night is there whichever way the trip goes on (owner, 2026-12-11: "fix now").
+function tryAdd(pack, look, prevLast, items, cands, from, tries, ahead, slack, fromSpot, at, arrive, pace, night) {
   for (var c = 0; c < cands.length && c < (tries || TRIES); c++) {
     var p = cands[c];
     for (var pos = at == null ? 0 : at; pos <= (at == null ? items.length : at); pos++) {
@@ -352,7 +357,7 @@ function tryAdd(pack, look, prevLast, items, cands, from, tries, ahead, slack, f
         || (!!arrive && p.area === arrive && items.slice(pos).every(function (it) { return look(it.siteId).area === arrive; }));
       if (!here) continue;
       // on the way from the stop before (or where yesterday ended, or the day's start town) to the stop after (or ahead)
-      if (!onWay(pos ? look(items[pos - 1].siteId) : prevLast ? look(prevLast.siteId) : fromSpot, p, pos < items.length ? look(items[pos].siteId) : ahead, slack)) continue;
+      if (!onWay(pos ? look(items[pos - 1].siteId) : prevLast ? look(prevLast.siteId) : fromSpot, p, pos < items.length ? look(items[pos].siteId) : night && p.area === night.town ? night.spot : ahead, slack)) continue;
       var trial = items.slice();
       // (from when its place opens, if later)
       trial.splice(pos, 0, { siteId: p.id, siteName: p.name, slotIndex: Math.max(pos ? after.slotIndex + after.durationSlots : 0, opens(p)), durationSlots: p.slots });
@@ -432,7 +437,7 @@ function personalise(data, pack, ans, route) {
   // day dropped may go in a later day, 2026-11-24: Edwin Fox for the last day back into Picton)
   route.blocks.forEach(function (b) { if (b) b.items.forEach(function (it) { planned[it.siteId] = (planned[it.siteId] || 0) + 1; }); });
   var ok = function (p) { return !used[p.id] && (ans.food || !foodOnly(p)); };
-  var spare = function (p) { return ok(p) && !planned[p.id] && ONE_DAY.indexOf(p.id) < 0; }; // never add a place the trip already has, or a one-day one
+  var spare = function (p) { return ok(p) && !planned[p.id] && ONE_DAY.indexOf(p.id) < 0 && NIGHT_ONLY.indexOf(p.id) < 0; }; // never add a place the trip already has, a one-day one or a night one
   var inRoute = {};
   route.blocks.forEach(function (b) {
     if (b) b.items.forEach(function (it) { if (ok(places[it.siteId])) places[it.siteId].activities.forEach(function (a) { inRoute[a] = true; }); });
@@ -449,6 +454,7 @@ function personalise(data, pack, ans, route) {
     // finish; none on a rest day, which is based in its town, not travelling, so the direction rule doesn't hold it (owner, 2026-11-24)
     var nb = route.blocks[bi + 1], nf = nb && nb.items.filter(function (it) { return ans.food || !foodOnly(places[it.siteId]); })[0];
     var ahead = b.rest ? null : nf ? look(nf.siteId) : townSpot(data, pack, nb ? nb.endTown : route.end);
+    var night = b.rest ? null : { town: b.endTown, spot: townSpot(data, pack, b.endTown) };
     var whole = b.items.map(function (it) {
       return { siteId: it.siteId, siteName: it.siteName, slotIndex: it.slotIndex, durationSlots: it.durationSlots };
     });
@@ -493,7 +499,7 @@ function personalise(data, pack, ans, route) {
     // (to: where the place leads on to instead of ahead: the arrival's is the town it arrives in)
     var add = function (cands, tries, slack, at, arrive, to) {
       cands = cands.filter(function (p) { return !barred[p.id] && !items.some(function (it) { return it.siteId === p.id; }); });
-      var out = tryAdd(pack, look, prevLast, items, cands, b.startTown, tries, to || ahead, slack, townSpot(data, pack, b.startTown), at, arrive ? b.endTown : null, ans.pace);
+      var out = tryAdd(pack, look, prevLast, items, cands, b.startTown, tries, to || ahead, slack, townSpot(data, pack, b.startTown), at, arrive ? b.endTown : null, ans.pace, night);
       if (out) items = out;
       return !!out;
     };
@@ -505,16 +511,17 @@ function personalise(data, pack, ans, route) {
     // A town day with room, or a drive day left with no stops, gets a place in town that fits the answers.
     if ((b.startTown === b.endTown && (ans.pace !== "easy" || items.length <= 3)) || !items.length) {
       add(ranked(townPlaces(b.endTown).filter(function (p) {
-        return spare(p) && !foodOnly(p) && fitScore(p, ans) > 0; // food tips come with the day blocks
+        return spare(p) && mayAdd(p, ans) && fitScore(p, ans) > 0; // food tips come with the day blocks
       }), ans));
     }
     // A built day left with fewer than 3 sights is topped up from its end town, then its start town. (The start morning's
-    // places don't count: they come on top of the day's own.)
+    // places don't count: they come on top of the day's own.) Like the town day's place above, a long walk only for Lots of
+    // walking (owner, 2026-12-11: "fix now", a 5-hour walk on an Easy rest day in Wānaka)
     var sights = function () { return items.filter(function (it) { return !foodOnly(places[it.siteId]) && !morning[it.siteId]; }).length; };
     if (route.kind === "built") {
       // (the morning after a night in Hanmer is spent there: its places first that day, owner 2026-11-24 "they would stay in Hanmer")
       var fillTowns = b.startTown === b.endTown ? [b.endTown] : b.half === 2 ? [b.startTown, b.endTown] : [b.endTown, b.startTown];
-      var fill = [].concat.apply([], fillTowns.map(function (t) { return ranked(townPlaces(t).filter(spare), ans); })).filter(function (p) { return !foodOnly(p); });
+      var fill = [].concat.apply([], fillTowns.map(function (t) { return ranked(townPlaces(t).filter(spare), ans); })).filter(function (p) { return mayAdd(p, ans); });
       // a thin day may reach a little further off the way (40 km), never a long double back
       while (sights() < 3 && (add(fill, fill.length) || add(fill, fill.length, 40))) {}
       // A day left with no sight (every one it had was seen on an earlier day) takes its own towns' places (owner, 2026-11-24),
@@ -933,4 +940,4 @@ function buildTrips(data, pack, ans) {
   }).filter(Boolean);
 }
 
-if (typeof module !== "undefined") module.exports = { buildTrips: buildTrips, TOWNS_RANKED: TOWNS_RANKED, townCost: townCost, TOP_UP: TOP_UP, onWay: onWay, townSpot: townSpot, closeUp: closeUp, mayAdd: mayAdd, ONE_DAY: ONE_DAY, nearbyTowns: nearbyTowns, DAY_OUT: DAY_OUT, FAVOURITES: FAVOURITES, START_MORNING: START_MORNING, START_PUSH: START_PUSH, ARRIVE: ARRIVE, AFTERNOON: AFTERNOON, MOVES: MOVES, moveStops: moveStops, SPARE_TOWNS: SPARE_TOWNS, MILFORD: MILFORD, EARLIER: EARLIER, moveEarlier: moveEarlier, dayOut: dayOut, lateOk: lateOk, tripName: tripName };
+if (typeof module !== "undefined") module.exports = { buildTrips: buildTrips, TOWNS_RANKED: TOWNS_RANKED, townCost: townCost, TOP_UP: TOP_UP, onWay: onWay, townSpot: townSpot, closeUp: closeUp, mayAdd: mayAdd, ONE_DAY: ONE_DAY, NIGHT_ONLY: NIGHT_ONLY, nearbyTowns: nearbyTowns, DAY_OUT: DAY_OUT, FAVOURITES: FAVOURITES, START_MORNING: START_MORNING, START_PUSH: START_PUSH, ARRIVE: ARRIVE, AFTERNOON: AFTERNOON, MOVES: MOVES, moveStops: moveStops, SPARE_TOWNS: SPARE_TOWNS, MILFORD: MILFORD, EARLIER: EARLIER, moveEarlier: moveEarlier, dayOut: dayOut, lateOk: lateOk, tripName: tripName };

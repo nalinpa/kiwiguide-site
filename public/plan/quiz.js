@@ -32,11 +32,11 @@ function bandOf(id) { return BANDS.filter(function (b) { return b.id === id; })[
 // day blocks set these (test/quiz.test.js checks them against builder.js). From Invercargill, the website-only day to Te
 // Anau (owner, 2026-11-24) reaches Queenstown, and back to Invercargill, in 2.
 var MIN_DAYS = {
-  queenstown: { queenstown: 2, christchurch: 4, picton: 6, dunedin: 3, nelson: 7, invercargill: 2 },
-  christchurch: { queenstown: 4, christchurch: 2, picton: 2, dunedin: 7, nelson: 3, invercargill: 6 },
-  picton: { queenstown: 6, christchurch: 2, picton: 2, dunedin: 9, nelson: 2, invercargill: 8 },
-  dunedin: { queenstown: 3, christchurch: 2, picton: 3, dunedin: 2, nelson: 4, invercargill: 5 },
-  nelson: { queenstown: 8, christchurch: 4, picton: 3, dunedin: 11, nelson: 2, invercargill: 10 },
+  queenstown: { queenstown: 2, christchurch: 2, picton: 4, dunedin: 2, nelson: 5, invercargill: 2 },
+  christchurch: { queenstown: 2, christchurch: 2, picton: 2, dunedin: 2, nelson: 3, invercargill: 3 },
+  picton: { queenstown: 4, christchurch: 2, picton: 2, dunedin: 3, nelson: 2, invercargill: 5 },
+  dunedin: { queenstown: 2, christchurch: 2, picton: 3, dunedin: 2, nelson: 4, invercargill: 2 },
+  nelson: { queenstown: 6, christchurch: 4, picton: 3, dunedin: 5, nelson: 2, invercargill: 7 },
   invercargill: { queenstown: 2, christchurch: 3, picton: 5, dunedin: 2, nelson: 6, invercargill: 2 },
 };
 function minDays(start, end) { return (MIN_DAYS[start] && MIN_DAYS[start][end]) || 2; }
@@ -71,7 +71,7 @@ var DRIVES = [
 // A long way in few days: the drive between the start's and the finish's hubs (the app's own, test/quiz.test.js checks it
 // against pack.js), spread over the days, is over 2 hours a day. The driving isn't asked then: Happy to drive (owner,
 // 2026-11-24: "dont ask them about it on those short long distance trips"). Each: the fewest days 2 hours a day covers.
-var LONG_DRIVES = { christchurch: { picton: 3 }, picton: { christchurch: 3 }, dunedin: { christchurch: 3, picton: 5, nelson: 5 }, invercargill: { christchurch: 4, picton: 6, nelson: 7 } };
+var LONG_DRIVES = { queenstown: { christchurch: 4, picton: 6, nelson: 6 }, christchurch: { queenstown: 4, picton: 3, dunedin: 3, invercargill: 4 }, picton: { queenstown: 6, christchurch: 3, dunedin: 5, invercargill: 6 }, dunedin: { christchurch: 3, picton: 5, nelson: 5 }, invercargill: { christchurch: 4, picton: 6, nelson: 7 } };
 function longDrive(start, end, days) { return !!(LONG_DRIVES[start] && LONG_DRIVES[start][end] > days); }
 // Who's travelling, their age and how they heard of the app (owner, 2026-11-24): kept with the quiz answers (analytics) only,
 // the trip the same whatever they say. Age and how they heard can be skipped ("skip").

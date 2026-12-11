@@ -598,8 +598,10 @@ function personalise(data, pack, ans, route) {
       if (out) items = out;
       return !!out;
     };
+    // A picked activity the route has no stop for: a place there that has it. On Easy not a long walk, the activity then shows
+    // as not found (owner, 2026-12-11: "no long walks on easy at all").
     pending = pending.filter(function (a) {
-      return !add(ranked(near.filter(function (p) { return p.activities.indexOf(a) >= 0; }), ans));
+      return !add(ranked(near.filter(function (p) { return (ans.pace !== "easy" || !longWalk(p)) && p.activities.indexOf(a) >= 0; }), ans));
     });
     if (ans.pace === "hikes" && !items.some(function (it) { return longWalk(places[it.siteId]); }))
       add(ranked(near.filter(longWalk), ans));
@@ -756,8 +758,9 @@ function personalise(data, pack, ans, route) {
       out = tryAdd(pack, look, prevLast, items, left, b.startTown, left.length, heart, undefined, townSpot(data, pack, b.startTown), items.length, null, ans.pace);
       if (!out) break;
     }
-    // still empty: one long walk, though the pace leaves them out, when nothing shorter fits (owner, 2026-11-24)
-    if (lastEnd() < AFTERNOON.before) {
+    // still empty: one long walk, though the pace leaves them out, when nothing shorter fits (owner, 2026-11-24), on Some walking
+    // only: Easy takes none (owner, 2026-12-11: "no long walks on easy at all")
+    if (ans.pace !== "easy" && lastEnd() < AFTERNOON.before) {
       var walks = townPlaces(b.endTown).filter(function (p) { return spare(p) && longWalk(p) && !mayAdd(p, ans) && !foodOnly(p); })
         .sort(function (x, y) { return fitScore(y, ans) - fitScore(x, ans) || (y.featured ? 1 : 0) - (x.featured ? 1 : 0) || km(places[last.siteId], x) - km(places[last.siteId], y) || (x.id < y.id ? -1 : 1); });
       items = tryAdd(pack, look, prevLast, items, walks, b.startTown, walks.length, heart, undefined, townSpot(data, pack, b.startTown), items.length, null, ans.pace) || items;

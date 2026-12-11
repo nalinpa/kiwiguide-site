@@ -1,9 +1,11 @@
-// Today's trips, pinned before trip variety (2026-12-11): for every sample answer set under each mix (MIXES), each of today's
-// trips buildTrips gives, its kind, key and a hash of its days. test/variety.test.js checks every one of them is still there
-// with the same days. Today's trips are the hand-checked trips and the built trip keyed built-<start>-<days>-loop|oneway; the
+// Today's trips as the builder gave them when the pin was last written on purpose (last: 2026-12-11, no long walk added on
+// Easy, owner: "no long walks on easy at all"): for every sample answer set under each mix (MIXES), each of today's trips
+// buildTrips gives, its kind, key and a hash of its days. test/variety.test.js checks every one of them is still there with
+// the same days. Today's trips are the hand-checked trips and the built trip keyed built-<start>-<days>-loop|oneway; the
 // writer never records a new card (a part's or a way round's).
-// It writes todays-trips.json beside it only when asked, from the site root: node test/fixtures/todays-trips.mjs --write (so it
-// can be rerun at any commit on purpose, and a bare `node --test`, which runs every .mjs under test/, never rewrites the pin).
+// It writes todays-trips.json beside it only when asked, from the site root: node test/fixtures/todays-trips.mjs --write. A
+// rerun with --write is only for a change to today's trips that is meant (a bare `node --test`, which runs every .mjs under
+// test/, never rewrites the pin).
 // The sample answer sets: every start town × the bands' lengths × loops on driving 120 and 360; then every one-way finish
 // the quiz offers on 240. The mixes: no interests (base), and Easy, food off, with interests and activities (easy: the
 // answers the first review found days changing on, 2026-12-11).

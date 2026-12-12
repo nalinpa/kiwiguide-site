@@ -143,6 +143,29 @@ test("a part's trip is about its part", () => {
   }
 });
 
+// A new card isn't shown when one of its spare days (a rest-<town> day) has under 3 hours of places, 6 half-hours (owner,
+// 2026-12-12: Nelson to Picton in 10 days, Top of the South, day 8 a spare day in Kaikōura with Cathedral Cliffs alone, 30
+// minutes: "is that all??"). Today's trip and the hand-checked trips stay, whatever their days hold.
+const thinDays = (t) => t.days.filter((d) => /^rest-/.test(d.block || "") && d.items.reduce((n, it) => n + it.durationSlots, 0) < 6);
+test("no new card has a spare day with under 3 hours of places (owner, 2026-12-12)", () => {
+  const thin = [];
+  for (const { a, cards } of pinned.concat(changed, anyLength)) for (const t of newCards(a, cards))
+    for (const d of thinDays(t)) thin.push(`${name(a)} ${t.label}: ${d.block} ${d.items.map((it) => it.siteId).join(", ") || "empty"}`);
+  assert.deepEqual(thin, []);
+});
+
+test("a new card with a thin spare day is dropped: Nelson to Picton in 10 days, the Picton loop in 11 (owner, 2026-12-12)", () => {
+  const cardsOf = (x) => buildTrips(data, pack, { ...BASE, ...x }).map((t) => [t.label, t.key]);
+  // at 4 hours a day, plain answers: Top of the South had day 8 a spare day in Kaikōura with Cathedral Cliffs alone
+  assert.deepEqual(cardsOf({ start: "nelson", end: "picton", days: 10, drive: 240 }), [
+    ["10 Days: Abel Tasman, Christchurch and Kaikōura", "built-nelson-10-oneway"], ["10 Days: West Coast", "built-nelson-10-oneway-west"]]);
+  // at 2 hours a day and at 6, plain answers: Top of the South had the same Kaikōura day, day 9
+  assert.deepEqual(cardsOf({ start: "picton", end: "picton", days: 11, drive: 120 }), [
+    ["11 Days: Kaikōura, Christchurch and Abel Tasman", "built-picton-11-loop"], ["11 Days: West Coast", "built-picton-11-loop-west"]]);
+  assert.deepEqual(cardsOf({ start: "picton", end: "picton", days: 11, drive: 360 }), [
+    ["11 Days: Queenstown, Tekapo and Abel Tasman", "built-picton-11-loop"], ["11 Days: West Coast", "built-picton-11-loop-west"]]);
+});
+
 test("round the island: long loops only, the parts in order, four or more, no town twice", () => {
   for (const { a, cards } of runs) for (const t of newCards(a, cards)) {
     const way = suffix(a, t);

@@ -198,6 +198,12 @@ var WAYS = { anticlockwise: "Round the Island, Anticlockwise", clockwise: "Round
 // ringDays: the shortest loop that goes round the island; ringParts: the fewest parts it reaches, the start town's own
 // counting; share: the most of the days a part's search rewards.
 var VARIETY = { partReward: 1000, ringReward: 1000, same: 0.8, most: 5, ringDays: 14, ringParts: 4, share: 0.5 };
+// A new card isn't shown when one of its spare days (a rest-<town> day) has under this many half-hours of places: 3 hours
+// (owner, 2026-12-12: a spare day in Kaikōura with Cathedral Cliffs alone, 30 minutes, "is that all??").
+var THIN_SPARE = 6;
+function thinSpare(trip) {
+  return trip.days.some(function (d) { return /^rest-/.test(d.block || "") && d.items.reduce(function (n, it) { return n + it.durationSlots; }, 0) < THIN_SPARE; });
+}
 // The fewest nights in a part that make a trip about it (a third of the days, at least 2), and the most its search rewards.
 function leastNights(days) { return Math.max(2, Math.ceil(days / 3)); }
 function mostNights(days) { return Math.max(leastNights(days), Math.ceil(days * VARIETY.share)); }
@@ -1078,10 +1084,11 @@ function buildTrips(data, pack, ans) {
   var trips = suggested.concat(built).slice(0, 3).map(finish).filter(Boolean);
   if (!extras.length) return trips;
   // Trip variety's cards: today's trips (rank -1, never cut), then each extra route finished as today's are and dropped when
-  // it is a last resort, isn't about its part, doesn't go round that way, or follows the same route as a card already kept
+  // it is a last resort, isn't about its part, doesn't go round that way, follows the same route as a card already kept
   // (round the island is checked before the parts, so a whole-island trip is called that and not after a part it passes
-  // through). The same route as today's built trip: that trip takes the dropped one's name, once, when its own days pass the
-  // same check (Invercargill in 10 days on A little: the Deep South's route, but today's days have more nights in the lakes).
+  // through), or has a thin spare day (THIN_SPARE). The same route as today's built trip: that trip takes the dropped one's
+  // name, once, when its own days pass the same check (Invercargill in 10 days on A little: the Deep South's route, but
+  // today's days have more nights in the lakes).
   var cards = trips.map(function (t) { return { trip: t, rank: -1, today: t.kind === "built" }; });
   extras.forEach(function (r) {
     if (r.lastResort) return;
@@ -1092,6 +1099,7 @@ function buildTrips(data, pack, ans) {
       if (cards[i].today && !cards[i].named && isIt(cards[i].trip)) { cards[i].named = true; cards[i].trip.label = t.label; }
       return;
     }
+    if (thinSpare(t)) return;
     cards.push({ trip: t, rank: r.rank });
   });
   // Hand-checked first, in their order; then the built by how well they fit the driving answer (fewest days over it, then

@@ -94,6 +94,15 @@ test("createCheckout: sends only the offer name; gives back the client secret an
     await assert.rejects(P.createCheckout(fake(() => res(200, { ok: true, data: d })), "T", "trip"), (e) => typeof e.status === "number");
 });
 
+// Currencies (Task 5): the service picks the currency from the visitor's country; the page sends back the one it showed, and the
+// service refuses (409 price_changed) when it would now charge in another
+test("createCheckout: the currency the price was shown in goes beside the offer's name, as /offers gave it", async () => {
+  const f = fake(() => res(200, { ok: true, data: { clientSecret: "cs_x", sessionId: "cs_1" } }));
+  assert.deepEqual(await P.createCheckout(f, "TOK", "premium", "NZD"), { clientSecret: "cs_x", sessionId: "cs_1" });
+  assert.equal(f.calls[0].opts.body, '{"offer":"premium","currency":"NZD"}');
+  await assert.rejects(P.createCheckout(fake(() => res(409, { ok: false, error: "price_changed" })), "T", "trip", "NZD"), (e) => e.status === 409 && e.error === "price_changed");
+});
+
 test("waitForGrant resolves when paidTrips rises and gives up after 30 tries", async () => {
   const state = (n) => res(200, { ok: true, data: { entitlements: [], paidTrips: n } });
   // rises on the 4th look
@@ -138,6 +147,12 @@ test("priceLabel: the amount in its currency, en-NZ, from the offer", () => {
   assert.equal(P.priceLabel(1500, "nzd"), new Intl.NumberFormat("en-NZ", { style: "currency", currency: "nzd" }).format(15));
   assert.match(P.priceLabel(1550, "NZD"), /15\.50/);
   assert.match(P.priceLabel(1000, "usd"), /10\.00/);
+});
+
+// (pinned whole, so a change of locale, or of how Node writes one, is noticed)
+test("priceLabel: each currency the site sells in, as the button shows it", () => {
+  for (const [cents, currency, label] of [[2499, "NZD", "$24.99"], [1999, "AUD", "A$19.99"], [1999, "CAD", "CA$19.99"], [1499, "USD", "US$14.99"], [999, "EUR", "€9.99"], [999, "GBP", "£9.99"]])
+    assert.equal(P.priceLabel(cents, currency), label, currency);
 });
 
 // W5: prices come only from /offers
@@ -242,4 +257,52 @@ test("the plan page may also call the staging service (connect-src), and only th
   const connect = plan.split("; ").find((d) => d.startsWith("connect-src ")).split(" ");
   for (const s of ["https://commerce-staging.blacksands.app", "https://commerce.blacksands.app"]) assert.ok(connect.includes(s), s);
   assert.equal(h.split("commerce-staging").length - 1, 1, "staging is named once in _headers");
+});
+
+// Currencies (Task 5): a tester plays a visitor from another country with ?country=XX on the page's address. Test hosts only (the
+// staging service reads it; production never sees it): the live site, and any host that isn't a test host, adds nothing.
+test("payCountry: on a test host, ?country= with exactly two letters is sent on in upper case; anything else, and any other host, adds nothing", () => {
+  for (const h of TEST_HOSTS) {
+    for (const [search, want] of [["?country=fr", "?country=FR"], ["?country=NZ", "?country=NZ"], ["?country=gB", "?country=GB"], ["?a=1&country=au&b=2", "?country=AU"], ["?country=%66r", "?country=FR"]])
+      assert.equal(P.payCountry(h, search), want, h + " " + search);
+    for (const search of ["", "?", "?country", "?country=", "?country=france", "?country=f", "?country=fra", "?country=f1", "?country=12", "?country=fr%20", "?country=+fr", "?country=éé", "?country=f&r=1", "?xcountry=fr", "?Country=fr", "?a=country=fr", "#country=fr", undefined, null, 5, ["country=fr"], { country: "fr" }])
+      assert.equal(P.payCountry(h, search), "", h + " " + hostName(search));
+  }
+  for (const h of [...LIVE_HOSTS, ...OFF_HOSTS]) assert.equal(P.payCountry(h, "?country=fr"), "", hostName(h));
+});
+
+test("?country= is read once, when pay.js loads, and goes with /offers and /checkout only; kiwiguide.app never sends it, before switch-on day or after", async () => {
+  const answer = (u) => res(200, { ok: true, data: /\/offers/.test(u) ? { premium: offer(2500), trip: offer(1500), paidTrips: 0 } : /\/checkout/.test(u) ? { clientSecret: "cs", sessionId: "s" } : /\/spend/.test(u) ? { spent: true } : { entitlements: [], paidTrips: 0 } });
+  const paths = async (M) => {
+    const f = fake(answer);
+    await M.getOffers(f, "TOK");
+    await M.createCheckout(f, "TOK", "trip", "EUR");
+    await M.waitForGrant(f, "TOK", { paidTrips: 0, premium: false }, { tries: 1, ms: 0 });
+    await M.spendTrip(f, "TOK", "sp1");
+    return f.calls.map((c) => c.url.replace(M.COMMERCE, ""));
+  };
+  const PLAIN = ["/offers", "/checkout", "/entitlements?fresh=1", "/trips/spend"];
+  for (const host of TEST_HOSTS) {
+    let reads = 0;
+    const location = { hostname: host, get search() { reads++; return "?country=fr"; } };
+    const M = payOn(location);
+    Object.defineProperty(location, "search", { get() { reads++; return "?country=de"; } }); // the address changes after the page loaded
+    assert.deepEqual(await paths(M), ["/offers?country=FR", "/checkout?country=FR", "/entitlements?fresh=1", "/trips/spend"], host);
+    assert.equal(reads, 1, host + ": the address is read once, when the script loads");
+    assert.deepEqual(await paths(payOn({ hostname: host, search: "?country=france" })), PLAIN, host + ": not two letters");
+    assert.deepEqual(await paths(payOn({ hostname: host, search: "" })), PLAIN, host + ": none");
+  }
+  const live = read("plan/pay.js").replace('"' + PLACEHOLDER + '"', '"' + LIVE_KEY + '"');
+  for (const host of [...LIVE_HOSTS, "kiwiguide.blacksands.app", "xkiwiguide.app"]) for (const code of [undefined, live])
+    assert.deepEqual(await paths(payOn({ hostname: host, search: "?country=fr" }, code)), PLAIN, host + (code ? ", with a live key" : ""));
+});
+
+// Currencies (Task 5), the words: the price is in the visitor's own currency now, so nothing says it is in US dollars only
+test("the payment question and the terms say which currency as the owner approved them; nothing under public/ says prices are in US dollars only", () => {
+  assert.ok(read("plan/quiz.js").includes('["Who takes the payment?", "Stripe, in the currency shown on the button. Its payment form opens on this page."]'), "the paywall's question");
+  assert.ok(read("terms/index.html").includes("<p>Prices on kiwiguide.app are shown in New Zealand, Australian, Canadian or US dollars, pounds or euros, depending on the country you are in. In the app, the App Store shows the price in your store's currency. Either way, you see the price before you pay.</p>"), "the terms, section 2");
+  const walk = (d) => readdirSync(d).flatMap((n) => { const p = join(d, n); return statSync(p).isDirectory() ? walk(p) : [p]; });
+  const files = walk(fileURLToPath(new URL("../public", import.meta.url))).filter((p) => !/\.(webp|png|jpg|jpeg|ico|woff2?|mp4)$/i.test(p));
+  assert.ok(files.length > 10);
+  for (const p of files) assert.doesNotMatch(readFileSync(p, "utf8"), /in US dollars|\(USD\)/i, p);
 });

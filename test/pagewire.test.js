@@ -1314,6 +1314,39 @@ test("B-5: the re-check after a 409 shows no price or list, can't be left, and e
   assert.equal(p.w.checkouts, 0);
 });
 
+// Currencies (Task 5): the visitor's country changed between the price and the payment (wifi to roaming, a VPN switched on), so
+// the service would now charge in another currency. It refuses a checkout asked for in the old one (409 price_changed); asked with
+// no currency (an old page) it sells in its own pick, which is what this test's service does too.
+test("currencies: a checkout the service refuses with 409 price_changed reads /offers once more and shows the new price; no form opens in a currency other than the one on the button", async () => {
+  const p = await atTrip({});
+  await p.click("unlock");
+  assert.match(p.udHtml(), /Unlock for \$20\.00/);
+  const now = { productId: "prod_bundle", priceCents: 1999, currency: "AUD" }, sent = [];
+  p.w.answer = {
+    "GET COMMERCE/offers": () => res(200, { ok: true, data: { premium: { productId: "prod_premium", priceCents: 2499, currency: "AUD" }, trip: now, paidTrips: 0 } }),
+    "POST COMMERCE/checkout": (opts) => {
+      const b = JSON.parse(opts.body);
+      sent.push(b);
+      return b.currency && b.currency !== now.currency ? res(409, { ok: false, error: "price_changed" }) : res(200, { ok: true, data: { clientSecret: "cs_aud", sessionId: "sess_aud" } });
+    },
+  };
+  const offersRead = () => p.w.calls.filter((c) => c === "GET COMMERCE/offers").length, before = offersRead();
+  await p.dlg("pay");
+  await tick(20);
+  assert.deepEqual(sent, [{ offer: "trip", currency: "nzd" }], "asked for in the currency the button showed");
+  assert.equal(offersRead(), before + 1, "the price is read again, once");
+  assert.ok(isPage(p));
+  assert.match(p.udHtml(), /Unlock for A\$19\.99/);
+  assert.doesNotMatch(p.udHtml(), /\$20\.00/, "the old price is gone");
+  assert.equal(p.forms.length, 0, "nothing was mounted");
+  // their own next tap pays in the currency the button shows now
+  await p.dlg("pay");
+  await tick(20);
+  assert.deepEqual(sent[1], { offer: "trip", currency: "AUD" });
+  assert.deepEqual(p.forms.map((f) => [f.secret, f.mounted]), [["cs_aud", true]]);
+  assert.equal(offersRead(), before + 1, "and the price isn't read again");
+});
+
 test("B-5: a form that fails to load after its page was left says nothing on the next trip's page", async () => {
   const p = await atTrip({ holdForm: true });
   await p.click("unlock");

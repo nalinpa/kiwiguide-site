@@ -1716,7 +1716,7 @@ if (typeof document !== "undefined") (function () {
     ["Is it a subscription?", "No. You pay once."],
     ["Do I need the app?", "Yes. Your trip and everything included are in the Kiwi Guide app, for iPhone and iPad."], // (Android is named only in its own notice: F-1)
     ["Can I change my dates?", "Yes, in the app. Open Trips and change them there."],
-    ["Who takes the payment?", "Stripe, in US dollars. Its payment form opens on this page."],
+    ["Who takes the payment?", "Stripe, in the currency shown on the button. Its payment form opens on this page."],
   ].map(function (q) { return "<details><summary>" + q[0] + "</summary><p>" + q[1] + "</p></details>"; }).join("") + "</div></section>";
   function showCredit() {
     showU('<h2 id="u-h">Unlock this trip</h2><p>' + esc(WORDS.credit) + '</p><p class="q-error" id="u-err" role="alert"></p>' +

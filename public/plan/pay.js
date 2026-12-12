@@ -8,6 +8,10 @@
 // switch-on day (README, "Taking payments"); until it is a live key, payments stay off on the live site.
 var LIVE_KEY = "pk_test_REPLACE_BEFORE_PREVIEW";
 
+// A test host: *.workers.dev, localhost or 127.0.0.1 (the one place that says so: payTarget and payCountry both ask here).
+function payTestHost(host) {
+  return host === "localhost" || host === "127.0.0.1" || (typeof host === "string" && /^[a-z0-9.-]+\.workers\.dev$/.test(host));
+}
 // The payment service, the Stripe key and whether payments are on (on: quiz.js reads it as PAY_ON, never the key) for a host
 // name (location.hostname: never a port). Matched exactly: other letter case, a trailing dot, a port or a look-alike is none
 // of them.
@@ -17,15 +21,26 @@ var LIVE_KEY = "pk_test_REPLACE_BEFORE_PREVIEW";
 function payTarget(host) {
   var target = { commerce: "https://commerce.blacksands.app/v1/apps/southislandguide", key: LIVE_KEY, on: false };
   if (host === "kiwiguide.app" || host === "www.kiwiguide.app") target.on = /^pk_live_/.test(LIVE_KEY);
-  else if (host === "localhost" || host === "127.0.0.1" || (typeof host === "string" && /^[a-z0-9.-]+\.workers\.dev$/.test(host)))
+  else if (payTestHost(host))
     target = { commerce: "https://commerce-staging.blacksands.app/v1/apps/southislandguide", key: "pk_test_51UFQzuKL24Ka53qRKEZ0uiS1Aqt8pYfism0Fxv9E5BRAVMJAxgXFpVSsKYQKhrC6xYsrnFJVxlegz1EO6tLMv7dj00JwOUhA2W", on: true };
   return target;
 }
+// Playing a visitor from another country, on a test host only: what the calls that price (/offers, /checkout) add to their
+// address, for a host name and the page's own query string (location.search). "?country=XX" when the page has ?country= with
+// exactly two letters (upper case out), else nothing. The staging service prices by it; the live site never sends it.
+function payCountry(host, search) {
+  var c = payTestHost(host) && typeof search === "string" ? new URLSearchParams(search).get("country") : null;
+  return c && /^[A-Za-z]{2}$/.test(c) ? "?country=" + c.toUpperCase() : "";
+}
 // chosen once, when the page loads (no page in node: a test host)
-var PAY_TARGET = payTarget(typeof location === "undefined" ? "localhost" : location.hostname);
+var PAY_HOST = typeof location === "undefined" ? "localhost" : location.hostname;
+var PAY_TARGET = payTarget(PAY_HOST);
 var COMMERCE = PAY_TARGET.commerce;
 var STRIPE_KEY = PAY_TARGET.key;
 var PAY_ON = PAY_TARGET.on;
+// ponytail: read once and kept nowhere. If a sign-in redirect drops it from the address, the real country's price shows
+// (a tester adds it again); keep it in sessionStorage if that gets in the way.
+var PAY_COUNTRY = payCountry(PAY_HOST, typeof location === "undefined" ? "" : location.search);
 
 function payCount(n) { return typeof n === "number" && n >= 0 && n % 1 === 0; }
 function payBad() { return { status: 0, error: "bad_answer" }; }
@@ -59,7 +74,7 @@ function goodOffer(o) {
 }
 // { premium, trip, paidTrips }: each offer is { productId, priceCents, currency } or null. priceCents is what will be charged.
 function getOffers(fetchFn, idToken) {
-  return payCall(fetchFn, idToken, "GET", "/offers").then(function (d) {
+  return payCall(fetchFn, idToken, "GET", "/offers" + PAY_COUNTRY).then(function (d) {
     if (!goodOffer(d.premium) || !goodOffer(d.trip) || !payCount(d.paidTrips)) throw payBad();
     return d;
   });
@@ -71,9 +86,12 @@ function getEntitlements(fetchFn, idToken) {
     return { premium: d.entitlements.length > 0, paidTrips: d.paidTrips };
   });
 }
-// Only the offer's name goes: the server picks the product and the price.
-function createCheckout(fetchFn, idToken, offer) {
-  return payCall(fetchFn, idToken, "POST", "/checkout", { offer: offer }).then(function (d) {
+// Only the offer's name goes, and the currency its price was shown in: the server picks the product and the price, and refuses
+// (409 price_changed) when it would now charge in another currency. Called with no currency, only the name goes and the
+// server's own pick is charged.
+// ponytail: no branch for that: JSON.stringify leaves out a key whose value is undefined.
+function createCheckout(fetchFn, idToken, offer, currency) {
+  return payCall(fetchFn, idToken, "POST", "/checkout" + PAY_COUNTRY, { offer: offer, currency: currency }).then(function (d) {
     if (typeof d.clientSecret !== "string" || !d.clientSecret || typeof d.sessionId !== "string" || !d.sessionId) throw payBad();
     return { clientSecret: d.clientSecret, sessionId: d.sessionId };
   });
@@ -109,4 +127,4 @@ function priceLabel(cents, currency) {
   return new Intl.NumberFormat("en-NZ", { style: "currency", currency: currency }).format(cents / 100);
 }
 
-if (typeof module !== "undefined") module.exports = { payTarget: payTarget, COMMERCE: COMMERCE, STRIPE_KEY: STRIPE_KEY, PAY_ON: PAY_ON, tripOffer: tripOffer, getOffers: getOffers, getEntitlements: getEntitlements, createCheckout: createCheckout, waitForGrant: waitForGrant, spendTrip: spendTrip, priceLabel: priceLabel };
+if (typeof module !== "undefined") module.exports = { payTarget: payTarget, payCountry: payCountry, COMMERCE: COMMERCE, STRIPE_KEY: STRIPE_KEY, PAY_ON: PAY_ON, tripOffer: tripOffer, getOffers: getOffers, getEntitlements: getEntitlements, createCheckout: createCheckout, waitForGrant: waitForGrant, spendTrip: spendTrip, priceLabel: priceLabel };

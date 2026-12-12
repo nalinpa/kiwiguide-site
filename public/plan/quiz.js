@@ -1894,7 +1894,7 @@ if (typeof document !== "undefined") (function () {
     if (!u) return fail(err);
     if (u.cleared) dropPending(u.pending); // its own grant has been seen, whatever failed after it
     if (err && err.status === 401) { closeU(); unlock = null; return fail(err); } // signed out: sign in again, the paid trip waits on the account
-    // the account changed under the checkout (a paid trip, or premium): read it again, never pay twice
+    // the account or the price changed under the checkout (a paid trip, premium, or the price or its currency): read it again, never pay twice
     if (err && err.status === 409 && u.stage === "checkout" && !u.paidOnce) { u.session = null; working("Checking…"); return runPrepare(); } // the old price and list go while it looks
     // a save that can't go on as it was chosen (the trip they chose to replace has changed or gone, or only part of a lost save is
     // there): straight on, in the same press, to this trip's unlock afresh (F-7; the owner, fix round 1)
@@ -1950,6 +1950,7 @@ if (typeof document !== "undefined") (function () {
     var p = pendingNow(), next = u.again;
     if (!p || !p.completed || !(next === runPrepare || (next === runFinish && !u.cleared))) return next();
     runU(function () {
+      // it must send no currency and no price: a 409 here is read as "the payment is on the account", so price_changed must never be possible
       return createCheckout(net(), session.idToken, p.offer.offer).then(function () { return 200; }, function (err) {
         if (err && err.status === 401) throw err; // signed out: sign in again (uFail); the payment stays remembered
         return err && err.status === 409 ? 409 : 0;

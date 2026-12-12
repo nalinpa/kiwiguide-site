@@ -103,6 +103,13 @@ test("createCheckout: the currency the price was shown in goes beside the offer'
   await assert.rejects(P.createCheckout(fake(() => res(409, { ok: false, error: "price_changed" })), "T", "trip", "NZD"), (e) => e.status === 409 && e.error === "price_changed");
 });
 
+// Final review F2: the amount on the button goes too, as shownCents, and the service refuses when it would now charge another
+test("createCheckout: the amount the price was shown at goes with its currency, as shownCents", async () => {
+  const f = fake(() => res(200, { ok: true, data: { clientSecret: "cs_x", sessionId: "cs_1" } }));
+  assert.deepEqual(await P.createCheckout(f, "TOK", "premium", "NZD", 2499), { clientSecret: "cs_x", sessionId: "cs_1" });
+  assert.equal(f.calls[0].opts.body, '{"offer":"premium","currency":"NZD","shownCents":2499}');
+});
+
 test("waitForGrant resolves when paidTrips rises and gives up after 30 tries", async () => {
   const state = (n) => res(200, { ok: true, data: { entitlements: [], paidTrips: n } });
   // rises on the 4th look

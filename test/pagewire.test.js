@@ -1333,7 +1333,7 @@ test("currencies: a checkout the service refuses with 409 price_changed reads /o
   const offersRead = () => p.w.calls.filter((c) => c === "GET COMMERCE/offers").length, before = offersRead();
   await p.dlg("pay");
   await tick(20);
-  assert.deepEqual(sent, [{ offer: "trip", currency: "nzd" }], "asked for in the currency the button showed");
+  assert.deepEqual(sent, [{ offer: "trip", currency: "nzd", shownCents: 2000 }], "asked for in the currency, and at the amount, the button showed");
   assert.equal(offersRead(), before + 1, "the price is read again, once");
   assert.ok(isPage(p));
   assert.match(p.udHtml(), /Unlock for A\$19\.99/);
@@ -1342,8 +1342,41 @@ test("currencies: a checkout the service refuses with 409 price_changed reads /o
   // their own next tap pays in the currency the button shows now
   await p.dlg("pay");
   await tick(20);
-  assert.deepEqual(sent[1], { offer: "trip", currency: "AUD" });
+  assert.deepEqual(sent[1], { offer: "trip", currency: "AUD", shownCents: 1999 });
   assert.deepEqual(p.forms.map((f) => [f.secret, f.mounted]), [["cs_aud", true]]);
+  assert.equal(offersRead(), before + 1, "and the price isn't read again");
+});
+
+// Final review F2: the amount alone changed between the price and the payment (the web discount switched on or off, a price
+// edited). The service refuses a checkout asked for at the old amount (409 price_changed); asked with no amount (an old page) it
+// sells at its own, which is what this test's service does too.
+test("currencies: the amount alone changed (409 price_changed, the same currency): /offers is read once more and the new price is on the button; no form opens at a price other than the button's", async () => {
+  const p = await atTrip({});
+  await p.click("unlock");
+  assert.match(p.udHtml(), /Unlock for \$20\.00/);
+  const now = offer("prod_bundle", 1600), sent = [];
+  p.w.answer = {
+    "GET COMMERCE/offers": () => res(200, { ok: true, data: { premium: offer("prod_premium", 2500), trip: now, paidTrips: 0 } }),
+    "POST COMMERCE/checkout": (opts) => {
+      const b = JSON.parse(opts.body);
+      sent.push(b);
+      return b.shownCents && b.shownCents !== now.priceCents ? res(409, { ok: false, error: "price_changed" }) : res(200, { ok: true, data: { clientSecret: "cs_now", sessionId: "sess_now" } });
+    },
+  };
+  const offersRead = () => p.w.calls.filter((c) => c === "GET COMMERCE/offers").length, before = offersRead();
+  await p.dlg("pay");
+  await tick(20);
+  assert.deepEqual(sent, [{ offer: "trip", currency: "nzd", shownCents: 2000 }], "asked for at the amount the button showed");
+  assert.equal(offersRead(), before + 1, "the price is read again, once");
+  assert.ok(isPage(p));
+  assert.match(p.udHtml(), /Unlock for \$16\.00/);
+  assert.doesNotMatch(p.udHtml(), /\$20\.00/, "the old price is gone");
+  assert.equal(p.forms.length, 0, "nothing was mounted");
+  // their own next tap pays the amount the button shows now
+  await p.dlg("pay");
+  await tick(20);
+  assert.deepEqual(sent[1], { offer: "trip", currency: "nzd", shownCents: 1600 });
+  assert.deepEqual(p.forms.map((f) => [f.secret, f.mounted]), [["cs_now", true]]);
   assert.equal(offersRead(), before + 1, "and the price isn't read again");
 });
 
@@ -4748,6 +4781,19 @@ test("H-3: paid, and the webhook is late or never comes: Try again (or leaving a
     assert.deepEqual(ledger(sv), { charged: 1, refunded: 0, saved: 1, spent: 1, payable: 0 }, what);
     assert.deepEqual([sv.sessions.length, evCount(p, "purchase"), evCount(p, "begin_checkout")], [1, 1, 1], what);
   }
+});
+
+// Final review F2 and F5: the look after a payment names the offer and nothing else. Its 409 is read as "the payment is on the
+// account", so it must never carry a currency or an amount that the service could refuse as changed.
+test("H-3: Try again's /checkout sends the offer's name alone, never the currency or the amount a button showed", async () => {
+  const sv = service(), p = await sv.tab(), bodies = [], ask = p.w.answer["POST COMMERCE/checkout"];
+  p.w.answer["POST COMMERCE/checkout"] = (o) => { bodies.push(JSON.parse(o.body)); return ask(o); };
+  await paidWait(sv, p);
+  await p.dlg("retry");
+  await tick(200);
+  await tick(60);
+  assert.deepEqual(bodies, [{ offer: "trip", currency: "nzd", shownCents: 2000 }, { offer: "trip" }], "the pay tap sends what its button showed; the look after the payment, the name only");
+  assert.equal(said(p), "saved");
 });
 
 test("H-3: refunded before Try again: the server sells again (200), so the page forgets that payment, opens no form, and shows the price; only their own tap opens a new one", async () => {

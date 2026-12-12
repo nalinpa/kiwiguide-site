@@ -383,10 +383,11 @@ test("prepare: no trip on the account goes to the offer, its price read from the
   assert.deepEqual([p3.r.offer.offer, p3.r.offer.priceCents], ["premium", 2500]);
 });
 
-// Currencies (Task 5): the service refuses a checkout in a currency other than the one it would charge now
-test("the checkout is asked for in the currency the offer's price was read in", async () => {
+// Currencies (Task 5, and the final review's F2): the service refuses a checkout in a currency, or at an amount, other than the
+// one it would charge now
+test("the checkout is asked for in the currency and at the amount the offer's price was read in", async () => {
   const f = world({ answer: { "GET COMMERCE/offers": () => res(200, { ok: true, data: { premium: offerOf(2499, "AUD"), trip: offerOf(999, "EUR"), paidTrips: 0 } }) } });
-  for (const [trip, want] of [[builtTrip, ["trip", "EUR"]], [handTrip, ["premium", "AUD"]]]) {
+  for (const [trip, want] of [[builtTrip, ["trip", "EUR", 999]], [handTrip, ["premium", "AUD", 2499]]]) {
     const { u } = await prepared(f, trip), asked = [];
     await unlockCheckout(f, "T", { ...P, createCheckout: (fetchFn, idToken, ...rest) => { asked.push(rest); return P.createCheckout(fetchFn, idToken, ...rest); } }, u);
     assert.deepEqual(asked, [want]);

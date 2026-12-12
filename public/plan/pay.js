@@ -86,12 +86,12 @@ function getEntitlements(fetchFn, idToken) {
     return { premium: d.entitlements.length > 0, paidTrips: d.paidTrips };
   });
 }
-// Only the offer's name goes, and the currency its price was shown in: the server picks the product and the price, and refuses
-// (409 price_changed) when it would now charge in another currency. Called with no currency, only the name goes and the
-// server's own pick is charged.
+// Only the offer's name goes, and the currency and the amount its price was shown in (the amount as shownCents): the server picks
+// the product and the price, and refuses (409 price_changed) when it would now charge another amount, or in another currency.
+// Called with neither, only the name goes and the server's own pick is charged.
 // ponytail: no branch for that: JSON.stringify leaves out a key whose value is undefined.
-function createCheckout(fetchFn, idToken, offer, currency) {
-  return payCall(fetchFn, idToken, "POST", "/checkout" + PAY_COUNTRY, { offer: offer, currency: currency }).then(function (d) {
+function createCheckout(fetchFn, idToken, offer, currency, priceCents) {
+  return payCall(fetchFn, idToken, "POST", "/checkout" + PAY_COUNTRY, { offer: offer, currency: currency, shownCents: priceCents }).then(function (d) {
     if (typeof d.clientSecret !== "string" || !d.clientSecret || typeof d.sessionId !== "string" || !d.sessionId) throw payBad();
     return { clientSecret: d.clientSecret, sessionId: d.sessionId };
   });

@@ -66,6 +66,10 @@ function tripName(data, ans, days, end) {
 
 function foodOnly(p) { return p.category.length === 1 && p.category[0] === "Food"; }
 function longWalk(p) { return p.category.indexOf("Walks") >= 0 && p.slots >= 4; }
+// On Easy the builder adds no walk this long or longer, in half-hours: 3 hours (owner, 2026-12-12: "make 3 hours the limit for
+// this so Fox Glacier South Side Walk (2 h 30) would be included but not Diamond Lake and Rocky Mountain Track (3 h)").
+var EASY_WALK = 6;
+function tooLongForEasy(p, ans) { return ans.pace === "easy" && longWalk(p) && p.slots >= EASY_WALK; }
 // A sight the builder may put in by itself: not food (food tips come with the day blocks), a long walk only for Lots of walking.
 function mayAdd(p, ans) { return !foodOnly(p) && (ans.pace === "hikes" || !longWalk(p)); }
 function overlaps(a, b) { for (var i = 0; i < a.length; i++) if (b.indexOf(a[i]) >= 0) return true; return false; }
@@ -598,10 +602,10 @@ function personalise(data, pack, ans, route) {
       if (out) items = out;
       return !!out;
     };
-    // A picked activity the route has no stop for: a place there that has it. On Easy not a long walk, the activity then shows
-    // as not found (owner, 2026-12-11: "no long walks on easy at all").
+    // A picked activity the route has no stop for: a place there that has it. On Easy not a walk of 3 hours or more
+    // (EASY_WALK), the activity then shows as not found (owner, 2026-12-12).
     pending = pending.filter(function (a) {
-      return !add(ranked(near.filter(function (p) { return (ans.pace !== "easy" || !longWalk(p)) && p.activities.indexOf(a) >= 0; }), ans));
+      return !add(ranked(near.filter(function (p) { return !tooLongForEasy(p, ans) && p.activities.indexOf(a) >= 0; }), ans));
     });
     if (ans.pace === "hikes" && !items.some(function (it) { return longWalk(places[it.siteId]); }))
       add(ranked(near.filter(longWalk), ans));
@@ -758,10 +762,10 @@ function personalise(data, pack, ans, route) {
       out = tryAdd(pack, look, prevLast, items, left, b.startTown, left.length, heart, undefined, townSpot(data, pack, b.startTown), items.length, null, ans.pace);
       if (!out) break;
     }
-    // still empty: one long walk, though the pace leaves them out, when nothing shorter fits (owner, 2026-11-24), on Some walking
-    // only: Easy takes none (owner, 2026-12-11: "no long walks on easy at all")
-    if (ans.pace !== "easy" && lastEnd() < AFTERNOON.before) {
-      var walks = townPlaces(b.endTown).filter(function (p) { return spare(p) && longWalk(p) && !mayAdd(p, ans) && !foodOnly(p); })
+    // still empty: one long walk, though the pace leaves them out, when nothing shorter fits (owner, 2026-11-24); on Easy not
+    // one of 3 hours or more (EASY_WALK, owner 2026-12-12)
+    if (lastEnd() < AFTERNOON.before) {
+      var walks = townPlaces(b.endTown).filter(function (p) { return spare(p) && longWalk(p) && !mayAdd(p, ans) && !tooLongForEasy(p, ans) && !foodOnly(p); })
         .sort(function (x, y) { return fitScore(y, ans) - fitScore(x, ans) || (y.featured ? 1 : 0) - (x.featured ? 1 : 0) || km(places[last.siteId], x) - km(places[last.siteId], y) || (x.id < y.id ? -1 : 1); });
       items = tryAdd(pack, look, prevLast, items, walks, b.startTown, walks.length, heart, undefined, townSpot(data, pack, b.startTown), items.length, null, ans.pace) || items;
     }
@@ -1102,4 +1106,4 @@ function buildTrips(data, pack, ans) {
   return cards.map(function (c) { return c.trip; });
 }
 
-if (typeof module !== "undefined") module.exports = { buildTrips: buildTrips, PARTS: PARTS, partOf: partOf, WAYS: WAYS, VARIETY: VARIETY, leastNights: leastNights, mostNights: mostNights, aboutPart: aboutPart, goesRound: goesRound, prepare: prepare, search: search, step: step, bestRoute: bestRoute, TOWNS_RANKED: TOWNS_RANKED, townCost: townCost, TOP_UP: TOP_UP, onWay: onWay, townSpot: townSpot, closeUp: closeUp, mayAdd: mayAdd, ONE_DAY: ONE_DAY, NIGHT_ONLY: NIGHT_ONLY, nearbyTowns: nearbyTowns, DAY_OUT: DAY_OUT, FAVOURITES: FAVOURITES, START_MORNING: START_MORNING, START_PUSH: START_PUSH, ARRIVE: ARRIVE, AFTERNOON: AFTERNOON, MOVES: MOVES, moveStops: moveStops, SPARE_TOWNS: SPARE_TOWNS, MILFORD: MILFORD, EARLIER: EARLIER, moveEarlier: moveEarlier, dayOut: dayOut, lateOk: lateOk, tripName: tripName };
+if (typeof module !== "undefined") module.exports = { buildTrips: buildTrips, PARTS: PARTS, partOf: partOf, WAYS: WAYS, VARIETY: VARIETY, leastNights: leastNights, mostNights: mostNights, aboutPart: aboutPart, goesRound: goesRound, prepare: prepare, search: search, step: step, bestRoute: bestRoute, TOWNS_RANKED: TOWNS_RANKED, townCost: townCost, TOP_UP: TOP_UP, onWay: onWay, townSpot: townSpot, closeUp: closeUp, mayAdd: mayAdd, ONE_DAY: ONE_DAY, NIGHT_ONLY: NIGHT_ONLY, nearbyTowns: nearbyTowns, DAY_OUT: DAY_OUT, FAVOURITES: FAVOURITES, START_MORNING: START_MORNING, START_PUSH: START_PUSH, ARRIVE: ARRIVE, AFTERNOON: AFTERNOON, MOVES: MOVES, moveStops: moveStops, SPARE_TOWNS: SPARE_TOWNS, MILFORD: MILFORD, EARLIER: EARLIER, moveEarlier: moveEarlier, dayOut: dayOut, lateOk: lateOk, tripName: tripName, EASY_WALK: EASY_WALK };

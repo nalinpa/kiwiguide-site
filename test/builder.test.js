@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
 const require = createRequire(import.meta.url);
-const { buildTrips, TOWNS_RANKED, townCost, TOP_UP, onWay, townSpot, closeUp, mayAdd, ONE_DAY, NIGHT_ONLY, nearbyTowns, DAY_OUT, FAVOURITES, START_MORNING, START_PUSH, ARRIVE, AFTERNOON, MOVES, moveStops, SPARE_TOWNS, MILFORD, EARLIER, moveEarlier, dayOut, lateOk, tripName, PARTS, WAYS, aboutPart, goesRound } = require("../public/plan/builder.js");
+const { buildTrips, TOWNS_RANKED, townCost, TOP_UP, onWay, townSpot, closeUp, mayAdd, ONE_DAY, NIGHT_ONLY, nearbyTowns, DAY_OUT, FAVOURITES, START_MORNING, START_PUSH, ARRIVE, AFTERNOON, MOVES, moveStops, SPARE_TOWNS, MILFORD, EARLIER, moveEarlier, dayOut, lateOk, tripName, PARTS, WAYS, aboutPart, goesRound, EASY_WALK } = require("../public/plan/builder.js");
 // A place's opening hours as the export gives them (half-hour slots from 8 AM, null when the app has none): the first
 // half-hour it is open, and its close (owner, 2026-11-25: "carry from app")
 const opensT = (p) => (p.open == null ? -Infinity : Math.ceil(p.open)), closesT = (p) => (p.close == null ? Infinity : p.close);
@@ -259,12 +259,13 @@ test("easy drops only a non-featured walk, never a day's only walk, only past th
   }
 });
 
-// Easy adds no long walk (owner, 2026-12-11: "no long walks on easy at all"): on every card, a long walk in an Easy day is one
-// of the day's own stops (its block's; a hand-checked trip's as written, moved on the website by MOVES), never one the
-// builder added.
-test("easy adds no long walk: one in an Easy day is the day's own (owner, 2026-12-11)", () => {
+// On Easy the builder adds no walk of 3 hours or more (EASY_WALK; owner, 2026-12-12: "make 3 hours the limit for this so Fox
+// Glacier South Side Walk (2 h 30) would be included but not Diamond Lake and Rocky Mountain Track (3 h)"; it was none of 2
+// hours or more, 2026-12-11): on every card, a walk that long in an Easy day is one of the day's own stops (its block's; a
+// hand-checked trip's as written, moved on the website by MOVES). The shorter long walks the builder adds are counted: some are.
+test("easy adds no walk of 3 hours or more: one in an Easy day is the day's own (owner, 2026-12-12)", () => {
   const longT = (it) => { const p = data.places[it.siteId]; return p.category.includes("Walks") && p.slots >= 4; };
-  let days = 0;
+  let days = 0, added = 0;
   for (const { answers, options } of sweep) if (answers.pace === "easy") for (const o of options) {
     const moved = o.kind === "suggested" ? moveStops(o.key, o.days.map((d) => blockOf(d)), pack, lookup) : null;
     o.days.forEach((d, i) => {
@@ -272,18 +273,20 @@ test("easy adds no long walk: one in an Easy day is the day's own (owner, 2026-1
       if (!longs.length) return;
       days++;
       const own = (moved ? moved[i] : blockOf(d)).items.map((it) => it.siteId);
-      for (const it of longs) assert.ok(own.includes(it.siteId), `${name(answers)} ${o.key} day ${i + 1} adds ${it.siteId}`);
+      for (const it of longs) if (!own.includes(it.siteId)) {
+        added++;
+        assert.ok(data.places[it.siteId].slots < EASY_WALK, `${name(answers)} ${o.key} day ${i + 1} adds ${it.siteId}`);
+      }
     });
   }
-  console.log(`Easy days with a long walk, each the day's own: ${days}`);
-  assert.ok(days > 0);
-  // nor a picked activity's: the walk goes and the activity shows as not found. Christchurch to Nelson in 5 days at 2 hours a
-  // day, Easy, kayaking, food off, the West Coast card: day 3 in Hokitika had Lake Kaniere and Canoe Cove, 1 to 3 PM, for the
-  // kayaking. On Some walking it still has it.
-  const ka = (pace) => buildTrips(data, pack, { start: "christchurch", end: "nelson", days: 5, drive: 120, pace, food: false, vibes: [], into: [], activities: ["kayaking"] }).find((x) => x.key === "built-christchurch-5-oneway-west");
-  const ek = ka("easy");
-  assert.deepEqual([ek.days[2].town, ek.days[2].items.filter(longT).map((it) => it.siteId), ek.missing], ["hokitika", [], ["kayaking"]]);
-  assert.ok(ka("some").days[2].items.some((it) => it.siteId === "lake-kaniere-canoe-cove"));
+  console.log(`Easy days with a long walk: ${days}; long walks under 3 hours the builder added: ${added}`);
+  assert.ok(days > 0 && added > 0);
+  // a picked activity's walk under 3 hours comes in again: Christchurch to Nelson in 5 days at 2 hours a day, Easy, kayaking,
+  // food off, the West Coast card: day 3 in Hokitika has Lake Kaniere and Canoe Cove (2 hours), 1 to 3 PM, for the kayaking,
+  // and kayaking is found (on 2026-12-11's rule the walk went and kayaking was not found)
+  const ek = buildTrips(data, pack, { start: "christchurch", end: "nelson", days: 5, drive: 120, pace: "easy", food: false, vibes: [], into: [], activities: ["kayaking"] }).find((x) => x.key === "built-christchurch-5-oneway-west");
+  assert.deepEqual([ek.days[2].town, ek.days[2].items.map((it) => [it.siteId, it.slotIndex]), ek.missing], ["hokitika", [["pancake-rocks-and-blowholes-walk", 2], ["truman-track", 4],
+    ["hokitika-beach-driftwood-sign", 8], ["lake-kaniere-canoe-cove", 10], ["dorothy-falls", 15], ["glow-worm-dell", 18]], []]);
 });
 
 // Could some place in the day's end or start town, not in the trip or its blocks, that the builder may add (not Food-only; a
@@ -1340,15 +1343,15 @@ test("the owner's answers, 2026-11-24: Riverside Markets late, Ōhau Point on da
   assert.equal(iv.days[2].block, "rest-te-anau");
   assert.ok(ids(iv.days[2]).filter((id) => data.places[id].area === "milford-sound").length >= 2, ids(iv.days[2]).join(", "));
   assert.equal(data.places[iv.days[2].items.at(-1).siteId].area, "te-anau");
-  // an empty afternoon takes one long walk when nothing shorter fits, though the pace leaves them out, on Some walking only:
-  // Easy takes none (owner, 2026-12-11: "no long walks on easy at all"). South Island in 7 Days from Christchurch to
-  // Queenstown, food off, on Easy: the day at Fox Glacier (Easy took its South Side walk out) had that walk back last, 3:30 to
-  // 6 PM; it now has no long walk
+  // an empty afternoon takes one long walk when nothing shorter fits, though the pace leaves them out; on Easy none of 3 hours
+  // or more (owner, 2026-12-12: "make 3 hours the limit for this so Fox Glacier South Side Walk (2 h 30) would be included").
+  // South Island in 7 Days from Christchurch to Queenstown, food off, on Easy: the day at Fox Glacier (Easy took its South
+  // Side walk out) has that walk back last, 3:30 to 6 PM (none on 2026-12-11's rule)
   const longT = (it) => { const p = data.places[it.siteId]; return p.category.includes("Walks") && p.slots >= 4; };
   const ca = (pace) => ({ start: "christchurch", end: "queenstown", days: 7, drive: 120, pace, food: false, vibes: ["nature"], into: ["Scenic"], activities: ["hot-pools"] });
   const cq = (pace) => buildTrips(data, pack, ca(pace)).find((x) => x.key === "south-island-in-7-days-from-christchurch");
   const fox = cq("easy").days.find((d) => d.town === "fox-glacier");
-  assert.deepEqual(fox.items.filter(longT), [], ids(fox).join(", "));
+  assert.deepEqual([fox.items.at(-1).siteId, fox.items.at(-1).slotIndex, fox.items.filter(longT).length], ["fox-glacier-south-side-walk", 15, 1], ids(fox).join(", "));
   // the same trip on Some walking: day 2 in Hokitika, its stops done by 3:30 PM with nothing shorter left that fits, ends with
   // one long walk the day doesn't have of its own, Lake Kaniere and Canoe Cove at 4 PM
   const sq = cq("some"), hk = sq.days[1], bare = { ...sq, days: sq.days.map((d, k) => (k === 1 ? { ...d, items: d.items.slice(0, -1) } : d)) };
@@ -1356,12 +1359,20 @@ test("the owner's answers, 2026-11-24: Riverside Markets late, Ōhau Point on da
   assert.ok(!blockOf(hk).items.some((it) => it.siteId === "lake-kaniere-canoe-cove"), "not the day's own");
   assert.ok(bare.days[1].items.at(-1).slotIndex + bare.days[1].items.at(-1).durationSlots < AFTERNOON.before);
   assert.equal(afternoonFits(bare, 1, ca("some")), null, "nothing shorter fits");
-  // and a day's fill on Easy takes none (owner, 2026-12-11: "fix now"), nor now its empty afternoon: a Christchurch loop of 21
-  // days at 2 hours a day, Easy, food off: day 14, a rest day in Wānaka, had Rob Roy Glacier Track at 8 AM for 5 hours, then
-  // the toy museum; then the toy museum and Roys Peak Track at 11:30, the afternoon's. Now no long walk at all.
+  // and a day's fill on Easy takes none (owner, 2026-12-11: "fix now"), nor its empty afternoon one of 3 hours or more: a
+  // Christchurch loop of 21 days at 2 hours a day, Easy, food off: day 14, a rest day in Wānaka, had Rob Roy Glacier Track at
+  // 8 AM for 5 hours, then the toy museum; then the toy museum and Roys Peak Track (6 hours) at 11:30, the afternoon's. Now the
+  // toy museum alone, 8:30 to 11 AM: no shorter walk fits there.
   const cw = buildTrips(data, pack, { start: "christchurch", end: "christchurch", days: 21, drive: 120, pace: "easy", food: false, ...none }).find((x) => x.key === "built-christchurch-21-loop");
   assert.equal(cw.days[13].block, "rest-wanaka");
-  assert.deepEqual(cw.days[13].items.filter(longT), [], ids(cw.days[13]).join(", "));
+  assert.deepEqual(cw.days[13].items.map((it) => [it.siteId, it.slotIndex, it.durationSlots]), [["national-transport-and-toy-museum", 1, 5]]);
+  // the line itself (EASY_WALK, half-hours; owner, 2026-12-12: "but not Diamond Lake and Rocky Mountain Track (3 h)"): a
+  // Picton loop of 21 days at 2 hours a day, Easy, food off, nature, Scenic and Walks, hot pools and wildlife: day 11, a rest
+  // day in Wānaka, took Diamond Lake and Rocky Mountain Track (3 hours) at 2 PM after the toy museum and Paddle Wānaka until
+  // 2026-12-11. It still doesn't: the day ends at 1:30 PM.
+  assert.equal(EASY_WALK, 6);
+  const pw = buildTrips(data, pack, { start: "picton", end: "picton", days: 21, drive: 120, pace: "easy", food: false, vibes: ["nature"], into: ["Scenic", "Walks"], activities: ["hot-pools", "wildlife"] }).find((x) => x.key === "built-picton-21-loop");
+  assert.deepEqual([pw.days[10].block, pw.days[10].items.map((it) => [it.siteId, it.slotIndex, it.durationSlots])], ["rest-wanaka", [["national-transport-and-toy-museum", 1, 5], ["paddle-wanaka", 7, 4]]]);
   // Picton and back in 4 days at 4 hours a day, Lots of walking: the last day (Golden Bay to Picton by the Sounds road, its
   // Cullen Point lookout had on day 1) still reaches Picton: the Snout Track after the drive over. (With Easy or Some walking
   // it was Edwin Fox, free once day 1 took Rabbit Island to 7:30 PM in its place; stops end by 6 PM now, 2026-11-25, so day 1

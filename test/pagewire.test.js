@@ -1422,7 +1422,7 @@ test("currencies (Task 5b): no line after any other 409 (a paid trip or Premium 
   const priceChanged = { "POST COMMERCE/checkout": () => res(409, { ok: false, error: "price_changed" }) };
   for (const [what, w, shows] of [
     ["another 409 (has_paid_trip): a paid trip arrived", { paidTrips: 1 }, /You've paid for a trip that isn't saved yet/],
-    ["another 409, and the price on the button changed with it: Premium arrived", { checkoutFails: 409, premium: true }, /Unlock for \$15\.00/],
+    ["another 409 (owned): Premium landed on the account during the settle, and the price on the button changed with it", { answer: { "POST COMMERCE/checkout": () => res(409, { ok: false, error: "owned" }) }, premium: true }, /Unlock for \$15\.00/],
     ["price_changed, and the account now has a paid trip", { answer: priceChanged, paidTrips: 1 }, /You've paid for a trip that isn't saved yet/],
     ["price_changed, and the same price comes back", { answer: priceChanged }, /Unlock for \$20\.00/],
   ]) {
@@ -1436,6 +1436,20 @@ test("currencies (Task 5b): no line after any other 409 (a paid trip or Premium 
     assert.equal(p.text("u-err"), "", what + ": no line");
     assert.equal(p.forms.length, 0, what + ": nothing was mounted");
   }
+});
+
+// R40 (kept as built): Premium arrived and the service answers 409 price_changed: the trip-alone price comes with the amount sentence
+test("currencies (Task 5b, R40): Premium arrived and the checkout is answered 409 price_changed: the trip-alone price is on the button, with the amount sentence", async () => {
+  const p = await atTrip({});
+  await p.click("unlock");
+  assert.match(p.udHtml(), /Unlock for \$20\.00/);
+  p.w.premium = true;
+  p.w.answer = { "POST COMMERCE/checkout": () => res(409, { ok: false, error: "price_changed" }) };
+  await p.dlg("pay");
+  await tick(20);
+  assert.match(p.udHtml(), /Unlock for \$15\.00/);
+  assert.equal(p.text("u-err"), REPRICED);
+  assert.equal(p.forms.length, 0, "nothing was mounted");
 });
 
 // R39: a re-check that fails leaves them on the same unlock: after Try again the new price still comes with its reason
@@ -1458,6 +1472,52 @@ test("currencies (Task 5b, R39): price_changed, the re-check fails, then Try aga
   await tick(20);
   assert.match(p.udHtml(), /Unlock for A\$19\.99/);
   assert.equal(p.text("u-err"), MOVED);
+  assert.equal(p.forms.length, 0, "nothing was mounted");
+});
+
+// R39: the refused offer is the unlock's, taken and cleared when a re-check completes; so the old price is forgotten once its
+// line has shown, and a new unlock remembers nothing
+test("currencies (Task 5b, R39): after the amount sentence, Premium lands and the next pay tap is answered 409 owned: the trip-alone price is on the button, and no line", async () => {
+  const p = await atTrip({});
+  await p.click("unlock");
+  assert.match(p.udHtml(), /Unlock for \$20\.00/);
+  const now = offer("prod_bundle", 1600);
+  p.w.answer = {
+    "GET COMMERCE/offers": () => res(200, { ok: true, data: { premium: offer("prod_premium", 2500), trip: now, paidTrips: 0 } }),
+    "POST COMMERCE/checkout": (opts) => (JSON.parse(opts.body).shownCents !== now.priceCents ? res(409, { ok: false, error: "price_changed" }) : res(200, { ok: true, data: { clientSecret: "cs_now", sessionId: "sess_now" } })),
+  };
+  await p.dlg("pay");
+  await tick(20);
+  assert.match(p.udHtml(), /Unlock for \$16\.00/);
+  assert.equal(p.text("u-err"), REPRICED);
+  p.w.premium = true;
+  p.w.answer = { "POST COMMERCE/checkout": () => res(409, { ok: false, error: "owned" }) };
+  await p.dlg("pay");
+  await tick(20);
+  assert.match(p.udHtml(), /Unlock for \$15\.00/);
+  assert.equal(p.text("u-err"), "", "the price refused before is forgotten");
+  assert.equal(p.forms.length, 0, "nothing was mounted");
+});
+
+test("currencies (Task 5b, R39): price_changed, the re-check fails, then Not now and Unlock again: the new price is on the button, with no line", async () => {
+  const p = await atTrip({});
+  await p.click("unlock");
+  assert.match(p.udHtml(), /Unlock for \$20\.00/);
+  const now = { productId: "prod_bundle", priceCents: 1999, currency: "AUD" };
+  p.w.answer = {
+    "GET COMMERCE/offers": () => res(200, { ok: true, data: { premium: { productId: "prod_premium", priceCents: 2499, currency: "AUD" }, trip: now, paidTrips: 0 } }),
+    "POST COMMERCE/checkout": (opts) => (JSON.parse(opts.body).currency !== now.currency ? res(409, { ok: false, error: "price_changed" }) : res(200, { ok: true, data: { clientSecret: "cs_aud", sessionId: "sess_aud" } })),
+  };
+  p.w.entFails = true; // the re-check can't read the account
+  await p.dlg("pay");
+  await tick(20);
+  assert.match(p.udHtml(), /data-u="retry"/);
+  await p.dlg("later"); // Not now: this unlock ends
+  p.w.entFails = false;
+  await p.click("unlock"); // a new unlock
+  await tick(20);
+  assert.match(p.udHtml(), /Unlock for A\$19\.99/);
+  assert.equal(p.text("u-err"), "", "a new unlock remembers nothing");
   assert.equal(p.forms.length, 0, "nothing was mounted");
 });
 

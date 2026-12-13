@@ -1438,6 +1438,29 @@ test("currencies (Task 5b): no line after any other 409 (a paid trip or Premium 
   }
 });
 
+// R39: a re-check that fails leaves them on the same unlock: after Try again the new price still comes with its reason
+test("currencies (Task 5b, R39): price_changed, the re-check fails, then Try again: the new price is on the button and the reason line shows", async () => {
+  const p = await atTrip({});
+  await p.click("unlock");
+  assert.match(p.udHtml(), /Unlock for \$20\.00/);
+  const now = { productId: "prod_bundle", priceCents: 1999, currency: "AUD" };
+  p.w.answer = {
+    "GET COMMERCE/offers": () => res(200, { ok: true, data: { premium: { productId: "prod_premium", priceCents: 2499, currency: "AUD" }, trip: now, paidTrips: 0 } }),
+    "POST COMMERCE/checkout": (opts) => (JSON.parse(opts.body).currency !== now.currency ? res(409, { ok: false, error: "price_changed" }) : res(200, { ok: true, data: { clientSecret: "cs_aud", sessionId: "sess_aud" } })),
+  };
+  p.w.entFails = true; // the re-check can't read the account
+  await p.dlg("pay");
+  await tick(20);
+  assert.equal(alertText(p), "We couldn’t reach the payment service. Nothing was saved.");
+  assert.match(p.udHtml(), /data-u="retry"/);
+  p.w.entFails = false;
+  await p.dlg("retry");
+  await tick(20);
+  assert.match(p.udHtml(), /Unlock for A\$19\.99/);
+  assert.equal(p.text("u-err"), MOVED);
+  assert.equal(p.forms.length, 0, "nothing was mounted");
+});
+
 test("B-5: a form that fails to load after its page was left says nothing on the next trip's page", async () => {
   const p = await atTrip({ holdForm: true });
   await p.click("unlock");

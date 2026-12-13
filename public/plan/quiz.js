@@ -1628,11 +1628,12 @@ if (typeof document !== "undefined") (function () {
   }
 
   // Replace or Keep comes before anything is paid; then what the account has decides: pay, a paid trip left, or premium owned.
-  // refused: the offer a checkout was refused at (409 price_changed: uFail); a page to pay on then says why its price is new (Task 5b)
-  function runPrepare(refused) {
+  function runPrepare() {
     var u = unlock, sb = document.getElementById("q-status");
     u.stage = "prepare"; u.failed = false; u.again = runPrepare;
     runU(function () { return unlockPrepare(net(), session.idToken, PAY, u); }, function (r) {
+      // the offer a checkout was refused at (409 price_changed: uFail), kept through a failed look: a page to pay on says why its price is new
+      var refused = u.refused; u.refused = null;
       if (r.result === "has-trip") { acct.note = "has-trip"; acct.existing = r.existing; acct.error = ""; return render(); }
       u.again = null;
       if (session && session.uid === u.uid) { acctEnt = r.ent; showOwned(); } // BF-10: what the account has now counts from here on (a Premium that has gone no longer saves)
@@ -1897,7 +1898,7 @@ if (typeof document !== "undefined") (function () {
     if (u.cleared) dropPending(u.pending); // its own grant has been seen, whatever failed after it
     if (err && err.status === 401) { closeU(); unlock = null; return fail(err); } // signed out: sign in again, the paid trip waits on the account
     // the account or the price changed under the checkout (a paid trip, premium, or the price or its currency): read it again, never pay twice
-    if (err && err.status === 409 && u.stage === "checkout" && !u.paidOnce) { u.session = null; working("Checking…"); return runPrepare(err.error === "price_changed" && u.offer); } // the old price and list go while it looks
+    if (err && err.status === 409 && u.stage === "checkout" && !u.paidOnce) { u.session = null; if (err.error === "price_changed") u.refused = u.offer; working("Checking…"); return runPrepare(); } // the old price and list go while it looks
     // a save that can't go on as it was chosen (the trip they chose to replace has changed or gone, or only part of a lost save is
     // there): straight on, in the same press, to this trip's unlock afresh (F-7; the owner, fix round 1)
     if (u.stage === "finish" && err && (err.error === "changed" || (err.status === 404 && u.replace))) return afresh();

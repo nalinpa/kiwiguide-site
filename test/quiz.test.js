@@ -1113,9 +1113,9 @@ test("F-1: onAndroid says yes for Android phones and tablets, and no for iPhone,
   assert.doesNotMatch(body, /fetch|track|XMLHttpRequest|sendBeacon/);
 });
 
-test("F-1: the terms say Premium and trips are used in the app, only for iPhone and iPad, right after what's sold; the terms are dated 2 December 2026, and the privacy policy keeps its own date", () => {
+test("F-1: the terms say Premium and trips are used in the app, only for iPhone and iPad, right after what's sold; the terms are dated 13 December 2026, and the privacy policy keeps its own date", () => {
   const page = (p) => readFileSync(new URL("../public/" + p + "/index.html", import.meta.url), "utf8");
-  assert.match(page("terms"), /<h1>Terms of service<\/h1>\s*<p class="small">Last updated 2 December 2026<\/p>/);
+  assert.match(page("terms"), /<h1>Terms of service<\/h1>\s*<p class="small">Last updated 13 December 2026<\/p>/);
   assert.match(page("terms"), /<h3>2\. Paid Features<\/h3>\s*<p>Kiwi Guide sells three things[^<]*<\/p>\s*<p>You use Premium and your trips in the Kiwi Guide app, which is only for iPhone and iPad\. There's no Android app\.<\/p>\s*<p>Prices on kiwiguide\.app/);
   assert.match(page("privacy"), /<p class="small">Last updated 7 December 2026<\/p>/); // (I5 and M5 below)
 });

@@ -1380,6 +1380,64 @@ test("currencies: the amount alone changed (409 price_changed, the same currency
   assert.equal(offersRead(), before + 1, "and the price isn't read again");
 });
 
+// Task 5b (the owner, 2026-12-13): after a 409 price_changed, the page the re-check draws says why its price changed, in the line
+// above its button (u-err), until the next pay tap. Set up as the two tests above.
+const MOVED = "The price is now in another currency because you’re connecting from a different country.";
+const REPRICED = "The price changed while this page was open. This is the price now.";
+test("currencies (Task 5b): the currency changed (409 price_changed): the line above the button says why, the new price is on the button, and the next pay tap clears the line", async () => {
+  const p = await atTrip({});
+  await p.click("unlock");
+  assert.match(p.udHtml(), /Unlock for \$20\.00/);
+  const now = { productId: "prod_bundle", priceCents: 1999, currency: "AUD" };
+  p.w.answer = {
+    "GET COMMERCE/offers": () => res(200, { ok: true, data: { premium: { productId: "prod_premium", priceCents: 2499, currency: "AUD" }, trip: now, paidTrips: 0 } }),
+    "POST COMMERCE/checkout": (opts) => (JSON.parse(opts.body).currency !== now.currency ? res(409, { ok: false, error: "price_changed" }) : res(200, { ok: true, data: { clientSecret: "cs_aud", sessionId: "sess_aud" } })),
+  };
+  await p.dlg("pay");
+  await tick(20);
+  assert.match(p.udHtml(), /Unlock for A\$19\.99/);
+  assert.equal(p.text("u-err"), MOVED);
+  await p.dlg("pay");
+  await tick(20);
+  assert.deepEqual(p.forms.map((f) => [f.secret, f.mounted]), [["cs_aud", true]]);
+  assert.equal(p.text("u-err"), "", "gone with the next pay tap");
+});
+
+test("currencies (Task 5b): the amount alone changed (409 price_changed, the same currency): the line above the button says the price changed while the page was open, with the new price on the button", async () => {
+  const p = await atTrip({});
+  await p.click("unlock");
+  assert.match(p.udHtml(), /Unlock for \$20\.00/);
+  const now = offer("prod_bundle", 1600);
+  p.w.answer = {
+    "GET COMMERCE/offers": () => res(200, { ok: true, data: { premium: offer("prod_premium", 2500), trip: now, paidTrips: 0 } }),
+    "POST COMMERCE/checkout": (opts) => (JSON.parse(opts.body).shownCents !== now.priceCents ? res(409, { ok: false, error: "price_changed" }) : res(200, { ok: true, data: { clientSecret: "cs_now", sessionId: "sess_now" } })),
+  };
+  await p.dlg("pay");
+  await tick(20);
+  assert.match(p.udHtml(), /Unlock for \$16\.00/);
+  assert.equal(p.text("u-err"), REPRICED);
+});
+
+test("currencies (Task 5b): no line after any other 409 (a paid trip or Premium arrived), nor after a price_changed whose re-check brings the same price or nothing to pay", async () => {
+  const priceChanged = { "POST COMMERCE/checkout": () => res(409, { ok: false, error: "price_changed" }) };
+  for (const [what, w, shows] of [
+    ["another 409 (has_paid_trip): a paid trip arrived", { paidTrips: 1 }, /You've paid for a trip that isn't saved yet/],
+    ["another 409, and the price on the button changed with it: Premium arrived", { checkoutFails: 409, premium: true }, /Unlock for \$15\.00/],
+    ["price_changed, and the account now has a paid trip", { answer: priceChanged, paidTrips: 1 }, /You've paid for a trip that isn't saved yet/],
+    ["price_changed, and the same price comes back", { answer: priceChanged }, /Unlock for \$20\.00/],
+  ]) {
+    const p = await atTrip({});
+    await p.click("unlock");
+    assert.match(p.udHtml(), /Unlock for \$20\.00/, what);
+    Object.assign(p.w, w);
+    await p.dlg("pay");
+    await tick(20);
+    assert.match(p.udHtml(), shows, what);
+    assert.equal(p.text("u-err"), "", what + ": no line");
+    assert.equal(p.forms.length, 0, what + ": nothing was mounted");
+  }
+});
+
 test("B-5: a form that fails to load after its page was left says nothing on the next trip's page", async () => {
   const p = await atTrip({ holdForm: true });
   await p.click("unlock");

@@ -959,7 +959,7 @@ test("unlock: the has-trip question first (Keep ends the unlock), then the offer
   assert.match(fn("doReplace"), /if \(locked\(thisTrip\(\)\) \|\| !acct\.existing\) return;/, "a stale Replace on a locked trip does nothing");
 });
 
-test("unlock: while payments are off (pay.js PAY_ON: the live key still the placeholder, or a host that isn't ours) the button says payments aren't set up and opens no checkout, and Stripe.js isn't preloaded", () => {
+test("unlock: while payments are off (pay.js PAY_ON: a host that isn't ours, or no live key) the button says payments aren't set up and opens no checkout, and Stripe.js isn't preloaded", () => {
   const pay = fn("payClick");
   assert.match(pay, /if \(!PAY_ON\) \{\s*uErr\("Payments aren't set up yet\."\);\s*return;/);
   assert.ok(pay.indexOf("PAY_ON") < pay.indexOf("unlockCheckout("), "checked before any checkout call");
@@ -1116,9 +1116,9 @@ test("F-1: onAndroid says yes for Android phones and tablets, and no for iPhone,
   assert.doesNotMatch(body, /fetch|track|XMLHttpRequest|sendBeacon/);
 });
 
-test("F-1: the terms say Premium and trips are used in the app, only for iPhone and iPad, right after what's sold; the terms are dated 2 December 2026, and the privacy policy keeps its own date", () => {
+test("F-1: the terms say Premium and trips are used in the app, only for iPhone and iPad, right after what's sold; the terms are dated 13 December 2026, and the privacy policy keeps its own date", () => {
   const page = (p) => readFileSync(new URL("../public/" + p + "/index.html", import.meta.url), "utf8");
-  assert.match(page("terms"), /<h1>Terms of service<\/h1>\s*<p class="small">Last updated 2 December 2026<\/p>/);
+  assert.match(page("terms"), /<h1>Terms of service<\/h1>\s*<p class="small">Last updated 13 December 2026<\/p>/);
   assert.match(page("terms"), /<h3>2\. Paid Features<\/h3>\s*<p>Kiwi Guide sells three things[^<]*<\/p>\s*<p>You use Premium and your trips in the Kiwi Guide app, which is only for iPhone and iPad\. There's no Android app\.<\/p>\s*<p>Prices on kiwiguide\.app/);
   assert.match(page("privacy"), /<p class="small">Last updated 7 December 2026<\/p>/); // (I5 and M5 below)
 });

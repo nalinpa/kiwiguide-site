@@ -1632,6 +1632,8 @@ if (typeof document !== "undefined") (function () {
     var u = unlock, sb = document.getElementById("q-status");
     u.stage = "prepare"; u.failed = false; u.again = runPrepare;
     runU(function () { return unlockPrepare(net(), session.idToken, PAY, u); }, function (r) {
+      // the offer a checkout was refused at (409 price_changed: uFail), kept through a failed look: a page to pay on says why its price is new
+      var refused = u.refused; u.refused = null;
       if (r.result === "has-trip") { acct.note = "has-trip"; acct.existing = r.existing; acct.error = ""; return render(); }
       u.again = null;
       if (session && session.uid === u.uid) { acctEnt = r.ent; showOwned(); } // BF-10: what the account has now counts from here on (a Premium that has gone no longer saves)
@@ -1642,6 +1644,7 @@ if (typeof document !== "undefined") (function () {
       // they went back, or to another trip, while it looked: the page only opens over its own trip
       if (!pageOpen() && (STEPS[stepFromHash(location.hash)] !== "reveal" || !mine(u))) return abortUnlock();
       showPrice();
+      if (refused) uErr(refused.currency !== u.offer.currency ? "The price is now in another currency because you’re connecting from a different country." : refused.priceCents !== u.offer.priceCents ? "The price changed while this page was open. This is the price now." : "");
     });
     if (sb && g.busy()) sb.textContent = "Checking…";
   }
@@ -1716,7 +1719,7 @@ if (typeof document !== "undefined") (function () {
     ["Is it a subscription?", "No. You pay once."],
     ["Do I need the app?", "Yes. Your trip and everything included are in the Kiwi Guide app, for iPhone and iPad."], // (Android is named only in its own notice: F-1)
     ["Can I change my dates?", "Yes, in the app. Open Trips and change them there."],
-    ["Who takes the payment?", "Stripe, in US dollars. Its payment form opens on this page."],
+    ["Who takes the payment?", "Stripe, in the currency shown on the button. Its payment form opens on this page."],
   ].map(function (q) { return "<details><summary>" + q[0] + "</summary><p>" + q[1] + "</p></details>"; }).join("") + "</div></section>";
   function showCredit() {
     showU('<h2 id="u-h">Unlock this trip</h2><p>' + esc(WORDS.credit) + '</p><p class="q-error" id="u-err" role="alert"></p>' +
@@ -1894,8 +1897,8 @@ if (typeof document !== "undefined") (function () {
     if (!u) return fail(err);
     if (u.cleared) dropPending(u.pending); // its own grant has been seen, whatever failed after it
     if (err && err.status === 401) { closeU(); unlock = null; return fail(err); } // signed out: sign in again, the paid trip waits on the account
-    // the account changed under the checkout (a paid trip, or premium): read it again, never pay twice
-    if (err && err.status === 409 && u.stage === "checkout" && !u.paidOnce) { u.session = null; working("Checking…"); return runPrepare(); } // the old price and list go while it looks
+    // the account or the price changed under the checkout (a paid trip, premium, or the price or its currency): read it again, never pay twice
+    if (err && err.status === 409 && u.stage === "checkout" && !u.paidOnce) { u.session = null; if (err.error === "price_changed") u.refused = u.offer; working("Checking…"); return runPrepare(); } // the old price and list go while it looks
     // a save that can't go on as it was chosen (the trip they chose to replace has changed or gone, or only part of a lost save is
     // there): straight on, in the same press, to this trip's unlock afresh (F-7; the owner, fix round 1)
     if (u.stage === "finish" && err && (err.error === "changed" || (err.status === 404 && u.replace))) return afresh();
@@ -1950,6 +1953,7 @@ if (typeof document !== "undefined") (function () {
     var p = pendingNow(), next = u.again;
     if (!p || !p.completed || !(next === runPrepare || (next === runFinish && !u.cleared))) return next();
     runU(function () {
+      // it must send no currency and no price: a 409 here is read as "the payment is on the account", so price_changed must never be possible
       return createCheckout(net(), session.idToken, p.offer.offer).then(function () { return 200; }, function (err) {
         if (err && err.status === 401) throw err; // signed out: sign in again (uFail); the payment stays remembered
         return err && err.status === 409 ? 409 : 0;

@@ -11,8 +11,8 @@ const data = JSON.parse(pub("builder-data.json"));
 const pack = req("../public/plan/pack.js");
 const { STEPS, monthsOf, startDateFor, includedFor } = req("../public/plan/quiz.js");
 // this stand-in browser is at the preview host (its location, in boot; w.host plays another), so pay.js gives it what a test host
-// gets: the staging service and Stripe's test key, payments on, so the form can open (the live site's placeholder key, and any
-// host that isn't ours or a test host, keep the pay button off: pay.test.js, quiz.test.js, and "L-2: ... never asked for" here)
+// gets: the staging service and Stripe's test key, payments on, so the form can open (any host that isn't ours or a test host,
+// and the live site before switch-on, keep the pay button off: pay.test.js, quiz.test.js, and "L-2: ... never asked for" here)
 const CODE = ["account.js", "pay.js", "builder.js", "tripview.js", "quiz.js"].map(pub).join("\n");
 
 // an answer, whole. raw: text that needn't be JSON
@@ -1312,6 +1312,213 @@ test("B-5: the re-check after a 409 shows no price or list, can't be left, and e
   assert.match(p.udHtml(), /Unlock for \$15\.00/);
   assert.deepEqual(items(p.udHtml()).map((x) => x.name), ["Your custom trip"]);
   assert.equal(p.w.checkouts, 0);
+});
+
+// Currencies (Task 5): the visitor's country changed between the price and the payment (wifi to roaming, a VPN switched on), so
+// the service would now charge in another currency. It refuses a checkout asked for in the old one (409 price_changed); asked with
+// no currency (an old page) it sells in its own pick, which is what this test's service does too.
+test("currencies: a checkout the service refuses with 409 price_changed reads /offers once more and shows the new price; no form opens in a currency other than the one on the button", async () => {
+  const p = await atTrip({});
+  await p.click("unlock");
+  assert.match(p.udHtml(), /Unlock for \$20\.00/);
+  const now = { productId: "prod_bundle", priceCents: 1999, currency: "AUD" }, sent = [];
+  p.w.answer = {
+    "GET COMMERCE/offers": () => res(200, { ok: true, data: { premium: { productId: "prod_premium", priceCents: 2499, currency: "AUD" }, trip: now, paidTrips: 0 } }),
+    "POST COMMERCE/checkout": (opts) => {
+      const b = JSON.parse(opts.body);
+      sent.push(b);
+      return b.currency && b.currency !== now.currency ? res(409, { ok: false, error: "price_changed" }) : res(200, { ok: true, data: { clientSecret: "cs_aud", sessionId: "sess_aud" } });
+    },
+  };
+  const offersRead = () => p.w.calls.filter((c) => c === "GET COMMERCE/offers").length, before = offersRead();
+  await p.dlg("pay");
+  await tick(20);
+  assert.deepEqual(sent, [{ offer: "trip", currency: "nzd", shownCents: 2000 }], "asked for in the currency, and at the amount, the button showed");
+  assert.equal(offersRead(), before + 1, "the price is read again, once");
+  assert.ok(isPage(p));
+  assert.match(p.udHtml(), /Unlock for A\$19\.99/);
+  assert.doesNotMatch(p.udHtml(), /\$20\.00/, "the old price is gone");
+  assert.equal(p.forms.length, 0, "nothing was mounted");
+  // their own next tap pays in the currency the button shows now
+  await p.dlg("pay");
+  await tick(20);
+  assert.deepEqual(sent[1], { offer: "trip", currency: "AUD", shownCents: 1999 });
+  assert.deepEqual(p.forms.map((f) => [f.secret, f.mounted]), [["cs_aud", true]]);
+  assert.equal(offersRead(), before + 1, "and the price isn't read again");
+});
+
+// Final review F2: the amount alone changed between the price and the payment (the web discount switched on or off, a price
+// edited). The service refuses a checkout asked for at the old amount (409 price_changed); asked with no amount (an old page) it
+// sells at its own, which is what this test's service does too.
+test("currencies: the amount alone changed (409 price_changed, the same currency): /offers is read once more and the new price is on the button; no form opens at a price other than the button's", async () => {
+  const p = await atTrip({});
+  await p.click("unlock");
+  assert.match(p.udHtml(), /Unlock for \$20\.00/);
+  const now = offer("prod_bundle", 1600), sent = [];
+  p.w.answer = {
+    "GET COMMERCE/offers": () => res(200, { ok: true, data: { premium: offer("prod_premium", 2500), trip: now, paidTrips: 0 } }),
+    "POST COMMERCE/checkout": (opts) => {
+      const b = JSON.parse(opts.body);
+      sent.push(b);
+      return b.shownCents && b.shownCents !== now.priceCents ? res(409, { ok: false, error: "price_changed" }) : res(200, { ok: true, data: { clientSecret: "cs_now", sessionId: "sess_now" } });
+    },
+  };
+  const offersRead = () => p.w.calls.filter((c) => c === "GET COMMERCE/offers").length, before = offersRead();
+  await p.dlg("pay");
+  await tick(20);
+  assert.deepEqual(sent, [{ offer: "trip", currency: "nzd", shownCents: 2000 }], "asked for at the amount the button showed");
+  assert.equal(offersRead(), before + 1, "the price is read again, once");
+  assert.ok(isPage(p));
+  assert.match(p.udHtml(), /Unlock for \$16\.00/);
+  assert.doesNotMatch(p.udHtml(), /\$20\.00/, "the old price is gone");
+  assert.equal(p.forms.length, 0, "nothing was mounted");
+  // their own next tap pays the amount the button shows now
+  await p.dlg("pay");
+  await tick(20);
+  assert.deepEqual(sent[1], { offer: "trip", currency: "nzd", shownCents: 1600 });
+  assert.deepEqual(p.forms.map((f) => [f.secret, f.mounted]), [["cs_now", true]]);
+  assert.equal(offersRead(), before + 1, "and the price isn't read again");
+});
+
+// Task 5b (the owner, 2026-12-13): after a 409 price_changed, the page the re-check draws says why its price changed, in the line
+// above its button (u-err), until the next pay tap. Set up as the two tests above.
+const MOVED = "The price is now in another currency because you’re connecting from a different country.";
+const REPRICED = "The price changed while this page was open. This is the price now.";
+test("currencies (Task 5b): the currency changed (409 price_changed): the line above the button says why, the new price is on the button, and the next pay tap clears the line", async () => {
+  const p = await atTrip({});
+  await p.click("unlock");
+  assert.match(p.udHtml(), /Unlock for \$20\.00/);
+  const now = { productId: "prod_bundle", priceCents: 1999, currency: "AUD" };
+  p.w.answer = {
+    "GET COMMERCE/offers": () => res(200, { ok: true, data: { premium: { productId: "prod_premium", priceCents: 2499, currency: "AUD" }, trip: now, paidTrips: 0 } }),
+    "POST COMMERCE/checkout": (opts) => (JSON.parse(opts.body).currency !== now.currency ? res(409, { ok: false, error: "price_changed" }) : res(200, { ok: true, data: { clientSecret: "cs_aud", sessionId: "sess_aud" } })),
+  };
+  await p.dlg("pay");
+  await tick(20);
+  assert.match(p.udHtml(), /Unlock for A\$19\.99/);
+  assert.equal(p.text("u-err"), MOVED);
+  await p.dlg("pay");
+  await tick(20);
+  assert.deepEqual(p.forms.map((f) => [f.secret, f.mounted]), [["cs_aud", true]]);
+  assert.equal(p.text("u-err"), "", "gone with the next pay tap");
+});
+
+test("currencies (Task 5b): the amount alone changed (409 price_changed, the same currency): the line above the button says the price changed while the page was open, with the new price on the button", async () => {
+  const p = await atTrip({});
+  await p.click("unlock");
+  assert.match(p.udHtml(), /Unlock for \$20\.00/);
+  const now = offer("prod_bundle", 1600);
+  p.w.answer = {
+    "GET COMMERCE/offers": () => res(200, { ok: true, data: { premium: offer("prod_premium", 2500), trip: now, paidTrips: 0 } }),
+    "POST COMMERCE/checkout": (opts) => (JSON.parse(opts.body).shownCents !== now.priceCents ? res(409, { ok: false, error: "price_changed" }) : res(200, { ok: true, data: { clientSecret: "cs_now", sessionId: "sess_now" } })),
+  };
+  await p.dlg("pay");
+  await tick(20);
+  assert.match(p.udHtml(), /Unlock for \$16\.00/);
+  assert.equal(p.text("u-err"), REPRICED);
+});
+
+test("currencies (Task 5b): no line after any other 409 (a paid trip or Premium arrived), nor after a price_changed whose re-check brings the same price or nothing to pay", async () => {
+  const priceChanged = { "POST COMMERCE/checkout": () => res(409, { ok: false, error: "price_changed" }) };
+  for (const [what, w, shows] of [
+    ["another 409 (has_paid_trip): a paid trip arrived", { paidTrips: 1 }, /You've paid for a trip that isn't saved yet/],
+    ["another 409 (owned): Premium landed on the account during the settle, and the price on the button changed with it", { answer: { "POST COMMERCE/checkout": () => res(409, { ok: false, error: "owned" }) }, premium: true }, /Unlock for \$15\.00/],
+    ["price_changed, and the account now has a paid trip", { answer: priceChanged, paidTrips: 1 }, /You've paid for a trip that isn't saved yet/],
+    ["price_changed, and the same price comes back", { answer: priceChanged }, /Unlock for \$20\.00/],
+  ]) {
+    const p = await atTrip({});
+    await p.click("unlock");
+    assert.match(p.udHtml(), /Unlock for \$20\.00/, what);
+    Object.assign(p.w, w);
+    await p.dlg("pay");
+    await tick(20);
+    assert.match(p.udHtml(), shows, what);
+    assert.equal(p.text("u-err"), "", what + ": no line");
+    assert.equal(p.forms.length, 0, what + ": nothing was mounted");
+  }
+});
+
+// R40 (kept as built): Premium arrived and the service answers 409 price_changed: the trip-alone price comes with the amount sentence
+test("currencies (Task 5b, R40): Premium arrived and the checkout is answered 409 price_changed: the trip-alone price is on the button, with the amount sentence", async () => {
+  const p = await atTrip({});
+  await p.click("unlock");
+  assert.match(p.udHtml(), /Unlock for \$20\.00/);
+  p.w.premium = true;
+  p.w.answer = { "POST COMMERCE/checkout": () => res(409, { ok: false, error: "price_changed" }) };
+  await p.dlg("pay");
+  await tick(20);
+  assert.match(p.udHtml(), /Unlock for \$15\.00/);
+  assert.equal(p.text("u-err"), REPRICED);
+  assert.equal(p.forms.length, 0, "nothing was mounted");
+});
+
+// R39: a re-check that fails leaves them on the same unlock: after Try again the new price still comes with its reason
+test("currencies (Task 5b, R39): price_changed, the re-check fails, then Try again: the new price is on the button and the reason line shows", async () => {
+  const p = await atTrip({});
+  await p.click("unlock");
+  assert.match(p.udHtml(), /Unlock for \$20\.00/);
+  const now = { productId: "prod_bundle", priceCents: 1999, currency: "AUD" };
+  p.w.answer = {
+    "GET COMMERCE/offers": () => res(200, { ok: true, data: { premium: { productId: "prod_premium", priceCents: 2499, currency: "AUD" }, trip: now, paidTrips: 0 } }),
+    "POST COMMERCE/checkout": (opts) => (JSON.parse(opts.body).currency !== now.currency ? res(409, { ok: false, error: "price_changed" }) : res(200, { ok: true, data: { clientSecret: "cs_aud", sessionId: "sess_aud" } })),
+  };
+  p.w.entFails = true; // the re-check can't read the account
+  await p.dlg("pay");
+  await tick(20);
+  assert.equal(alertText(p), "We couldn’t reach the payment service. Nothing was saved.");
+  assert.match(p.udHtml(), /data-u="retry"/);
+  p.w.entFails = false;
+  await p.dlg("retry");
+  await tick(20);
+  assert.match(p.udHtml(), /Unlock for A\$19\.99/);
+  assert.equal(p.text("u-err"), MOVED);
+  assert.equal(p.forms.length, 0, "nothing was mounted");
+});
+
+// R39: the refused offer is the unlock's, taken and cleared when a re-check completes; so the old price is forgotten once its
+// line has shown, and a new unlock remembers nothing
+test("currencies (Task 5b, R39): after the amount sentence, Premium lands and the next pay tap is answered 409 owned: the trip-alone price is on the button, and no line", async () => {
+  const p = await atTrip({});
+  await p.click("unlock");
+  assert.match(p.udHtml(), /Unlock for \$20\.00/);
+  const now = offer("prod_bundle", 1600);
+  p.w.answer = {
+    "GET COMMERCE/offers": () => res(200, { ok: true, data: { premium: offer("prod_premium", 2500), trip: now, paidTrips: 0 } }),
+    "POST COMMERCE/checkout": (opts) => (JSON.parse(opts.body).shownCents !== now.priceCents ? res(409, { ok: false, error: "price_changed" }) : res(200, { ok: true, data: { clientSecret: "cs_now", sessionId: "sess_now" } })),
+  };
+  await p.dlg("pay");
+  await tick(20);
+  assert.match(p.udHtml(), /Unlock for \$16\.00/);
+  assert.equal(p.text("u-err"), REPRICED);
+  p.w.premium = true;
+  p.w.answer = { "POST COMMERCE/checkout": () => res(409, { ok: false, error: "owned" }) };
+  await p.dlg("pay");
+  await tick(20);
+  assert.match(p.udHtml(), /Unlock for \$15\.00/);
+  assert.equal(p.text("u-err"), "", "the price refused before is forgotten");
+  assert.equal(p.forms.length, 0, "nothing was mounted");
+});
+
+test("currencies (Task 5b, R39): price_changed, the re-check fails, then Not now and Unlock again: the new price is on the button, with no line", async () => {
+  const p = await atTrip({});
+  await p.click("unlock");
+  assert.match(p.udHtml(), /Unlock for \$20\.00/);
+  const now = { productId: "prod_bundle", priceCents: 1999, currency: "AUD" };
+  p.w.answer = {
+    "GET COMMERCE/offers": () => res(200, { ok: true, data: { premium: { productId: "prod_premium", priceCents: 2499, currency: "AUD" }, trip: now, paidTrips: 0 } }),
+    "POST COMMERCE/checkout": (opts) => (JSON.parse(opts.body).currency !== now.currency ? res(409, { ok: false, error: "price_changed" }) : res(200, { ok: true, data: { clientSecret: "cs_aud", sessionId: "sess_aud" } })),
+  };
+  p.w.entFails = true; // the re-check can't read the account
+  await p.dlg("pay");
+  await tick(20);
+  assert.match(p.udHtml(), /data-u="retry"/);
+  await p.dlg("later"); // Not now: this unlock ends
+  p.w.entFails = false;
+  await p.click("unlock"); // a new unlock
+  await tick(20);
+  assert.match(p.udHtml(), /Unlock for A\$19\.99/);
+  assert.equal(p.text("u-err"), "", "a new unlock remembers nothing");
+  assert.equal(p.forms.length, 0, "nothing was mounted");
 });
 
 test("B-5: a form that fails to load after its page was left says nothing on the next trip's page", async () => {
@@ -3680,7 +3887,7 @@ test("F-7: the question asked over a pop-up (an owned trip's): Checking… with 
 });
 
 // M1 (Part T): the stand-in browser says which host it plays, the preview, so its payments go to staging with Stripe's test key
-// (pay.js's payTarget). At kiwiguide.app the placeholder key keeps the form shut (switch-on, below).
+// (pay.js's payTarget). At kiwiguide.app pay.js's live key opens it against production (switch-on, below).
 test("the stand-in browser is at the preview host: checkout goes to staging, and the form gets Stripe's test key", async () => {
   const p = boot(CHRIST_QT());
   assert.equal(p.location.hostname, "paid-kiwiguide.blacksands.workers.dev");
@@ -4057,6 +4264,9 @@ test("L-2: if Stripe.js can't be fetched as the paywall opens, the page says not
   assert.deepEqual([stripeLoads(p), p.forms.length, p.forms[0].mounted, p.text("u-err")], [2, 1, true, ""], "the tap asks again, and the form opens");
 });
 
+// pay.js's live key (set 2026-12-14, ahead of switch-on day), and the page's code as it was before that, with the placeholder.
+const LIVE_KEY = /var LIVE_KEY = "([^"]*)";/.exec(CODE)[1];
+const beforeSwitchOn = (c) => { const parts = c.split('"' + LIVE_KEY + '"'); assert.equal(parts.length, 2, "the live key once, in pay.js"); return parts.join('"pk_test_REPLACE_BEFORE_PREVIEW"'); };
 test("L-2: Stripe.js is never asked for where nothing is for sale: a paid trip to use, Premium owned, the Replace or Keep question, payments out of reach, or the live site's placeholder key", async () => {
   const OLD = { id: "old", title: "Old", startDate: "2027-01-01", endDate: "2027-01-02", updatedAt: 5 };
   const cases = {
@@ -4071,10 +4281,10 @@ test("L-2: Stripe.js is never asked for where nothing is for sale: a paid trip t
     await tick(20);
     assert.equal(stripeLoads(p), 0, what);
   }
-  // payments off (pay.js PAY_ON): the live site while its key is the placeholder, and any host that is neither ours nor a test
-  // host (M1). The paywall opens from the production service, and its button says payments aren't set up, as before
-  for (const host of ["kiwiguide.app", "www.kiwiguide.app", "kiwiguide.blacksands.app", "kiwiguide.app.example.com"]) {
-    const p = await atTrip({ host });
+  // payments off (pay.js PAY_ON): the live site while its key was the placeholder, and any host that is neither ours nor a test
+  // host (M1), live key and all. The paywall opens from the production service, and its button says payments aren't set up
+  for (const [host, code] of [["kiwiguide.app", beforeSwitchOn], ["www.kiwiguide.app", beforeSwitchOn], ["kiwiguide.blacksands.app"], ["kiwiguide.app.example.com"]]) {
+    const p = await atTrip({ host, code });
     await p.click("unlock");
     assert.ok(isPage(p) && /data-u="pay"/.test(p.udHtml()), host);
     await p.dlg("pay");
@@ -4084,21 +4294,19 @@ test("L-2: Stripe.js is never asked for where nothing is for sale: a paid trip t
   }
 });
 
-// I2: switch-on day's one edit, the live key's value in pay.js, turns payments on at kiwiguide.app and www.kiwiguide.app, and
-// nowhere else: the paywall preloads Stripe.js and the form opens with the live key; another host keeps the button off
-test("switch-on: with a live key, kiwiguide.app and www.kiwiguide.app sell through production with the live key; any other host stays off", async () => {
-  const LIVE = "pk_live_51ExampleOnlyNotARealKey";
-  const live = (c) => { const parts = c.split('"pk_test_REPLACE_BEFORE_PREVIEW"'); assert.equal(parts.length, 2, "one placeholder, in pay.js"); return parts.join('"' + LIVE + '"'); };
+// I2: pay.js's live key (set ahead of switch-on day) turns payments on at kiwiguide.app and www.kiwiguide.app, and nowhere
+// else: the paywall preloads Stripe.js and the form opens with the live key; another host keeps the button off
+test("switch-on: with pay.js's live key, kiwiguide.app and www.kiwiguide.app sell through production with it; any other host stays off", async () => {
   for (const host of ["kiwiguide.app", "www.kiwiguide.app"]) {
-    const p = await atTrip({ host, code: live });
+    const p = await atTrip({ host });
     await p.click("unlock");
     assert.equal(stripeLoads(p), 1, host + ": Stripe.js asked for as the paywall opens");
     await p.dlg("pay");
-    assert.deepEqual([p.w.checkouts, p.text("u-err"), p.forms.map((f) => f.key)], [1, "", [LIVE]], host);
+    assert.deepEqual([p.w.checkouts, p.text("u-err"), p.forms.map((f) => f.key)], [1, "", [LIVE_KEY]], host);
     assert.ok(p.w.calls.includes("POST COMMERCE/checkout"), host + ": the checkout went to production");
   }
   for (const host of ["kiwiguide.blacksands.app", "kiwiguide.app.example.com", "KIWIGUIDE.APP"]) {
-    const p = await atTrip({ host, code: live });
+    const p = await atTrip({ host });
     await p.click("unlock");
     await p.dlg("pay");
     await tick(20);
@@ -4715,6 +4923,19 @@ test("H-3: paid, and the webhook is late or never comes: Try again (or leaving a
     assert.deepEqual(ledger(sv), { charged: 1, refunded: 0, saved: 1, spent: 1, payable: 0 }, what);
     assert.deepEqual([sv.sessions.length, evCount(p, "purchase"), evCount(p, "begin_checkout")], [1, 1, 1], what);
   }
+});
+
+// Final review F2 and F5: the look after a payment names the offer and nothing else. Its 409 is read as "the payment is on the
+// account", so it must never carry a currency or an amount that the service could refuse as changed.
+test("H-3: Try again's /checkout sends the offer's name alone, never the currency or the amount a button showed", async () => {
+  const sv = service(), p = await sv.tab(), bodies = [], ask = p.w.answer["POST COMMERCE/checkout"];
+  p.w.answer["POST COMMERCE/checkout"] = (o) => { bodies.push(JSON.parse(o.body)); return ask(o); };
+  await paidWait(sv, p);
+  await p.dlg("retry");
+  await tick(200);
+  await tick(60);
+  assert.deepEqual(bodies, [{ offer: "trip", currency: "nzd", shownCents: 2000 }, { offer: "trip" }], "the pay tap sends what its button showed; the look after the payment, the name only");
+  assert.equal(said(p), "saved");
 });
 
 test("H-3: refunded before Try again: the server sells again (200), so the page forgets that payment, opens no form, and shows the price; only their own tap opens a new one", async () => {

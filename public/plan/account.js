@@ -260,7 +260,7 @@ function unlockCheckout(fetchFn, idToken, pay, u) {
   return inflight(u, "_checkout", function () {
     if (u.existing && !u.replace) throw { status: 0, error: "replace_first" };
     if (!u.offer || !u.offer.offer) throw { status: 0, error: "nothing_to_buy" };
-    return pay.createCheckout(fetchFn, idToken, u.offer.offer).then(function (s) { u.session = s; return s; });
+    return pay.createCheckout(fetchFn, idToken, u.offer.offer, u.offer.currency, u.offer.priceCents).then(function (s) { u.session = s; return s; }); // in the currency, and at the amount, the price was shown in
   });
 }
 

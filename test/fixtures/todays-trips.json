@@ -2972,6 +2972,466 @@
   ]
  },
  {
+  "mix": "base",
+  "start": "christchurch",
+  "end": "christchurch",
+  "days": 4,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-christchurch-4-loop",
+    "days": "65b3a9dd025443b08fc3976c086c97e5749055e6d9a93bb8591f38425fd7b143"
+   }
+  ]
+ },
+ {
+  "mix": "base",
+  "start": "christchurch",
+  "end": "christchurch",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-christchurch-7-loop",
+    "days": "28c214d0397b8c9bf3e93c0c980b64dd6bdc92b57da311f9c445ec8a8c85df82"
+   }
+  ]
+ },
+ {
+  "mix": "base",
+  "start": "christchurch",
+  "end": "christchurch",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "southern-loop-from-christchurch",
+    "days": "fa406c22158607435b985eb4c3e8a165a1f332bc77f2f8e5c28173542c3d7a23"
+   },
+   {
+    "kind": "built",
+    "key": "built-christchurch-10-loop",
+    "days": "8d7bce45db31606134d20f2793aa09b6689fa7caaff311a38858db97c8ecc34b"
+   }
+  ]
+ },
+ {
+  "mix": "base",
+  "start": "christchurch",
+  "end": "christchurch",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "south-island-in-14-days-from-christchurch",
+    "days": "77431b42d7d80f1e890d7a6689100a4a5b80681333da6fdf744b4774b13729bb"
+   },
+   {
+    "kind": "built",
+    "key": "built-christchurch-14-loop",
+    "days": "925d57e2ef84e30642586ec01d6b098a25eb0a2f546b892f54cee25437aefe67"
+   }
+  ]
+ },
+ {
+  "mix": "base",
+  "start": "christchurch",
+  "end": "christchurch",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "south-island-in-21-days-from-christchurch",
+    "days": "31d6a9a8850d4a77736772babefb8154b9673a65d1f3edec69f5d0ccd808ab9f"
+   },
+   {
+    "kind": "built",
+    "key": "built-christchurch-21-loop",
+    "days": "72ae7a6b76a51a95bfec1b4b28a02ecf0e857d23317f2fef5bf058623f494c86"
+   }
+  ]
+ },
+ {
+  "mix": "base",
+  "start": "queenstown",
+  "end": "queenstown",
+  "days": 4,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "queenstown-and-wanaka-in-four-days",
+    "days": "122b0bf8c40c17f8055e4f97b67b59f1737bfddcd351f5ac2bc86d6d8e5f8ab3"
+   },
+   {
+    "kind": "built",
+    "key": "built-queenstown-4-loop",
+    "days": "7ee8f4966c2e57b9cc59526b59c574e191e6dcfb469a8763f1f4f20adb2d1049"
+   }
+  ]
+ },
+ {
+  "mix": "base",
+  "start": "queenstown",
+  "end": "queenstown",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-queenstown-7-loop",
+    "days": "474f0f7390ee3ea2245d827a78576113ad9485d2ca5a5d67abd0dbe3efeed015"
+   }
+  ]
+ },
+ {
+  "mix": "base",
+  "start": "queenstown",
+  "end": "queenstown",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "southern-loop-from-queenstown",
+    "days": "e627831224a3f7a4fb9ae6c2a54fb97af20d6b92c2b49b41edb35343365d0e6d"
+   },
+   {
+    "kind": "built",
+    "key": "built-queenstown-10-loop",
+    "days": "c4add7736ab207e618234e2d39c830a8734753082afd9fd4443d968694130a8a"
+   }
+  ]
+ },
+ {
+  "mix": "base",
+  "start": "queenstown",
+  "end": "queenstown",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "south-island-in-14-days-from-queenstown",
+    "days": "cfc4c2b6e94c042337c76f26b125b3bbe0fedc30fc20fb3f8f7be8fedab470a1"
+   },
+   {
+    "kind": "built",
+    "key": "built-queenstown-14-loop",
+    "days": "0c7ac544120d7a57cf638672bda9a14cd81c76c24f7dd57c9a704a852921facd"
+   }
+  ]
+ },
+ {
+  "mix": "base",
+  "start": "queenstown",
+  "end": "queenstown",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "south-island-in-21-days-from-queenstown",
+    "days": "3c2760cd9c5638e24991345bba56045f8b3c93447fd8d40b1485e9c9b4828349"
+   },
+   {
+    "kind": "built",
+    "key": "built-queenstown-21-loop",
+    "days": "dea31c6dd747a4f8e931c8dd81eef7850e20290e554a03eaf4b010adce33bd47"
+   }
+  ]
+ },
+ {
+  "mix": "base",
+  "start": "picton",
+  "end": "picton",
+  "days": 4,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-picton-4-loop",
+    "days": "e325de66cf49c828aa16577dfe0fc579ce50521a82c100ed68fc033f823e9f6c"
+   }
+  ]
+ },
+ {
+  "mix": "base",
+  "start": "picton",
+  "end": "picton",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-picton-7-loop",
+    "days": "88e79fb900871f9783b770b960e76f5607580ad359b51d5441cddec4e41d65d6"
+   }
+  ]
+ },
+ {
+  "mix": "base",
+  "start": "picton",
+  "end": "picton",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-picton-10-loop",
+    "days": "c78356ac318f217df9727c80adc30e105e2c8f3ad242574072684d94710d22a2"
+   }
+  ]
+ },
+ {
+  "mix": "base",
+  "start": "picton",
+  "end": "picton",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-picton-14-loop",
+    "days": "dcf53aeeee012571a1f16b72a7954c8ab62df4c772ec2d0a8dc03a5ceaad87ca"
+   }
+  ]
+ },
+ {
+  "mix": "base",
+  "start": "picton",
+  "end": "picton",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "south-island-in-21-days-from-picton",
+    "days": "00e8a6e083522da37b198e2af13035606a422e6ebaf9d73404463a00c61bd571"
+   },
+   {
+    "kind": "built",
+    "key": "built-picton-21-loop",
+    "days": "615e440c8b610fa7f8a4522f53d9626a55dd39c17c76a354ad7161eaff03ff49"
+   }
+  ]
+ },
+ {
+  "mix": "base",
+  "start": "dunedin",
+  "end": "dunedin",
+  "days": 4,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-4-loop",
+    "days": "48f2448d3bad497646d168a9b18bd5d9dfd5f72598e29e89c95cd9974de45140"
+   }
+  ]
+ },
+ {
+  "mix": "base",
+  "start": "dunedin",
+  "end": "dunedin",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-7-loop",
+    "days": "2619465417d8aae7f8b32d95a88a46bcc9b7f111d754e05af39d428f596b90b9"
+   }
+  ]
+ },
+ {
+  "mix": "base",
+  "start": "dunedin",
+  "end": "dunedin",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-10-loop",
+    "days": "319bf00a502d2a5c3e69ab8d48a2bded62b1bea4a5a581c767e52b8ae6a4b6d2"
+   }
+  ]
+ },
+ {
+  "mix": "base",
+  "start": "dunedin",
+  "end": "dunedin",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-14-loop",
+    "days": "53e3016b66b76122090cadc821f806057745e0cbd7c7937d9cc0a2efce28a07a"
+   }
+  ]
+ },
+ {
+  "mix": "base",
+  "start": "dunedin",
+  "end": "dunedin",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-21-loop",
+    "days": "3bc5760d45a4b87656258c631d6e5feee19fad7356780af66d369c546562293c"
+   }
+  ]
+ },
+ {
+  "mix": "base",
+  "start": "nelson",
+  "end": "nelson",
+  "days": 4,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-4-loop",
+    "days": "f389c4e17f689fce9b2ddb3f232b9dfee1e446cc4e9faf05f52542584f0bbfd9"
+   }
+  ]
+ },
+ {
+  "mix": "base",
+  "start": "nelson",
+  "end": "nelson",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-7-loop",
+    "days": "0ae2825e3ef558295ef89977a485159a30f7599095087cc6d8c19269a30f471d"
+   }
+  ]
+ },
+ {
+  "mix": "base",
+  "start": "nelson",
+  "end": "nelson",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-10-loop",
+    "days": "81c09c31f4e9965639d3d52a899d72fbdd6aca13ea6df29cb5bb9281ac58e607"
+   }
+  ]
+ },
+ {
+  "mix": "base",
+  "start": "nelson",
+  "end": "nelson",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-14-loop",
+    "days": "24e6acd1d47a56d27d33e343380c60b11ccc09d891d70566559d14a0b31f2de9"
+   }
+  ]
+ },
+ {
+  "mix": "base",
+  "start": "nelson",
+  "end": "nelson",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-21-loop",
+    "days": "f7a0b4945e026cc7222e6ef9c10d1c1227a65d1a65880a20e6db72fca3e8b851"
+   }
+  ]
+ },
+ {
+  "mix": "base",
+  "start": "invercargill",
+  "end": "invercargill",
+  "days": 4,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-4-loop",
+    "days": "7806f60b5e430da9846db9b11d6515c7d887a048902bfa675d079327f2d6affa"
+   }
+  ]
+ },
+ {
+  "mix": "base",
+  "start": "invercargill",
+  "end": "invercargill",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-7-loop",
+    "days": "b5ada8dfc7326e3090d061e4de839e4f35e2231313197599cfcf8a1a7dd3e596"
+   }
+  ]
+ },
+ {
+  "mix": "base",
+  "start": "invercargill",
+  "end": "invercargill",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-10-loop",
+    "days": "9342dc571ba8d63ce85c9093f04029bee8e4bbe23b9f2ef581e2d619ff1f6c44"
+   }
+  ]
+ },
+ {
+  "mix": "base",
+  "start": "invercargill",
+  "end": "invercargill",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-14-loop",
+    "days": "3a0343e15e73dffe228fa6f054a2161c8f5daf356c854de3649ce682bf0b27ec"
+   }
+  ]
+ },
+ {
+  "mix": "base",
+  "start": "invercargill",
+  "end": "invercargill",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-21-loop",
+    "days": "3a1e563a9b584612e738df5c0d536f78d4e77f5ed05b9a46a68964f4956859eb"
+   }
+  ]
+ },
+ {
   "mix": "easy",
   "start": "christchurch",
   "end": "christchurch",
@@ -5940,6 +6400,3898 @@
     "kind": "built",
     "key": "built-invercargill-21-oneway",
     "days": "e4a24f289ff257088a4d3fe0b63d42478dfb7bab6f8b82d1d11eabf913b2447e"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "christchurch",
+  "end": "christchurch",
+  "days": 4,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-christchurch-4-loop",
+    "days": "674080b8d62caeef0e9a8182ac16de18f690e230b5edf04db86f4742eb0eb202"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "christchurch",
+  "end": "christchurch",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-christchurch-7-loop",
+    "days": "75566631986b372de0930293f0f8d7aecc9f34e68a3661cdf042d6deb35550df"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "christchurch",
+  "end": "christchurch",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "southern-loop-from-christchurch",
+    "days": "e743dadc3a23f8e1290fd86b154b21efcb5a43ec4d7eba18a80124fe801e55d5"
+   },
+   {
+    "kind": "built",
+    "key": "built-christchurch-10-loop",
+    "days": "bf54d0809181b4e9a6c4bd9903a286a4fb68ec11916fce33ea29292c0368896d"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "christchurch",
+  "end": "christchurch",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "south-island-in-14-days-from-christchurch",
+    "days": "5ea4c6cffbdf457220f7c68d5819e3a308b5d51166fd018c6254e85750aa0f2e"
+   },
+   {
+    "kind": "built",
+    "key": "built-christchurch-14-loop",
+    "days": "eaed4e6c09f4040b3284958359b8c049ec29fa980b53280c19b8a4031dfe849e"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "christchurch",
+  "end": "christchurch",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "south-island-in-21-days-from-christchurch",
+    "days": "1d89a96a15fda6de1e5f0562c902c012ff5486d92ca10c379bf0fa12bb90f2a6"
+   },
+   {
+    "kind": "built",
+    "key": "built-christchurch-21-loop",
+    "days": "3a30b30c9e53f658d5379af77bc2dc562d48387e96a17b95d0df6cb1596c8583"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "queenstown",
+  "end": "queenstown",
+  "days": 4,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "queenstown-and-wanaka-in-four-days",
+    "days": "62272e536234eff703bae5fee463775127d262e619f5a6cc396c82ef10939070"
+   },
+   {
+    "kind": "built",
+    "key": "built-queenstown-4-loop",
+    "days": "410e51b8fc492d01664fcb69cd20d1c3766b82eba5b78259b198383c353863e7"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "queenstown",
+  "end": "queenstown",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-queenstown-7-loop",
+    "days": "8e590571543009f97cae7227313a82d56b71a3e96a3fdac75be3825e9ab4d048"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "queenstown",
+  "end": "queenstown",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "southern-loop-from-queenstown",
+    "days": "d0e79e2f12999bd5bbe19cb4bb409f16f5cbcd2c76d1c4288e9db3a4ae6e9cce"
+   },
+   {
+    "kind": "built",
+    "key": "built-queenstown-10-loop",
+    "days": "d10daedda7a6b96fa7230a88741e741309fcb91c54072bfdcf18a710411c175f"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "queenstown",
+  "end": "queenstown",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "south-island-in-14-days-from-queenstown",
+    "days": "0ad28292253dce3a3ddad40bf883ee37365020edbb7345eb5087de5767320d96"
+   },
+   {
+    "kind": "built",
+    "key": "built-queenstown-14-loop",
+    "days": "b05e17061a85c77f14604ee8b321920223e56fa2202ca2a2bdfe36f45a876e2a"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "queenstown",
+  "end": "queenstown",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "south-island-in-21-days-from-queenstown",
+    "days": "4a07874b654666fb001ef6b4601569c984256f0e00c79b9143d44127b3b48b7e"
+   },
+   {
+    "kind": "built",
+    "key": "built-queenstown-21-loop",
+    "days": "8037733b51bd5febbd356f3165891d4903585876cbb1b47f8df7b19d953bb07b"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "picton",
+  "end": "picton",
+  "days": 4,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-picton-4-loop",
+    "days": "8819ed78d086f3af250e83dcd9d6b121610f8a67cfe3cde8f8190ed09540abcd"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "picton",
+  "end": "picton",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-picton-7-loop",
+    "days": "f99b1905ac975c87e7ff7d5868c1e96d508c5a2d2bd677a99511184f562f9cf7"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "picton",
+  "end": "picton",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-picton-10-loop",
+    "days": "819eb76e8f8b1e659e25ef78e9cce27a3633076d0e0768330f77a9df26ca0a84"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "picton",
+  "end": "picton",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-picton-14-loop",
+    "days": "7d19347b81576cad11796580eb6c2bfb2f08cd00cc735b7455f7450a81db73c2"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "picton",
+  "end": "picton",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "south-island-in-21-days-from-picton",
+    "days": "ab378062b3649f2219290eefe4bb8882e4ed6b5423279de2f7842383615f83af"
+   },
+   {
+    "kind": "built",
+    "key": "built-picton-21-loop",
+    "days": "92b9307a6740c854e10cb9ba30f59f70a3eaac5dfb1c3c259e350380432b3851"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "dunedin",
+  "end": "dunedin",
+  "days": 4,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-4-loop",
+    "days": "74e590e446147645d27862ac417446705cf6cc5e12a6db8150f9acf7c4bf3e1f"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "dunedin",
+  "end": "dunedin",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-7-loop",
+    "days": "bee9dc6ad32e24415c804455fa8584637bdc18d08611ca9752d87b6a3646a51e"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "dunedin",
+  "end": "dunedin",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-10-loop",
+    "days": "fcbf628ed9d99fb2ac17dc0bbe19fe1eff046312018751e42376d9ad00396314"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "dunedin",
+  "end": "dunedin",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-14-loop",
+    "days": "2f437d846bf1a4317413297ef647524ca046e2a88be0786f4e26be4b97643cf7"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "dunedin",
+  "end": "dunedin",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-21-loop",
+    "days": "a741c1c40c146fcf782293a820461468e3513ad6a9ea91a182c34ffe6992438f"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "nelson",
+  "end": "nelson",
+  "days": 4,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-4-loop",
+    "days": "ee60cdf559416a22c55ed9a896e6df68d8290f4f93282e7f24d825c5b9bc7691"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "nelson",
+  "end": "nelson",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-7-loop",
+    "days": "d79246360d9d75cb8248e95bbc683dff6a6491c7d9a62237211b8fac6982a608"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "nelson",
+  "end": "nelson",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-10-loop",
+    "days": "c15f7642b625d1da1c566dc473130d2a66ccd41f274f334b8178559580162bb1"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "nelson",
+  "end": "nelson",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-14-loop",
+    "days": "d5ca569aa1c81072a0d128ed54b267ad53fca0988767bdcfa091137c773272eb"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "nelson",
+  "end": "nelson",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-21-loop",
+    "days": "703a84ab74b74db96b7b33a693a8d552fc957ef657321aead6c80d1db2cef1a0"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "invercargill",
+  "end": "invercargill",
+  "days": 4,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-4-loop",
+    "days": "0d8c36db184a459e82f975c145e5f7cd120506631aebaa46c126417fa481402a"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "invercargill",
+  "end": "invercargill",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-7-loop",
+    "days": "619c768a67ea43dc30a766ed6a047abe07ef111c241ad519a61af49e76d5ed76"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "invercargill",
+  "end": "invercargill",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-10-loop",
+    "days": "018fc19214b75d86ee3ce1eeba277d3db413723f5159072fd0cd77e61fdf49cf"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "invercargill",
+  "end": "invercargill",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-14-loop",
+    "days": "f852fda07ca6b9189ebaffd9590dc6fa77ee8bcf36658ea7831490e5453722b9"
+   }
+  ]
+ },
+ {
+  "mix": "easy",
+  "start": "invercargill",
+  "end": "invercargill",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-21-loop",
+    "days": "94177266a4e01281ea529e8db1a54cfb66123a56249cd5c91857751ec5637dc0"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "christchurch",
+  "end": "christchurch",
+  "days": 4,
+  "drive": 120,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-christchurch-4-loop",
+    "days": "c0ba5ade145c2e6c030167eb1a2ff2c3ac7167cd04800aed9901a45f782570b3"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "christchurch",
+  "end": "christchurch",
+  "days": 4,
+  "drive": 360,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-christchurch-4-loop",
+    "days": "a47a52b6aa58a90d7d06c36950504250773cd44f9184a03e13db5c745e05ecb9"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "christchurch",
+  "end": "christchurch",
+  "days": 7,
+  "drive": 120,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-christchurch-7-loop",
+    "days": "d81df2a4add6df570dc57267a74e660d192be1dce6e5c1dce4468ba2d4dbe5aa"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "christchurch",
+  "end": "christchurch",
+  "days": 7,
+  "drive": 360,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-christchurch-7-loop",
+    "days": "53683ac3ea9c6d140302bfa051b8d8c0063b29aa992933791403ca1ae6a97f36"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "christchurch",
+  "end": "christchurch",
+  "days": 10,
+  "drive": 120,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "southern-loop-from-christchurch",
+    "days": "06c06152b441a7cbd1414b83821cb192d23a5217a7f52683af9679165a2105e9"
+   },
+   {
+    "kind": "built",
+    "key": "built-christchurch-10-loop",
+    "days": "84b4360b4319dfd6f932fc9c5a278a032712f35e62bc83b8b1e1465387dbcaf4"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "christchurch",
+  "end": "christchurch",
+  "days": 10,
+  "drive": 360,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "southern-loop-from-christchurch",
+    "days": "5d45af2e83e95fac12c12761fa8b36c42176b40a12603d1bd5fb24b78696b1a0"
+   },
+   {
+    "kind": "built",
+    "key": "built-christchurch-10-loop",
+    "days": "462fa7d79c87a4f33cafa68af8d8179ba5437e28375121620d436f4fd0de42f3"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "christchurch",
+  "end": "christchurch",
+  "days": 14,
+  "drive": 120,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "south-island-in-14-days-from-christchurch",
+    "days": "00ec78f0d8a1925240aafd99fb88f319faecb2a131341dcf29686170a5c48f06"
+   },
+   {
+    "kind": "built",
+    "key": "built-christchurch-14-loop",
+    "days": "2c8c687168bbad0a2bf9ba2e1569f9f257d1d3420ef9a6f7a0a8a60dff5bb1a5"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "christchurch",
+  "end": "christchurch",
+  "days": 14,
+  "drive": 360,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "south-island-in-14-days-from-christchurch",
+    "days": "b639d5df09ce18afc8fd4cc0b043ffde3b0844362637e497e35e0aa1be7a6423"
+   },
+   {
+    "kind": "built",
+    "key": "built-christchurch-14-loop",
+    "days": "20575d21e18e804f17e99d1ef90f9bbf51723b4dbf1c52e725f4c69189eceb9a"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "christchurch",
+  "end": "christchurch",
+  "days": 21,
+  "drive": 120,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "south-island-in-21-days-from-christchurch",
+    "days": "574f30dd67e8ad8e62a870509b8c054982f13506f7ea2abb15f58115ececcc02"
+   },
+   {
+    "kind": "built",
+    "key": "built-christchurch-21-loop",
+    "days": "76524f6f653addc82d251e10aeaffb9fe77f50685d009095a57afda3950b11ac"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "christchurch",
+  "end": "christchurch",
+  "days": 21,
+  "drive": 360,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "south-island-in-21-days-from-christchurch",
+    "days": "3d0c51052a1f6e82799a38602227e60c8b3298a346379d4422558b68f4d320e2"
+   },
+   {
+    "kind": "built",
+    "key": "built-christchurch-21-loop",
+    "days": "9fcc49d8f9b713b49c31aca355b384b8fb098e95cf562e1f0c509404051c6910"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "queenstown",
+  "end": "queenstown",
+  "days": 4,
+  "drive": 120,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "queenstown-and-wanaka-in-four-days",
+    "days": "29307df1486a20c9b228678a323efa40939875623fab970e5d6bd087890e698b"
+   },
+   {
+    "kind": "built",
+    "key": "built-queenstown-4-loop",
+    "days": "584675e7f94f2e517f7a1f09479207a4309b2a09ce5d54f72a96c5fa4b7605d8"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "queenstown",
+  "end": "queenstown",
+  "days": 4,
+  "drive": 360,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "queenstown-and-wanaka-in-four-days",
+    "days": "29307df1486a20c9b228678a323efa40939875623fab970e5d6bd087890e698b"
+   },
+   {
+    "kind": "built",
+    "key": "built-queenstown-4-loop",
+    "days": "a62061866a6123d618525dfc76bf5232d09c04bb2cd8a60ba2df52158878f8e7"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "queenstown",
+  "end": "queenstown",
+  "days": 7,
+  "drive": 120,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-queenstown-7-loop",
+    "days": "2433358886d16e64c09a708e539bb9d4697f1d2376f59cfee1c3aecb8d3b3a1e"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "queenstown",
+  "end": "queenstown",
+  "days": 7,
+  "drive": 360,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-queenstown-7-loop",
+    "days": "000b83a30c6c399e7de110f1e0998c08e1deac91051ee3e1d13900dd68a4c0d3"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "queenstown",
+  "end": "queenstown",
+  "days": 10,
+  "drive": 120,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "southern-loop-from-queenstown",
+    "days": "d92245452c847f1d07d342a1f8f272546591cb6266bb6ea0da68735340d73584"
+   },
+   {
+    "kind": "built",
+    "key": "built-queenstown-10-loop",
+    "days": "b70e3d1450f8dd7c4a7723c3626ace144d86c077fe5a0028dc59ec5ae69825f0"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "queenstown",
+  "end": "queenstown",
+  "days": 10,
+  "drive": 360,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "southern-loop-from-queenstown",
+    "days": "8b9e19543b550dc8881a7378371da43b2cd1bb7fcb4a06f4556029e76c7710ef"
+   },
+   {
+    "kind": "built",
+    "key": "built-queenstown-10-loop",
+    "days": "2a19621790e7880ec986eef2ea35fc7163de1bdde194beff681ac7647ae4d8c2"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "queenstown",
+  "end": "queenstown",
+  "days": 14,
+  "drive": 120,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "south-island-in-14-days-from-queenstown",
+    "days": "d3150ab7a510e44986ed6107b2130472f2476ef0704ccfa3fb950de986191136"
+   },
+   {
+    "kind": "built",
+    "key": "built-queenstown-14-loop",
+    "days": "4d93455b061dd6cea836d14f2614a5039f9e59651981f7bc87386396705a5a0b"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "queenstown",
+  "end": "queenstown",
+  "days": 14,
+  "drive": 360,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "south-island-in-14-days-from-queenstown",
+    "days": "7c6e584a4c5494d73ed9142f6492c80bdc92a1cab511ed56fd2f9a72da0b2877"
+   },
+   {
+    "kind": "built",
+    "key": "built-queenstown-14-loop",
+    "days": "cd2fe90cef4f53eb15747b5f146471a13694e3c4c3937127349ef56679db70a6"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "queenstown",
+  "end": "queenstown",
+  "days": 21,
+  "drive": 120,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "south-island-in-21-days-from-queenstown",
+    "days": "4ab1caa1a2cdb3c834ba7ebe317a9d94a9f9a51cacc9f3710691a4e9a0f79524"
+   },
+   {
+    "kind": "built",
+    "key": "built-queenstown-21-loop",
+    "days": "7d1fa71d7fc5419669c376b5b99aa9fb857452f099fc0cb37a8e7c973ef78dd3"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "queenstown",
+  "end": "queenstown",
+  "days": 21,
+  "drive": 360,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "south-island-in-21-days-from-queenstown",
+    "days": "57c4529d7c62661ead1a60bfcbc6d3a3cbb793cfc8ac7c1912958027e4c8938e"
+   },
+   {
+    "kind": "built",
+    "key": "built-queenstown-21-loop",
+    "days": "0ec4940b9898a8ca76a9d227d3b7edfcc0b116171a8bfbfb025787e34b4a36fa"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "picton",
+  "end": "picton",
+  "days": 4,
+  "drive": 120,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-picton-4-loop",
+    "days": "586f11a88f2f699ac77894090577069c7d67bce09a42817838bc9f43306d7871"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "picton",
+  "end": "picton",
+  "days": 4,
+  "drive": 360,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-picton-4-loop",
+    "days": "4442cf586960c6432ca68e8925cadc0ab93b158b70dae8136ad23aa6496f6232"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "picton",
+  "end": "picton",
+  "days": 7,
+  "drive": 120,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-picton-7-loop",
+    "days": "d5714f0df6f7de754ab581e7b6b203d65ea3d24292055d79344671d45f64d5a9"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "picton",
+  "end": "picton",
+  "days": 7,
+  "drive": 360,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-picton-7-loop",
+    "days": "5aa355dd336a2832929e69e2ff156198a872b0cc3e6d3de321fa860346eb9527"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "picton",
+  "end": "picton",
+  "days": 10,
+  "drive": 120,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-picton-10-loop",
+    "days": "87cca1f85473ca4c3ab551eb16d53970c5ef16cba08ad9bae6769b647d96af33"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "picton",
+  "end": "picton",
+  "days": 10,
+  "drive": 360,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-picton-10-loop",
+    "days": "60234080271bf580db7d19775f4f9e6373cd3b819e7e158fdce2c052fe19a2d6"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "picton",
+  "end": "picton",
+  "days": 14,
+  "drive": 120,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-picton-14-loop",
+    "days": "49ab203c67debf62fa884c0518e0b5ca55e6f84fe6801f5ba1bc0fa7369c92e8"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "picton",
+  "end": "picton",
+  "days": 14,
+  "drive": 360,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-picton-14-loop",
+    "days": "144b3cf383abeffa35c9007cb2473a234f2df0f440eba412d27b64a2333ce8c1"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "picton",
+  "end": "picton",
+  "days": 21,
+  "drive": 120,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "south-island-in-21-days-from-picton",
+    "days": "76a640abe2a5d9650a0ee1704bc30cd0b44d3d6259dd79bd602f7db4bfdc67f9"
+   },
+   {
+    "kind": "built",
+    "key": "built-picton-21-loop",
+    "days": "fe1bfe1d837b0977627f5b3ac6c994195bd74c242bd5c1c623140836269f9554"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "picton",
+  "end": "picton",
+  "days": 21,
+  "drive": 360,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "south-island-in-21-days-from-picton",
+    "days": "220254a38a50babaf22dce07a64e1129574ee189018187f956a4c83db9abe695"
+   },
+   {
+    "kind": "built",
+    "key": "built-picton-21-loop",
+    "days": "9f8a397a32d95cb4bccace71407a427c0bb43019391ce6eac4e311afcd34a047"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "dunedin",
+  "end": "dunedin",
+  "days": 4,
+  "drive": 120,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-4-loop",
+    "days": "d4083d3ad531cec404a65010006a522f82f3f59876423fe3bedca2cb0aceff67"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "dunedin",
+  "end": "dunedin",
+  "days": 4,
+  "drive": 360,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-4-loop",
+    "days": "a7f7c985b5503247b2660ffff7a20a598dcf7aec2bb2a26239755d7f70f7cdba"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "dunedin",
+  "end": "dunedin",
+  "days": 7,
+  "drive": 120,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-7-loop",
+    "days": "723e808817c24b108a44dd5f11089a0125e287fd474d52bd82da2b58802e567d"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "dunedin",
+  "end": "dunedin",
+  "days": 7,
+  "drive": 360,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-7-loop",
+    "days": "3aa2f955a8c0c578eed5cd72b67c0e421fa80b02144d94a0f391f096d5b75596"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "dunedin",
+  "end": "dunedin",
+  "days": 10,
+  "drive": 120,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-10-loop",
+    "days": "59a6c81ac3b7263be61457d74ac49a04e185aeb272cb5aa2ce9637815ccebd3b"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "dunedin",
+  "end": "dunedin",
+  "days": 10,
+  "drive": 360,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-10-loop",
+    "days": "ae025d5beda4b282fd56863ee488ab2df962efe43820923d9ff326576f544d77"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "dunedin",
+  "end": "dunedin",
+  "days": 14,
+  "drive": 120,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-14-loop",
+    "days": "89f2dcd6b6d1198ed8f7265ebd716aef0210d45641cafe114eec5bc31e5e1299"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "dunedin",
+  "end": "dunedin",
+  "days": 14,
+  "drive": 360,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-14-loop",
+    "days": "b886683478bdee2bad9e8a77f747f85215bdec3a97ba32bb4fdd4fd4018c7b98"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "dunedin",
+  "end": "dunedin",
+  "days": 21,
+  "drive": 120,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-21-loop",
+    "days": "ecd36c5da3ad68fe537741344184e4112a5a828477e97fcc0a40500c40bf6abf"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "dunedin",
+  "end": "dunedin",
+  "days": 21,
+  "drive": 360,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-21-loop",
+    "days": "aab3602a7d0b2bf35f079187446982bf7822100b17c1c06bc06e7e39f4e62d1b"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "nelson",
+  "end": "nelson",
+  "days": 4,
+  "drive": 120,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-4-loop",
+    "days": "06e5bd17c29690446532555fb4b34262ff36d9f2cff1f80047f459c59d507307"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "nelson",
+  "end": "nelson",
+  "days": 4,
+  "drive": 360,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-4-loop",
+    "days": "400f44f110a149bf02173fdd32174f2d78c8215c48740c586852abb790cc65d9"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "nelson",
+  "end": "nelson",
+  "days": 7,
+  "drive": 120,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-7-loop",
+    "days": "5c13c28449164d4a3967793a8a90c16720a6b9d8ec00b000cde7b8eb590fc144"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "nelson",
+  "end": "nelson",
+  "days": 7,
+  "drive": 360,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-7-loop",
+    "days": "62ce69199e60db93cde70340fe060bd79c626c3f035c36fca61c79de0e4d7998"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "nelson",
+  "end": "nelson",
+  "days": 10,
+  "drive": 120,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-10-loop",
+    "days": "fc6e4db4a6f4428b9145a61d11939ad32ae9a543658cf2216113d0b0dd1a1f69"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "nelson",
+  "end": "nelson",
+  "days": 10,
+  "drive": 360,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-10-loop",
+    "days": "9957450e9770ee2e0f7862ace5de1ffb152e83f282b6fb26026c0d1685be8f40"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "nelson",
+  "end": "nelson",
+  "days": 14,
+  "drive": 120,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-14-loop",
+    "days": "526e36c5beb6469fc71acd1aea78881c6e9cd2a56962841a71ba28226ca0f889"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "nelson",
+  "end": "nelson",
+  "days": 14,
+  "drive": 360,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-14-loop",
+    "days": "e47ea56ec27f37f81fe6df4ec1dd320f3dc1cd39e6f8d97500f6cb4569df8e72"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "nelson",
+  "end": "nelson",
+  "days": 21,
+  "drive": 120,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-21-loop",
+    "days": "d451f85976275faf635e2d4a35da80a5c4c987cd53bd6c6c5a499b685fe89ce4"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "nelson",
+  "end": "nelson",
+  "days": 21,
+  "drive": 360,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-21-loop",
+    "days": "7d5af2d69d7125085dcdab99579e7dd011c023ee31df54c57c93fef7540ce9ae"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "invercargill",
+  "end": "invercargill",
+  "days": 4,
+  "drive": 120,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-4-loop",
+    "days": "9bdb5973db794c771ade8e5b2563f639793bba660a038db2526945716ab160dc"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "invercargill",
+  "end": "invercargill",
+  "days": 4,
+  "drive": 360,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-4-loop",
+    "days": "7806f60b5e430da9846db9b11d6515c7d887a048902bfa675d079327f2d6affa"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "invercargill",
+  "end": "invercargill",
+  "days": 7,
+  "drive": 120,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-7-loop",
+    "days": "197a55a34e88ac049a04353aefa0e165f8cda454b3f3e37b0e05d4a67ff8a524"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "invercargill",
+  "end": "invercargill",
+  "days": 7,
+  "drive": 360,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-7-loop",
+    "days": "aae1be620d18952e41fa150151dad84488eb50e0a62aa44f9cead8946d4e27f0"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "invercargill",
+  "end": "invercargill",
+  "days": 10,
+  "drive": 120,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-10-loop",
+    "days": "87c7d8f6d4df24f9c8619dd319fa388f0d208c4aa506c913b2b83992e69d5640"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "invercargill",
+  "end": "invercargill",
+  "days": 10,
+  "drive": 360,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-10-loop",
+    "days": "1d9a382832c78f11bdac781eb654e850c416dd9ff00c99195bc6e516f202ed4f"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "invercargill",
+  "end": "invercargill",
+  "days": 14,
+  "drive": 120,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-14-loop",
+    "days": "91c7ccc82a977cd56ab70374e5eff15b100ebc18400777ec767c81c9112477cc"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "invercargill",
+  "end": "invercargill",
+  "days": 14,
+  "drive": 360,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-14-loop",
+    "days": "25b8aaed5bd702ef345464c9b82a782f290b3a1750ba31ababb8dfc9de2abe74"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "invercargill",
+  "end": "invercargill",
+  "days": 21,
+  "drive": 120,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-21-loop",
+    "days": "3c8261363069c030bbfdc8511b1559facb2ce6f70fc76254299cd269e56d2728"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "invercargill",
+  "end": "invercargill",
+  "days": 21,
+  "drive": 360,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-21-loop",
+    "days": "d8fe4b10cfcd246413e46159c7ebc8a05b163b6c7ecd4a501447aa13198735bc"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "christchurch",
+  "end": "queenstown",
+  "days": 4,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "christchurch-to-queenstown-via-tekapo-and-mount-cook",
+    "days": "f139cddde7d7d7a060be414b212b5c39bc5ba1f3806c8153f68729b73731dd50"
+   },
+   {
+    "kind": "built",
+    "key": "built-christchurch-4-oneway",
+    "days": "46363982b2995a19a33ff0d1d884114131f7be84735d94ee561b38edc8507e68"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "christchurch",
+  "end": "picton",
+  "days": 4,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-christchurch-4-oneway",
+    "days": "46021c4ef347fdf61d4b110ffcc22695ae29ddebbf7f4e1a0a107192f5639b95"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "christchurch",
+  "end": "dunedin",
+  "days": 4,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-christchurch-4-oneway",
+    "days": "7e1a0404f663b58fbf702f7b54fa988e7b58cc2bceab3de1767c5340d4912a5e"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "christchurch",
+  "end": "nelson",
+  "days": 4,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-christchurch-4-oneway",
+    "days": "3c750c73bf252bf8e5c8ec07a4a93beddc3038535a3c8d908d4109e8d340a4cf"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "christchurch",
+  "end": "invercargill",
+  "days": 4,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-christchurch-4-oneway",
+    "days": "5520381912989926585df2eaeb311d6fac54d1363f0e074f0158512df361679f"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "christchurch",
+  "end": "queenstown",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "south-island-in-7-days-from-christchurch",
+    "days": "cb62437ff9a636a4c841c9764102feda21a72382bde73520a59b91cb51f91fbc"
+   },
+   {
+    "kind": "built",
+    "key": "built-christchurch-7-oneway",
+    "days": "bea6b2f5561343ae4038433b428a31eb3de9f20ca87ea58aa37110dd859e5244"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "christchurch",
+  "end": "picton",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-christchurch-7-oneway",
+    "days": "506e812966920ca590192aff7d19238b62d6536bef024153697a3fd29681b097"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "christchurch",
+  "end": "dunedin",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-christchurch-7-oneway",
+    "days": "7ffd25dd4a5cfdf0188271ac2da299f6ff2b7e1c96ee1a53e8953721b3a6be25"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "christchurch",
+  "end": "nelson",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-christchurch-7-oneway",
+    "days": "073e3b77c108065cd549191735902db5ba0e6d976c8a934dfbe28e11d275f4aa"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "christchurch",
+  "end": "invercargill",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-christchurch-7-oneway",
+    "days": "0275fd3ef927e1f44948b75bed002dea61c40efad38e4102f5261adce39d733d"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "christchurch",
+  "end": "queenstown",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "south-island-in-10-days-from-christchurch",
+    "days": "41653f859f6e41d84c693a67646414cbb3531581cb4febdf51deb112dd2bf4fd"
+   },
+   {
+    "kind": "built",
+    "key": "built-christchurch-10-oneway",
+    "days": "fa04d28111cc2d3d2798e36c995989313a4f4f483e7f9edde544993a306ba2ea"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "christchurch",
+  "end": "picton",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-christchurch-10-oneway",
+    "days": "14f5c45b536213a469827ed54a1863f1763099c648719d903667bac01a6e751a"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "christchurch",
+  "end": "dunedin",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-christchurch-10-oneway",
+    "days": "4748ecfab29f391ac1f31c653a0730fd7034a23be2c29eabcc7ad5f4260df459"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "christchurch",
+  "end": "nelson",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-christchurch-10-oneway",
+    "days": "f83a8413a5e23d5e7d4283f35a3df196e144a0842a8a4d000e2f1536af9541fb"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "christchurch",
+  "end": "invercargill",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-christchurch-10-oneway",
+    "days": "b94e59c9298e46ecfc38d7ad78214dc3b87aae1779d32a98d34d74b61b02dc40"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "christchurch",
+  "end": "queenstown",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-christchurch-14-oneway",
+    "days": "d63dd33db406e8231a5a89b955a14f1e4b25b35cdcaf22c2435369cad4cc78f1"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "christchurch",
+  "end": "picton",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-christchurch-14-oneway",
+    "days": "b4360562986a22e5fc4924f768086f82421bbfc1b7d8be9115d7d0a00b9ae546"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "christchurch",
+  "end": "dunedin",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-christchurch-14-oneway",
+    "days": "dd32a26b6149709d134c34b6798343480e4a22e2a67164778250f12917e4529c"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "christchurch",
+  "end": "nelson",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-christchurch-14-oneway",
+    "days": "0a30557dfa09b16c10826e2cc5c1fad8995d219848d5e8355c422572ce105786"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "christchurch",
+  "end": "invercargill",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-christchurch-14-oneway",
+    "days": "520b9438fd3e18d1d58fc9084a8101a90085f8e1736cb1d5d5e0dfaaebd02fe9"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "christchurch",
+  "end": "queenstown",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-christchurch-21-oneway",
+    "days": "297d135c1e69e8f00dcc80a8b5f24987b0b926aad2fedf515d29143b6fb7f63f"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "christchurch",
+  "end": "picton",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-christchurch-21-oneway",
+    "days": "77620e0dae144c44cdaf282d2c87b70d3070c064f6976469b216fcf30d640123"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "christchurch",
+  "end": "dunedin",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-christchurch-21-oneway",
+    "days": "f4bfb03be92f122c823ed7d35a2ff15e6511ef87288ec7add307477f5268d2a3"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "christchurch",
+  "end": "nelson",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-christchurch-21-oneway",
+    "days": "126de1b55dd1f828c53fbcc910ed311c7d72c5621c141cda812a84e2e6b59a8c"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "christchurch",
+  "end": "invercargill",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-christchurch-21-oneway",
+    "days": "e8a5d702ce5c85034121dd2f6d1a2ac886088d92fd6661c5a4f2f8d7c4577dc6"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "queenstown",
+  "end": "christchurch",
+  "days": 4,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "queenstown-to-christchurch-via-mount-cook-and-tekapo",
+    "days": "6577097d3210ee04d1695d027f33a579684162e35bd158343e43603b612cfe97"
+   },
+   {
+    "kind": "built",
+    "key": "built-queenstown-4-oneway",
+    "days": "6577097d3210ee04d1695d027f33a579684162e35bd158343e43603b612cfe97"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "queenstown",
+  "end": "picton",
+  "days": 4,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-queenstown-4-oneway",
+    "days": "fd37dc8654523ecc66880320db4a7269619063723aa13d3c871c0d357333980e"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "queenstown",
+  "end": "dunedin",
+  "days": 4,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-queenstown-4-oneway",
+    "days": "b1a6a073c68519be3dda696ff981073ca7641a460e0cb091685327b14513a4cf"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "queenstown",
+  "end": "invercargill",
+  "days": 4,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-queenstown-4-oneway",
+    "days": "916a9b14e5cba8fd1bf86d4e4e3e0efcf498c3c24bcbb2aff365854d91a3751a"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "queenstown",
+  "end": "christchurch",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "south-island-in-7-days-from-queenstown",
+    "days": "215d904ac880e6da024d3fc1b116c4233f3e9dc8f7a9e355ab9de98f49c51f6d"
+   },
+   {
+    "kind": "built",
+    "key": "built-queenstown-7-oneway",
+    "days": "e035d8500e58c74a164690106db873952ee4f43b5ee772eaa815155ccc05910b"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "queenstown",
+  "end": "picton",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-queenstown-7-oneway",
+    "days": "205e407e02f09c172a635d97886fb44145052e73d32c1eef5d7f2f861710426f"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "queenstown",
+  "end": "dunedin",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-queenstown-7-oneway",
+    "days": "a9b5d3266e51518d8f659ae4f4bc0880dbc99b40168af6149bff3945efbe426f"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "queenstown",
+  "end": "nelson",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-queenstown-7-oneway",
+    "days": "05f4d6eec8a3f8540be9267ea26c6004e740b3e171b96dca866af887689f4513"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "queenstown",
+  "end": "invercargill",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-queenstown-7-oneway",
+    "days": "3519cb9d91b50ec90a2033f11d8831a2dceb1be00cd6dd6c16a23c2713fbb741"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "queenstown",
+  "end": "christchurch",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "south-island-in-10-days-from-queenstown",
+    "days": "d41860c49f6daf830ade0083121c675f203ce14f4b4d75c49f3281afe32c1abd"
+   },
+   {
+    "kind": "built",
+    "key": "built-queenstown-10-oneway",
+    "days": "49c822fc19e9a8e6786961d38917125fdab6cbd64a4373b68ad92f1d84395062"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "queenstown",
+  "end": "picton",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "queenstown-to-picton-via-the-west-coast",
+    "days": "e6aaa94b543b0590a368c96e4a73a5e165528029c777962c29d525f12012b2dd"
+   },
+   {
+    "kind": "built",
+    "key": "built-queenstown-10-oneway",
+    "days": "8c4c174f17ff25edd357344e0084ef13f645e1882bb0a562bfd809e7b984493b"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "queenstown",
+  "end": "dunedin",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-queenstown-10-oneway",
+    "days": "301f73466e24def6cbed0486380764c7ee949067267d91837b851cc22a571cde"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "queenstown",
+  "end": "nelson",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-queenstown-10-oneway",
+    "days": "20dda1bc2c2277dbdd192cd8849ce9ccded53099cfe523573fb5de50a9f51dc7"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "queenstown",
+  "end": "invercargill",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-queenstown-10-oneway",
+    "days": "3951fe26ea4248622ce49423b110941dbe580da3a2550b2dd031bc298ff3eba5"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "queenstown",
+  "end": "christchurch",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-queenstown-14-oneway",
+    "days": "99e2e52aba06e1444427d5856960430f507caf16d49ad0b49a5bda7771f24ab0"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "queenstown",
+  "end": "picton",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-queenstown-14-oneway",
+    "days": "ffa86a43cbf9ae893919be586749a4aa4bc55e614ed6c4a3da6c6cd98f6e7f76"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "queenstown",
+  "end": "dunedin",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-queenstown-14-oneway",
+    "days": "59dd33a5276565eb63f87b5066b26e2179ac00ae5385b4985661bf8a0aa8a328"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "queenstown",
+  "end": "nelson",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-queenstown-14-oneway",
+    "days": "154de9de5efd8b4631408341a5233014ad0a38fe197097626019add8fc7fad3a"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "queenstown",
+  "end": "invercargill",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-queenstown-14-oneway",
+    "days": "41fe5ebfde4a4b8166661415361217f220e5e178f9d8f17578d8add4f36bdeb5"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "queenstown",
+  "end": "christchurch",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-queenstown-21-oneway",
+    "days": "80dafdc1c216a47a15bc580c3776b4c1f65fa69ddf9e534061900566ae46285c"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "queenstown",
+  "end": "picton",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-queenstown-21-oneway",
+    "days": "98a8bd782c03550a10356a218d247fa994cd52af29144173585dff2c54803b5b"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "queenstown",
+  "end": "dunedin",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-queenstown-21-oneway",
+    "days": "78700b476ce9dacd7c62ecbced3db5b6eb5b5890344d5aa6d696d15fb6d7222f"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "queenstown",
+  "end": "nelson",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-queenstown-21-oneway",
+    "days": "cf50c43a8876930a7a9ed44af8e161f0b358db110e5688c3615a0b3c05bb8938"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "queenstown",
+  "end": "invercargill",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-queenstown-21-oneway",
+    "days": "f1ec437674fe5adad4cb65b8a6f3b9eed3fe1686932e2b115e9b644f2c4be315"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "picton",
+  "end": "queenstown",
+  "days": 4,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-picton-4-oneway",
+    "days": "a80137968d78f521ff3c9c7fbbb14e3725907cf001590c927095e5d25cd9f76d"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "picton",
+  "end": "christchurch",
+  "days": 4,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-picton-4-oneway",
+    "days": "1ddeb7764e00fb15d35c7e1aebc4ae5f61bd620ee1be7f9fb41a9cf70f2d0821"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "picton",
+  "end": "dunedin",
+  "days": 4,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-picton-4-oneway",
+    "days": "b26656adb8a6a9fdeb2064a082b76bac4905db1e24e89062ebe0c7ad9e916dd0"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "picton",
+  "end": "nelson",
+  "days": 4,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-picton-4-oneway",
+    "days": "d3b842a89951adb44b1dc48a67570a939816b755f1a0581e9d3fe23b27157eae"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "picton",
+  "end": "queenstown",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-picton-7-oneway",
+    "days": "c8a40a43b672c529d545c2b54718179ce1f133251dc2aa23cfa03a4bf9cf1440"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "picton",
+  "end": "christchurch",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "south-island-in-7-days-from-picton",
+    "days": "062b94a1ef5fd6a957db127f48a45573c3e54fd704c59fb2686c45bec59fba80"
+   },
+   {
+    "kind": "built",
+    "key": "built-picton-7-oneway",
+    "days": "45b60fa20d28bfab372a4b9c883197d901bcb21ee4b459affbf3a996b5c9f0fe"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "picton",
+  "end": "dunedin",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-picton-7-oneway",
+    "days": "9aa69ad6bd3cfdc7f48fdd70767a03ed1c8e3f81a8a1a49b245f1319e31d11ac"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "picton",
+  "end": "nelson",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-picton-7-oneway",
+    "days": "791488d1c8906ef2204890e3212ea58bd4def2fe7951aa48aa5bd0850febdbf8"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "picton",
+  "end": "invercargill",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-picton-7-oneway",
+    "days": "9dfa489d8249b1a75d780b7991bad3f9aca7dbcb150155eb400c114bd1ead8fa"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "picton",
+  "end": "queenstown",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "south-island-in-10-days-from-picton",
+    "days": "cf4026f8dfafdca7e522f63a7d10fce3f5c88a26b4dea8ce5dbe7e940d00d5d4"
+   },
+   {
+    "kind": "built",
+    "key": "built-picton-10-oneway",
+    "days": "2e4834178440be89b60d19d5b4d7b992da7f5f2f903492693989d97ee65ba21c"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "picton",
+  "end": "christchurch",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-picton-10-oneway",
+    "days": "4e3dbccdf9113a3e749bbb592ac19619f312728bbf9ccb00de9641737eaf0500"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "picton",
+  "end": "dunedin",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-picton-10-oneway",
+    "days": "2269acc525934b064332b72793711b44b9da259245db43181e46ed55851fc81a"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "picton",
+  "end": "nelson",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-picton-10-oneway",
+    "days": "6b8e5574186c84e8179af4aa28c8ebd2476fbc06937ddfa633f925d5e5052f83"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "picton",
+  "end": "invercargill",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-picton-10-oneway",
+    "days": "e59932870c784d0ab52dd0558e4bea12d8a59996da043256110facdae1ff3dde"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "picton",
+  "end": "queenstown",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "south-island-in-14-days-from-picton",
+    "days": "8fc1c4c11b1a75e6aa114c842aff8de7fda6e9baec56b0829152834f71282057"
+   },
+   {
+    "kind": "built",
+    "key": "built-picton-14-oneway",
+    "days": "0786ebb8adabc9770ece9c32892f60e5754b6069b5a632fcb750f63be5355020"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "picton",
+  "end": "christchurch",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-picton-14-oneway",
+    "days": "e750980583f97d8af65217382a599fa7245ae48d1db132a2fb064ca145cad33a"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "picton",
+  "end": "dunedin",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-picton-14-oneway",
+    "days": "7956070bb88ee74d822d9da5daef0b735f8621e735427ef1b8d0dc6a0955248b"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "picton",
+  "end": "nelson",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-picton-14-oneway",
+    "days": "0778874d48acb71d8e4abefb6b206dfa1523870c6b52b7e39a95a168f5e60ed1"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "picton",
+  "end": "invercargill",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-picton-14-oneway",
+    "days": "e347bb465c4b986bd3f14714e59bbee7d58c44bf3ea5b7c2581fca8e822d4e2a"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "picton",
+  "end": "queenstown",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-picton-21-oneway",
+    "days": "82577fabbc539441610ce19fbfa03d513832e82dd4d62f489748fbb4d4f52c6e"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "picton",
+  "end": "christchurch",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-picton-21-oneway",
+    "days": "2581aac7b1d9eeaff42c80bb978bf894e9d2bda7dcf2f3db9b2169034eb5dc0d"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "picton",
+  "end": "dunedin",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-picton-21-oneway",
+    "days": "bb8876733dbd9ff82ec0a3ecb4db813931c65aa655b4e1c24bc66686bfa83993"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "picton",
+  "end": "nelson",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-picton-21-oneway",
+    "days": "f0d8df7e40841edf3210a9581de44bf455584adce6c74973f933103ed47a6416"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "picton",
+  "end": "invercargill",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-picton-21-oneway",
+    "days": "e4bc19ded3eda52b81a5c18cee4643fc49823749a0b487e637b1e32e357f53cd"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "dunedin",
+  "end": "queenstown",
+  "days": 4,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-4-oneway",
+    "days": "4928d05ea93f3ed268a203f33906c119d255b3abc0d9d22890be1adb9eb53288"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "dunedin",
+  "end": "christchurch",
+  "days": 4,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-4-oneway",
+    "days": "28d47058e2bcdc036b6bac78959f1d91b3edd44a16ef616146f4e445b480358d"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "dunedin",
+  "end": "picton",
+  "days": 4,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-4-oneway",
+    "days": "8fd792e60c2c28d63d5e9e3f5d4b22af26bf98048fef0ca81f86bd84ef8e529f"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "dunedin",
+  "end": "nelson",
+  "days": 4,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-4-oneway",
+    "days": "961192062e261e22dc8a7aed53691742e89972aaae7dd8137a841cab1aa7045c"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "dunedin",
+  "end": "invercargill",
+  "days": 4,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-4-oneway",
+    "days": "26aa2c46c8c27f3ec46d9e7ee62ec82e5c6c353ce085b1c0d3ac26de2d043460"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "dunedin",
+  "end": "queenstown",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-7-oneway",
+    "days": "5e4558258ca87b7b42cfb6e4520664b5b4de7dff63ada92fb0bd90051f8cacb7"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "dunedin",
+  "end": "christchurch",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-7-oneway",
+    "days": "b86da6ca20c73187326d12660bd92125d393a6decd54cf6db5f8cfec75142a32"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "dunedin",
+  "end": "picton",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-7-oneway",
+    "days": "62e560baa6b9bbeeedc22228a553beed8dbefa652b1dcdf5cc6b8290cb6aaaf3"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "dunedin",
+  "end": "nelson",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-7-oneway",
+    "days": "b13517e2f7e8b2f5d614ec8ee4c7c38a8dab183ae5ee9a6a1df5efc95208ac72"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "dunedin",
+  "end": "invercargill",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-7-oneway",
+    "days": "55ed59f1c65a191137332ec5cf6db0e04b32ee50216d1fddf152a61e86b10a29"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "dunedin",
+  "end": "queenstown",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-10-oneway",
+    "days": "0afca815c3c83fb7d8bee1b3ac2d4fd634c703cfcb8a3d8acb244dc4c3b99da7"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "dunedin",
+  "end": "christchurch",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-10-oneway",
+    "days": "5b59eed5edadab9b2f3f9e53f95227a9db913c1d7b848512909326e8d19f8575"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "dunedin",
+  "end": "picton",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-10-oneway",
+    "days": "980033c0d4ff2c3989e102d311d3db19fe3d99c4c050f14969264cc1dbc4d230"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "dunedin",
+  "end": "nelson",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-10-oneway",
+    "days": "4653b7c8820eb72c89fb964b33ac372107c72f2788392ce4e045fb496c860c94"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "dunedin",
+  "end": "invercargill",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-10-oneway",
+    "days": "f6664040da05b0a2e829bdec2a4f49017a7561cfc8989ae490b3d0a2bbe9bf68"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "dunedin",
+  "end": "queenstown",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-14-oneway",
+    "days": "6bbb9d937cc0663040f2dcbe7df29693b40edd03893580459a12be177f173fb8"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "dunedin",
+  "end": "christchurch",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-14-oneway",
+    "days": "e6e2b10eee9a9aebebe77c2575a254b44d553a6f41dc14167bad20691e5aeee9"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "dunedin",
+  "end": "picton",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-14-oneway",
+    "days": "04b1be9ee4a1b8db806f26b99b587cf8ac7e329896fdad013b4b4eef30e05b0f"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "dunedin",
+  "end": "nelson",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-14-oneway",
+    "days": "48d324a90852177cbd7d76ac07d25bc242b40652040622ddc23c5489d6542282"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "dunedin",
+  "end": "invercargill",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-14-oneway",
+    "days": "efd222f10d1682f770c91eb738f3dcc4a2a2f87e3ca067ac8ad1dafbac6fdaad"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "dunedin",
+  "end": "queenstown",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-21-oneway",
+    "days": "a8147996b98b5590d87355d854829a065555049e5a40bbaf18ffca8b0c4df42c"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "dunedin",
+  "end": "christchurch",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-21-oneway",
+    "days": "8d1b87a557b2ab114439cc6547b925c85db5d34e0f2574ced24c2469173cff20"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "dunedin",
+  "end": "picton",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-21-oneway",
+    "days": "85dabb56440123be72fb613fcfa74b9cd78da3ae9e5a2308bfc183813f159e05"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "dunedin",
+  "end": "nelson",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-21-oneway",
+    "days": "9dc102d53565c1fdaa662e912deb803f63c417533a9ab5ad9e2894b852e0f07a"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "dunedin",
+  "end": "invercargill",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-21-oneway",
+    "days": "b08bb8fe962fc84d4ce798ceaf89c0fa1c325bc6b2fb5c359cc2d9a6169c0e79"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "nelson",
+  "end": "christchurch",
+  "days": 4,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-4-oneway",
+    "days": "fe369837582a5692c01467b1a7c9345810be63d4e1ed03756c116737c4b06a0c"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "nelson",
+  "end": "picton",
+  "days": 4,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-4-oneway",
+    "days": "fa9521b99481694bb9358b954d6727b8c960dce75fdb2ad9cf30ac8e05ab8941"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "nelson",
+  "end": "queenstown",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-7-oneway",
+    "days": "c91f0ecbb0fba36385a9debac0d77b8c28de30548cfae4bdbf8ead788e39c59b"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "nelson",
+  "end": "christchurch",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-7-oneway",
+    "days": "5f25e12e0a290da639ea26f4c415fbcd8e88d323738c640d56a2fa00fd105f28"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "nelson",
+  "end": "picton",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-7-oneway",
+    "days": "1bed2c11e303a5d980aea07b10adc578b77d0382d13c17672bce9b724cf02869"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "nelson",
+  "end": "dunedin",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-7-oneway",
+    "days": "2a3e2fc0f7c7d27cb6a9af0188a301492d75f2539aba8209293580dca3fea922"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "nelson",
+  "end": "invercargill",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-7-oneway",
+    "days": "43b72f1303aea6375ad6991849c0511ea49dac9b856546f83f42a2123fcee030"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "nelson",
+  "end": "queenstown",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-10-oneway",
+    "days": "13cdd3fd03b34a45f98e8b1bb76daa699c3dc3bbc29e77da058b10c7f95bbbbb"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "nelson",
+  "end": "christchurch",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-10-oneway",
+    "days": "e26a564c6c1920e7bb0216572651ecbce06974c6bb9a09e9b8804853d7b3524d"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "nelson",
+  "end": "picton",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-10-oneway",
+    "days": "e613a60e156341ff98199a45124ed24d283a8d6fe319692d67ad07574e5a313a"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "nelson",
+  "end": "dunedin",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-10-oneway",
+    "days": "87ad678b2056f2b69d0cceddd3941924fa2fcf744c86503a5974ebd468eb7da3"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "nelson",
+  "end": "invercargill",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-10-oneway",
+    "days": "011bddf9a53fe47a769f230097501f83d222c99e75d7f208c008a14c024676bc"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "nelson",
+  "end": "queenstown",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-14-oneway",
+    "days": "6534fee369430d3ab3183a16fdb7726dc42803b14b3320e3cc2d38426245d9cb"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "nelson",
+  "end": "christchurch",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-14-oneway",
+    "days": "b6e945c4f4bb30ecc768bab945ba7d1fc393025d7b5d1179e9c257603e05be05"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "nelson",
+  "end": "picton",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-14-oneway",
+    "days": "51a297f46f8e13fa85b35302954462a956e3e98afc02172184371bac57c158af"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "nelson",
+  "end": "dunedin",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-14-oneway",
+    "days": "c552a8eb1fe7ac1e2a403f02969ed746f05a5fbe6172f050cbb6b904f88a5497"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "nelson",
+  "end": "invercargill",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-14-oneway",
+    "days": "a9ea77c801479aa4652380ac27c13b37047cfdf35323d6854fb67c37e38817b0"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "nelson",
+  "end": "queenstown",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-21-oneway",
+    "days": "6347d39dd3716128fe9de24194e4629c3829ef996f9e94f34afa7083942b63da"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "nelson",
+  "end": "christchurch",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-21-oneway",
+    "days": "1fd890e54e57cd5bd40e49dd8dbfe803dd95e5576dc9eb0b798330ff34d40699"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "nelson",
+  "end": "picton",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-21-oneway",
+    "days": "028a8b658333994b7f895e4fb22e9ff066ebaf7c5ad37e55cb25abf31bb8645a"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "nelson",
+  "end": "dunedin",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-21-oneway",
+    "days": "bdb666420aa189d6f93adad6964abb6a43267d02f21bb98b98e12bdee3be7d6e"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "nelson",
+  "end": "invercargill",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-21-oneway",
+    "days": "e72edba51a672b724fac6b6cf7359d2bc3fa8bec69ec55f121be3a9a28da1a8d"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "invercargill",
+  "end": "queenstown",
+  "days": 4,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-4-oneway",
+    "days": "ff253519b63077e852f16ce550ccee3187c0a03a43d591eccea855c66399cc55"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "invercargill",
+  "end": "christchurch",
+  "days": 4,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-4-oneway",
+    "days": "dcacd012a1ebff19c697ea42423c3f660c03c14d0b7d4e4ca68e5c775b2b2c7f"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "invercargill",
+  "end": "dunedin",
+  "days": 4,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-4-oneway",
+    "days": "d6804d37ca188e2a196fae2fd2b9e75b3fd8b5ee2a57a1257b91ab290d2053a1"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "invercargill",
+  "end": "queenstown",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-7-oneway",
+    "days": "dc0d221276efdc9d64d8e23aab362325f0db21da256ae59ed1e14018a12f5736"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "invercargill",
+  "end": "christchurch",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-7-oneway",
+    "days": "ad87a7e78d35793ea16055bcc82e51e5dcd921417a8c23ce39fc400feab9efa6"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "invercargill",
+  "end": "picton",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-7-oneway",
+    "days": "96e7d5c739f0a05ce772bdda9a2147ae2f351520b013543e26f71f2dfc9c504e"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "invercargill",
+  "end": "dunedin",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-7-oneway",
+    "days": "f439cbe63a88fa5545e71d109da6d1f42f41d549af627308dd0af280a369bc0e"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "invercargill",
+  "end": "nelson",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-7-oneway",
+    "days": "ce413836a3e81ec687511580426ca18e4b75d8690083a5e59687d52b6c794d9b"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "invercargill",
+  "end": "queenstown",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-10-oneway",
+    "days": "71f84d4efc01df95ab8e60159297453a591077c8fdfdc0e7516b374fd8903b63"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "invercargill",
+  "end": "christchurch",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-10-oneway",
+    "days": "c17b92320f2fb7a5f7b907ffb8e5e2ef09daddaf2b1032b6f46563ea5da4fc07"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "invercargill",
+  "end": "picton",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-10-oneway",
+    "days": "9abe4db102af86c914dfcaef17db727e84d01ce021fccd989c0d08cdfaab23c2"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "invercargill",
+  "end": "dunedin",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-10-oneway",
+    "days": "aab84cce79bee61213c0ae2f47ef286dc8e2f9b0490c1ba93f7a8fa1c82887d0"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "invercargill",
+  "end": "nelson",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-10-oneway",
+    "days": "804fb488ebb026ec0349badcb51126c6a7f6057ae16e9b095bf9d0eab5164fc5"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "invercargill",
+  "end": "queenstown",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-14-oneway",
+    "days": "70a8eb5c13d74bdfd370bb33e5b8ecfdf038ed9fdb9950ff3adc54ac9507c419"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "invercargill",
+  "end": "christchurch",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-14-oneway",
+    "days": "7fba80f4065f83181f3a61a2f31268f25f6eec955cbdb4ba4ec7f7710bf57655"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "invercargill",
+  "end": "picton",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-14-oneway",
+    "days": "13d6e0b96d01d5dcb2863a8e522ff700e587cf90b679998170a4d67673f90411"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "invercargill",
+  "end": "dunedin",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-14-oneway",
+    "days": "8e2f981bfca76440c75913a01ceab34c965e8ef71e54ff10f9e550aa9dffbd26"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "invercargill",
+  "end": "nelson",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-14-oneway",
+    "days": "8d8904285424a56027c9f7117ad3e65fd2d20d5130885a14f689985324c1c10e"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "invercargill",
+  "end": "queenstown",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-21-oneway",
+    "days": "a3a642739394c0130c79b26401a5a79f0b6084e8f36f2990e2b9c3595bb71e05"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "invercargill",
+  "end": "christchurch",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-21-oneway",
+    "days": "c193d560ab692a66cb90766cc432e54024e1795538f76804efec139c7547c789"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "invercargill",
+  "end": "picton",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-21-oneway",
+    "days": "b9b88fde38798dbe43495aa1c9d110ea1df01b574a06e340e6f4165110dbcc2c"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "invercargill",
+  "end": "dunedin",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-21-oneway",
+    "days": "97a79f3f2315267bdda13f315508db7fc52e4566206265153a7b3b509d2bc986"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "invercargill",
+  "end": "nelson",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-21-oneway",
+    "days": "fcbc90d838787ce387bac3a00de23f738d2ad2f2c89394ff9e49c6589e242409"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "christchurch",
+  "end": "christchurch",
+  "days": 4,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-christchurch-4-loop",
+    "days": "2cd8c7b4ea27650177f571bace50f5e136cab55c37a3558330eab57ee64247e6"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "christchurch",
+  "end": "christchurch",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-christchurch-7-loop",
+    "days": "37d1172110239d1d4edf4ca8603dc28de8131ebcac53d9436efcd8767e5be6c4"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "christchurch",
+  "end": "christchurch",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "southern-loop-from-christchurch",
+    "days": "db7ef18a31af8f8ef62f187434d8cf5714e2fe1472473f89913bca7cb8789a5a"
+   },
+   {
+    "kind": "built",
+    "key": "built-christchurch-10-loop",
+    "days": "6c37dc5fe2435c313d96a599cb9f5161a574b7786b80f4d5f5da26a072544a43"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "christchurch",
+  "end": "christchurch",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "south-island-in-14-days-from-christchurch",
+    "days": "15151550861c8fac719865a80b75e0ebe9a43a79e318778a167a0205dd4fc4ef"
+   },
+   {
+    "kind": "built",
+    "key": "built-christchurch-14-loop",
+    "days": "bc56f5bc53ff7cefd82f6f985e21fda66eacfb6be66d733f82e1bfd8ef2b1014"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "christchurch",
+  "end": "christchurch",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "south-island-in-21-days-from-christchurch",
+    "days": "4777a158b0d297cec06a9c5ab6df479205a1738ccfb6dfcd26ee2289b5b21cb0"
+   },
+   {
+    "kind": "built",
+    "key": "built-christchurch-21-loop",
+    "days": "df2cdd7ccb9654a046692cc9661dbb4bf70632b364291f3b2d72138eea88ebed"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "queenstown",
+  "end": "queenstown",
+  "days": 4,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "queenstown-and-wanaka-in-four-days",
+    "days": "29307df1486a20c9b228678a323efa40939875623fab970e5d6bd087890e698b"
+   },
+   {
+    "kind": "built",
+    "key": "built-queenstown-4-loop",
+    "days": "584675e7f94f2e517f7a1f09479207a4309b2a09ce5d54f72a96c5fa4b7605d8"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "queenstown",
+  "end": "queenstown",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-queenstown-7-loop",
+    "days": "dfd707bc0258395c70b23f45c5e0235b9120e22fd5f36736cf18a5b2f0ca8d61"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "queenstown",
+  "end": "queenstown",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "southern-loop-from-queenstown",
+    "days": "27732709fe72bd8ac04787a616ede5560f2323df1802c5fe2371b62ff312eef8"
+   },
+   {
+    "kind": "built",
+    "key": "built-queenstown-10-loop",
+    "days": "7e1887ab90884294d1182a0b87ca694100042079b3bac56d46a0f5ada9f31e95"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "queenstown",
+  "end": "queenstown",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "south-island-in-14-days-from-queenstown",
+    "days": "657c10044bc17469d0e339780a92d5bce62aa048602f521956740ca50fe9fb8b"
+   },
+   {
+    "kind": "built",
+    "key": "built-queenstown-14-loop",
+    "days": "2ea0e4e6e5d71081092b51b3e6fd3cda56f88b6d8cb913a1bc646e4ea7402c9c"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "queenstown",
+  "end": "queenstown",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "south-island-in-21-days-from-queenstown",
+    "days": "1fa0ce2f2e397fdc1bba66c0eafcb6aedb65ba379f92610192ff68afe278ee3c"
+   },
+   {
+    "kind": "built",
+    "key": "built-queenstown-21-loop",
+    "days": "7466a2d5286e4d4a517cfbe318539a92249475cdfecb8b1cdd83ef427b306426"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "picton",
+  "end": "picton",
+  "days": 4,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-picton-4-loop",
+    "days": "8c42ea83ecf3c9b8cd70ec215d7183aa15d2aa3a649d68be4ef379d5215fc0d9"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "picton",
+  "end": "picton",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-picton-7-loop",
+    "days": "7506ffd6d8c91eeb6d4e77e94d7fd11c9447bbf3799e0836b7d08a542b36e415"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "picton",
+  "end": "picton",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-picton-10-loop",
+    "days": "2359074c53fec6d923db584596d2915ca264bc9b515239822a3eba5ea68952de"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "picton",
+  "end": "picton",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-picton-14-loop",
+    "days": "4c5861476b7cbcf04e4dea1aad3a5f8c0101dbf22ebdd048859503b7d87d1af7"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "picton",
+  "end": "picton",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "suggested",
+    "key": "south-island-in-21-days-from-picton",
+    "days": "21fe9e7f143a45821b4e2afbf4269e8542a5a91480b8f6047d6ef8240c9dfe78"
+   },
+   {
+    "kind": "built",
+    "key": "built-picton-21-loop",
+    "days": "800530b11750b6c562273b3c7627a7f1454c842d4a3f0537231dae2facf91351"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "dunedin",
+  "end": "dunedin",
+  "days": 4,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-4-loop",
+    "days": "ad4950ab273a9c9a85a5c58ec3bade3c1ad880c8caf7d03b24c67e891265f446"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "dunedin",
+  "end": "dunedin",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-7-loop",
+    "days": "ff3594b3cdf81320e02f485d74912a27e1c7b6d9f70f54bb5ad4521ff1d2b62a"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "dunedin",
+  "end": "dunedin",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-10-loop",
+    "days": "9fa2b6ea59719b2fdae54565644977fa98c3a515cd6aad3b5c4909a3b30cd314"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "dunedin",
+  "end": "dunedin",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-14-loop",
+    "days": "6c71965aab1b9cd4becfb698440789f8d16a094cc1818c8096ebea5cfcdd3bec"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "dunedin",
+  "end": "dunedin",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-dunedin-21-loop",
+    "days": "17c826f7657a839e2d1c7e7887cb8acb24ab12b724eab968de02eb5386cc19f2"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "nelson",
+  "end": "nelson",
+  "days": 4,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-4-loop",
+    "days": "f389c4e17f689fce9b2ddb3f232b9dfee1e446cc4e9faf05f52542584f0bbfd9"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "nelson",
+  "end": "nelson",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-7-loop",
+    "days": "e832f288c6622874ab87637aa45f19000d1698874573cd0c43816cc8f33e2a98"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "nelson",
+  "end": "nelson",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-10-loop",
+    "days": "6e40835eb3625f1f89da6cd4b674c0fb0841c7ec049fa0de36eade78895f9e80"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "nelson",
+  "end": "nelson",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-14-loop",
+    "days": "a6e9d604fafb6051618203cce8bea044c56480da2a63167b2baf5ec2b4fb2936"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "nelson",
+  "end": "nelson",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-nelson-21-loop",
+    "days": "4af570ada88cc3e4ca843de64e1834ac429fae5335a2eda488a9ad767b8a28a0"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "invercargill",
+  "end": "invercargill",
+  "days": 4,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-4-loop",
+    "days": "7806f60b5e430da9846db9b11d6515c7d887a048902bfa675d079327f2d6affa"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "invercargill",
+  "end": "invercargill",
+  "days": 7,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-7-loop",
+    "days": "9172490e5a4e439d9694f7cbb57be9667294e76ddee38f37333dfc50494c88bd"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "invercargill",
+  "end": "invercargill",
+  "days": 10,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-10-loop",
+    "days": "798f09c5cde7129a0c30b9c1511c038027ecf91446bf23d5b02da4113459ecee"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "invercargill",
+  "end": "invercargill",
+  "days": 14,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-14-loop",
+    "days": "f63a3b1ada6404ff023b4dd854ff7bbc1cfafac6ac0d5761bef3e50d17bb1737"
+   }
+  ]
+ },
+ {
+  "mix": "hikes",
+  "start": "invercargill",
+  "end": "invercargill",
+  "days": 21,
+  "drive": 240,
+  "trips": [
+   {
+    "kind": "built",
+    "key": "built-invercargill-21-loop",
+    "days": "ef3a1d1954af853723d08d8d5353e476f9354838675d5727e8345470c1b8b805"
    }
   ]
  }

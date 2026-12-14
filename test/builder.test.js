@@ -186,7 +186,7 @@ test("drive limit: marked from the driving the app shows for the day", () => {
 test("long days: allowed, each minute over the visitor's limit costing the route a little (owner, 2026-11-24)", () => {
   // the owner's route for Nelson to Queenstown in 21 days at 2 hours a day: up to Golden Bay, down to Kaikōura and Christchurch,
   // across to the West Coast, then down to Wānaka, Queenstown, Te Anau and back to Queenstown, with its long days marked
-  const o = buildTrips(data, pack, { start: "nelson", end: "queenstown", days: 21, drive: 120, pace: "some", food: false, vibes: ["nature"], into: ["Scenic"], activities: ["hot-pools"] }).find((x) => x.kind === "built");
+  const o = todays(buildTrips(data, pack, { start: "nelson", end: "queenstown", days: 21, drive: 120, pace: "some", food: false, vibes: ["nature"], into: ["Scenic"], activities: ["hot-pools"] })).find((x) => x.kind === "built");
   const towns = ["nelson"];
   o.days.forEach((d) => { if (towns.at(-1) !== d.town) towns.push(d.town); });
   assert.deepEqual(towns, ["nelson", "abel-tasman", "golden-bay", "picton", "kaikoura", "christchurch", "greymouth", "hokitika", "franz-josef", "fox-glacier", "haast", "wanaka", "queenstown", "te-anau", "queenstown"]);
@@ -461,7 +461,7 @@ test("G-1: every built trip the quiz can make is named after its own days, and n
 
 test("G-1: the same answers give the same name, and it's the trip's own: a different finish or length that changes the towns changes the name", () => {
   for (const { answers, options } of quizSweep.filter((x, i) => i % 40 === 0)) assert.deepEqual(buildTrips(data, pack, answers).map((o) => o.label), options.map((o) => o.label), name(answers));
-  const at = (start, end, days) => buildTrips(data, pack, { ...base, start, end, days }).find((o) => o.kind === "built");
+  const at = (start, end, days) => todays(buildTrips(data, pack, { ...base, start, end, days })).find((o) => o.kind === "built");
   assert.notEqual(at("christchurch", "queenstown", 7).label, at("christchurch", "christchurch", 7).label);
   assert.notEqual(at("christchurch", "queenstown", 7).label, at("christchurch", "queenstown", 10).label);
 });
@@ -999,18 +999,28 @@ test("a day after a rest day is timed again from where the rest day ends, not cu
   out.forEach((d, i) => d.items.forEach((it, k) => assert.equal(it.slotIndex, o.days[i].items[k].slotIndex, "day " + (i + 1))));
 });
 
-test("a spare day in Kaikōura: a night in Hanmer on the way to or from Christchurch, else a day in one of the owner's spare-day towns (2026-11-24/25)", () => {
-  // the day between Kaikōura and Christchurch through Hanmer (the owner's, both ways) is split in two for a night there
+test("a spare day in Kaikōura: a night in Hanmer on the way to or from Christchurch (a new card's thin one: a night in Hanmer between two nights in Kaikōura, 2026-12-14), else a day in one of the owner's spare-day towns (2026-11-24/25)", () => {
+  // the day between Kaikōura and Christchurch through Hanmer (the owner's, both ways) is split in two for a night there; on a
+  // new card a thin spare day in Kaikōura is the first half of the day to Christchurch, and the Kaikōura day after it the
+  // second half of the day from there (hanmerNight, owner 2026-12-14). The sweep's lengths reach no such card, so Nelson to
+  // Picton in 10 days at 4 hours a day, plain answers, is checked with it (Top of the South, days 8 and 9).
   const through = (b) => !!b && [b.startTown, b.endTown].sort().join() === "christchurch,kaikoura" && b.items.some((it) => lookup(it.siteId).area === "hanmer-springs");
   assert.deepEqual(data.blocks.filter(through).map((b) => b.id).sort(), ["conical-hill-walk..little-high-eatery", "conical-hill-walk..the-pier-hotel-kaikoura"]);
-  let nights = 0, left = 0, inChch = 0;
-  for (const { answers, options } of sweep) for (const o of options) if (o.kind === "built") o.days.forEach((d, i) => {
-    const why = name(answers) + " " + o.key + " day " + (i + 1), m = /^(.+)\|hanmer-springs\|([12])$/.exec(d.block || "");
+  const half = (d) => /^(.+)\|hanmer-springs\|([12])$/.exec((d && d.block) || "");
+  const np = { answers: { ...base, start: "nelson", end: "picton", days: 10 } };
+  np.options = buildTrips(data, pack, np.answers);
+  let nights = 0, left = 0, inChch = 0, between = 0;
+  for (const { answers, options } of sweep.concat(np)) for (const o of options) if (o.kind === "built") o.days.forEach((d, i) => {
+    const why = name(answers) + " " + o.key + " day " + (i + 1), m = half(d);
     if (m) {
       assert.ok(through(blockById[m[1]]), why);
-      const other = o.days[m[2] === "1" ? i + 1 : i - 1];
-      assert.equal(other && other.block, m[1] + "|hanmer-springs|" + (m[2] === "1" ? "2" : "1"), why + ": the two halves, one after the other");
-      if (m[2] === "1") { nights++; assert.equal(d.town, "hanmer-springs", why); }
+      // the two halves, one after the other: the same day's, or (a new card only) the first half of the day out of Kaikōura,
+      // then the second half of the day back into it
+      const one = m[2] === "1", n = half(o.days[one ? i + 1 : i - 1]), [h1, h2] = one ? [m, n] : [n, m];
+      const inOrder = !!n && h1[2] === "1" && h2[2] === "2";
+      const away = inOrder && !todays([o]).length && blockById[h1[1]]?.startTown === "kaikoura" && blockById[h2[1]]?.endTown === "kaikoura";
+      assert.ok(inOrder && (h1[1] === h2[1] || away), why + ": the two halves, one after the other");
+      if (one) { nights++; if (away) between++; assert.equal(d.town, "hanmer-springs", why); }
     }
     if (d.block === "rest-christchurch") inChch++;
     // a spare day moved never lands next to another (the route's own rule)
@@ -1020,7 +1030,8 @@ test("a spare day in Kaikōura: a night in Hanmer on the way to or from Christch
     left++;
     assert.ok(answers.start !== "christchurch" && !o.days.some((x) => x.town === "christchurch"), why);
   });
-  console.log(`nights in Hanmer: ${nights}; rest days in Christchurch: ${inChch}; left in Kaikōura: ${left}`);
+  console.log(`nights in Hanmer: ${nights} (between two nights in Kaikōura, on a new card: ${between}); rest days in Christchurch: ${inChch}; left in Kaikōura: ${left}`);
+  assert.ok(between > 0, "no new card's night in Hanmer between two nights in Kaikōura was checked");
   // Christchurch to Nelson in 10 days at 4 hours a day went to Kaikōura through Hanmer (day 5) and had two spare days there
   // (days 6 and 8): the first is now the night in Hanmer, the second an extra day in Nelson at the end, the nearest of the
   // owner's spare-day towns (2026-11-25; it was Christchurch, day 5, one further). On the days before the West Coast ones: with
@@ -1049,7 +1060,7 @@ test("a spare day in Kaikōura: a night in Hanmer on the way to or from Christch
 test("a day its town can't fill moves to the nearest point of the trip whose town fills it (owner, 2026-11-24)", () => {
   // the owner's rule for Kaikōura ("an extra day in Christchurch not Kaikōura") for any town: a spare day left with nothing,
   // or a day in town left with nothing by repeats, is a rest day somewhere the trip can use it
-  const built = (a, I = { vibes: ["nature"], into: ["Scenic"], activities: ["hot-pools"] }, from = data) => buildTrips(from, pack, { ...I, ...a }).find((x) => x.kind === "built");
+  const built = (a, I = { vibes: ["nature"], into: ["Scenic"], activities: ["hot-pools"] }, from = data) => todays(buildTrips(from, pack, { ...I, ...a })).find((x) => x.kind === "built");
   const none = { vibes: [], into: [], activities: [] };
   const restAt = (o) => o.days.map((d, j) => (/^rest-/.test(d.block) ? j + 1 + ":" + d.town : "")).filter(Boolean);
   // (a spare day in a town outside the owner's five moves before this, 2026-11-25: the next test)
@@ -1108,7 +1119,7 @@ test("the Milford day first in Te Anau, then Doubtful Sound (owner, 2026-11-25)"
   // was a spare day with the Kepler walk alone); in 3 days, day 2 is the Milford day (it was Doubtful Sound). On the days before
   // the seven variety days: with them both come home by the Catlins, in 4 days after the Milford day, in 3 with no Milford day.
   const nature = { vibes: ["nature"], into: ["Scenic"], activities: ["hot-pools"] };
-  const iv = (days) => buildTrips(beforeVariety, pack, { start: "invercargill", end: "invercargill", days, drive: 120, pace: "easy", food: false, ...nature }).find((x) => x.kind === "built");
+  const iv = (days) => todays(buildTrips(beforeVariety, pack, { start: "invercargill", end: "invercargill", days, drive: 120, pace: "easy", food: false, ...nature })).find((x) => x.kind === "built");
   assert.deepEqual(iv(4).days.map((x) => x.block), ["howells-point-reserve..redcliff-te-anau", MILFORD_DAY, "miles-better-pies..doubtful-sound-wilderness-cruise", "clifden-suspension-bridge..balibu-invercargill"]);
   assert.deepEqual([iv(3).days[1].block, dayOf(iv(3), DBT)], [MILFORD_DAY, -1]);
   // a trip of 7 days or more that only passes through takes a spare day from elsewhere: Queenstown to Invercargill in 21 days
@@ -1142,6 +1153,9 @@ test("food-only days: a day left with no sight takes its own towns' places, also
 test("favourite days: a day left with no sight goes back to its town's favourites (owner, 2026-11-24)", () => {
   // Abel Tasman: Kaiteriteri Beach (a beach day); Queenstown: Queenstown Gardens, then the lakefront at Queenstown Bay Beach
   assert.deepEqual(FAVOURITES, { "abel-tasman": ["kaiteriteri-beach"], queenstown: ["queenstown-gardens", "queenstown-bay-beach"] });
+  // the builder adds them with no mayAdd of its own, so none may be a long walk or food only, even on Easy (owner, 2026-12-11:
+  // "no long walks on easy at all")
+  for (const id of Object.values(FAVOURITES).flat()) assert.ok(mayAdd(data.places[id], { pace: "easy" }), id);
   const count = {}, again = {}, seen = {};
   for (const { answers, options } of sweep) for (const o of options) if (o.kind === "built") o.days.forEach((d, i) => {
     if (!favs(d).length) return;
@@ -1237,10 +1251,10 @@ test("a trip from Christchurch that drives out on day 1 begins it with the Botan
   assert.ok(n && out, "some fit, some don't");
   // Christchurch to Picton in 3 days at 2 hours a day, food on: day 1 goes by Hanmer to Kaikōura from 10 AM; the gardens' two
   // hours would push it more than an hour, the river walk's one doesn't: the walk, then the drive
-  const p = buildTrips(data, pack, { start: "christchurch", end: "picton", days: 3, drive: 120, pace: "some", food: true, vibes: [], into: [], activities: [] }).find((x) => x.kind === "built");
+  const p = todays(buildTrips(data, pack, { start: "christchurch", end: "picton", days: 3, drive: 120, pace: "some", food: true, vibes: [], into: [], activities: [] })).find((x) => x.kind === "built");
   assert.deepEqual(p.days[0].items.slice(0, 2).map((it) => it.siteId), ["avon-river-walk", "conical-hill-walk"]);
   // day 1's only: in 4 days the trip spends day 1 in Christchurch, and day 2 drives out by Hanmer with no morning there
-  const p4 = buildTrips(data, pack, { start: "christchurch", end: "picton", days: 4, drive: 120, pace: "easy", food: true, vibes: ["nature", "relax"], into: ["Scenic", "Walks"], activities: ["hot-pools"] }).find((x) => x.kind === "built");
+  const p4 = todays(buildTrips(data, pack, { start: "christchurch", end: "picton", days: 4, drive: 120, pace: "easy", food: true, vibes: ["nature", "relax"], into: ["Scenic", "Walks"], activities: ["hot-pools"] })).find((x) => x.kind === "built");
   assert.deepEqual([p4.days[0].town, p4.days[1].items[0].siteId], ["christchurch", "conical-hill-walk"]);
 });
 
@@ -1321,7 +1335,7 @@ test("the owner's answers, 2026-11-24: Riverside Markets late, Ōhau Point on da
   // cos its more than just food"): Picton to Christchurch in 3 days at 2 hours a day, Lots of walking, food off: day 3 comes
   // over from Hanmer and ends there, 8 to 9 PM
   assert.deepEqual(ARRIVE, { km: 3, evening: { christchurch: RM }, until: 26 });
-  const pc = buildTrips(data, pack, { start: "picton", end: "christchurch", days: 3, drive: 120, pace: "hikes", food: false, vibes: ["nature"], into: ["Scenic"], activities: ["hot-pools"] }).find((x) => x.kind === "built");
+  const pc = todays(buildTrips(data, pack, { start: "picton", end: "christchurch", days: 3, drive: 120, pace: "hikes", food: false, vibes: ["nature"], into: ["Scenic"], activities: ["hot-pools"] })).find((x) => x.kind === "built");
   const rm = pc.days[2].items.at(-1);
   assert.deepEqual([rm.siteId, rm.slotIndex, rm.durationSlots], [RM, 24, 2]);
   // Picton to Christchurch via Kaikōura: Ōhau Point is day 2's, after the Peninsula Walkway, not day 1's (website only)
@@ -1339,7 +1353,7 @@ test("the owner's answers, 2026-11-24: Riverside Markets late, Ōhau Point on da
   // takes the bird sanctuary, not the Kepler walk at 4:30, and no Te Anau place is left to come back to.) On the days without
   // the Milford day: with it, the Milford rule makes day 2 the Milford day and day 3 Doubtful Sound (2026-11-25). And on the
   // days before the seven variety days: with them day 3 goes on to the Catlins, and the trip comes home from there.
-  const iv = buildTrips(noMilford(beforeVariety), pack, { start: "invercargill", end: "invercargill", days: 4, drive: 120, pace: "easy", food: false, vibes: ["nature"], into: ["Scenic"], activities: ["hot-pools"] }).find((x) => x.kind === "built");
+  const iv = todays(buildTrips(noMilford(beforeVariety), pack, { start: "invercargill", end: "invercargill", days: 4, drive: 120, pace: "easy", food: false, vibes: ["nature"], into: ["Scenic"], activities: ["hot-pools"] })).find((x) => x.kind === "built");
   assert.equal(iv.days[2].block, "rest-te-anau");
   assert.ok(ids(iv.days[2]).filter((id) => data.places[id].area === "milford-sound").length >= 2, ids(iv.days[2]).join(", "));
   assert.equal(data.places[iv.days[2].items.at(-1).siteId].area, "te-anau");
@@ -1378,7 +1392,7 @@ test("the owner's answers, 2026-11-24: Riverside Markets late, Ōhau Point on da
   // it was Edwin Fox, free once day 1 took Rabbit Island to 7:30 PM in its place; stops end by 6 PM now, 2026-11-25, so day 1
   // keeps Edwin Fox, no Picton place is left, and the last day ends in Nelson with the drive in: 24 of 292 such trips reached
   // Picton before, none now.)
-  const pp = buildTrips(data, pack, { start: "picton", end: "picton", days: 4, drive: 240, pace: "hikes", food: false, vibes: ["nature"], into: ["Scenic"], activities: ["hot-pools"] }).find((x) => x.kind === "built");
+  const pp = todays(buildTrips(data, pack, { start: "picton", end: "picton", days: 4, drive: 240, pace: "hikes", food: false, vibes: ["nature"], into: ["Scenic"], activities: ["hot-pools"] })).find((x) => x.kind === "built");
   assert.deepEqual([data.places[pp.days[3].items.at(-1).siteId].area, pp.days[3].items.at(-1).siteId], ["picton", "snout-track-picton"], ids(pp.days[3]).join(", "));
 });
 
@@ -1408,7 +1422,7 @@ test("spare days in Dunedin, Christchurch, Nelson, Queenstown or Wānaka if poss
   // ahead of a longer drive. It stayed home 6 days of 7, so it now goes out as Some driving would, with no spare day: owner,
   // 2026-12-09, and the test of that rule below. With the seven days for trip variety it goes south instead, Tekapo, Mount Cook,
   // Wānaka and Queenstown, then the new Queenstown to Dunedin day, still with no spare day: so without them, 2026-12-11.)
-  const cc = buildTrips(beforeVariety, pack, { start: "christchurch", end: "christchurch", days: 7, drive: 120, pace: "easy", food: true, ...adv }).find((x) => x.kind === "built");
+  const cc = todays(buildTrips(beforeVariety, pack, { start: "christchurch", end: "christchurch", days: 7, drive: 120, pace: "easy", food: true, ...adv })).find((x) => x.kind === "built");
   assert.deepEqual([restAt(cc), cc.days[0].town], [[], "kaikoura"]);
   // a spare day in Nelson, which has no town day: Queenstown to Nelson in 21 days at 6 hours a day, Easy, food on, adventure,
   // ends with one there rather than going on to Kaikōura from Picton and back (on the days before the West Coast ones: with
@@ -1566,7 +1580,7 @@ test("Mt John before the Dark Sky night, ahead of Tekapo Springs, and the next d
   assert.ok(!ids(cq.days[1]).includes(MJ) && blockById[cq.days[1].block].items.some((it) => it.siteId === MJ) && !blockById[cq.days[0].block].items.some((it) => it.siteId === MJ));
   // a built trip takes it there too, though the day after has it (it used to lose it to a main attraction there): Picton to
   // Queenstown in 7 days at 2 hours a day, Easy, food off: noon to 1:30, then the springs
-  const pq = buildTrips(data, pack, { start: "picton", end: "queenstown", days: 7, drive: 120, pace: "easy", food: false, ...none }).find((x) => x.kind === "built");
+  const pq = todays(buildTrips(data, pack, { start: "picton", end: "queenstown", days: 7, drive: 120, pace: "easy", food: false, ...none })).find((x) => x.kind === "built");
   const tk = pq.days.find((d) => ids(d).includes(DS));
   assert.deepEqual(tk.items.map((it) => [it.siteId, it.slotIndex]), [[MJ, 8], ["tekapo-springs", 12], [DS, 27]]);
   // only where it ends by its close with Dark Sky still at its time: a made-up day that reaches the springs at 3 PM (Mt John
@@ -1587,6 +1601,8 @@ test("Mt John before the Dark Sky night, ahead of Tekapo Springs, and the next d
     const why = `${name(answers)} ${o.key} day ${i + 1}`, mj = d.items.find((it) => it.siteId === MJ), next = o.days[i + 1];
     // only at night (owner, 2026-12-11: "dark sky can only be at night ... it starts at 9"): 9 PM, in half-hour slots from 8 AM
     assert.ok(d.items.find((it) => it.siteId === DS).slotIndex >= 26, why + ": Dark Sky before 9 PM");
+    // and only on a day that has it of its own: no fill adds it (NIGHT_ONLY)
+    assert.ok(blockOf(d).items.some((it) => it.siteId === DS), why + ": Dark Sky on a day not its own");
     if (mj) {
       withIt++;
       assert.ok(inHours(mj), why + ": Mt John outside its hours");

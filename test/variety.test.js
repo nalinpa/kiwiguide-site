@@ -91,7 +91,7 @@ test("the values are the plan's", () => {
 });
 
 test("today's trip is still there", () => {
-  assert.equal(pinned.length, runs.length * 2);
+  assert.equal(pinned.length, runs.length * Object.keys(MIXES).length);
   for (const { a, row, cards } of pinned) for (const was of row.trips) {
     const t = cards.find((c) => c.key === was.key);
     assert.ok(t, `${name(a)}: ${was.key} is gone`);
@@ -105,11 +105,11 @@ test("a trip has exactly today's fields", () => {
     assert.deepEqual(Object.keys(t).sort(), ["days", "end", "key", "kind", "label", "missing", "start"], `${name(a)} ${t.key}`);
 });
 
-test("keys: all different, the same twice, a part's or a way round's at the end", () => {
+test("keys: all different, the same trips twice, a part's or a way round's at the end", () => {
   for (const { a, cards } of runs.concat(changed)) {
     const keys = cards.map((t) => t.key);
     assert.equal(new Set(keys).size, keys.length, `${name(a)}: ${keys}`);
-    assert.deepEqual(buildTrips(data, pack, a).map((t) => t.key), keys, name(a));
+    assert.deepEqual(buildTrips(data, pack, a), cards, name(a)); // every card whole, new cards' days too
     for (const t of cards.filter((c) => c.kind === "built" && c.key !== todayKey(a)))
       assert.ok([...TABLE.map((p) => p.id), ...(a.end === a.start ? Object.keys(WAYS) : [])].includes(suffix(a, t)), `${name(a)}: ${t.key}`);
   }
@@ -159,6 +159,8 @@ test("no new card has a spare day with under 3 hours of places (owner, 2026-12-1
 test("a thin spare day in Kaikōura becomes a night in Hanmer: Nelson to Picton in 10 days, the Picton loop in 11 (owner, 2026-12-14)", () => {
   const tripsOf = (x) => buildTrips(data, pack, { ...BASE, ...x });
   const cardsOf = (trips) => trips.map((t) => [t.label, t.key]);
+  // the night in Hanmer: the first half of the day from Kaikōura to Christchurch, then the second half of the day back
+  const HANMER = ["conical-hill-walk..little-high-eatery|hanmer-springs|1", "conical-hill-walk..the-pier-hotel-kaikoura|hanmer-springs|2"];
   // at 4 hours a day, plain answers: Top of the South had day 8 a spare day in Kaikōura with Cathedral Cliffs alone, then day
   // 9 in Kaikōura; now day 8 is in Hanmer, with its pools, and day 9 back in Kaikōura
   const np = tripsOf({ start: "nelson", end: "picton", days: 10, drive: 240 });
@@ -166,6 +168,7 @@ test("a thin spare day in Kaikōura becomes a night in Hanmer: Nelson to Picton 
     ["10 Days: Top of the South", "built-nelson-10-oneway-north"], ["10 Days: West Coast", "built-nelson-10-oneway-west"]]);
   const north = np.find((t) => t.key === "built-nelson-10-oneway-north");
   assert.deepEqual(north.days.slice(7).map((d) => d.town), ["hanmer-springs", "kaikoura", "picton"]);
+  assert.deepEqual(north.days.slice(7, 9).map((d) => d.block), HANMER);
   assert.ok(north.days[7].items.some((it) => it.siteId === "hanmer-springs-thermal-pools-and-spa"), north.days[7].items.map((it) => it.siteId).join(", "));
   assert.ok(!north.days.some((d) => d.block === "rest-kaikoura"));
   assert.deepEqual(thinDays(north), []);
@@ -178,6 +181,7 @@ test("a thin spare day in Kaikōura becomes a night in Hanmer: Nelson to Picton 
     assert.deepEqual(cardsOf(trips), cards, `at ${drive}`);
     const loop = trips.find((t) => t.key === "built-picton-11-loop-north");
     assert.deepEqual(loop.days.slice(8, 10).map((d) => d.town), ["hanmer-springs", "kaikoura"], `at ${drive}`);
+    assert.deepEqual(loop.days.slice(8, 10).map((d) => d.block), HANMER, `at ${drive}`);
     assert.ok(!loop.days.some((d) => d.block === "rest-kaikoura"), `at ${drive}`);
   }
 });

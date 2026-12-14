@@ -796,32 +796,34 @@ function personalise(data, pack, ans, route) {
   return { days: days, missing: ans.activities.filter(function (a) { return !has[a]; }) };
 }
 
+// The day between Kaikōura and Christchurch (SPARE) through Hanmer, either way;
+function through(data, b) {
+  return !!b && [b.startTown, b.endTown].sort().join() === [SPARE.town, SPARE.instead].sort().join() &&
+    b.items.some(function (it) { return data.places[it.siteId].area === SPARE.night; });
+}
+// and its two halves with the night in Hanmer between them: its stops up to its last one in Hanmer, then the rest.
+function split(data, b) {
+  var k = 0;
+  b.items.forEach(function (it, j) { if (data.places[it.siteId].area === SPARE.night) k = j + 1; });
+  return [[b.startTown, SPARE.night, b.items.slice(0, k)], [SPARE.night, b.endTown, b.items.slice(k)]].map(function (h, j) {
+    return { id: b.id + "|" + SPARE.night + "|" + (j + 1), startTown: h[0], endTown: h[1], items: h[2], half: j + 1 };
+  });
+}
 // A route's spare days (null) outside the owner's spare-day towns (SPARE_TOWNS). In Kaikōura (SPARE), when the stay there
-// begins or ends with the day between Kaikōura and Christchurch through Hanmer, that day becomes two with the night in Hanmer
-// between them, its stops up to its last one in Hanmer and then the rest. Otherwise the spare day moves to the nearest day the
-// trip is in one of SPARE_TOWNS, never next to another spare day; else it stays.
+// begins or ends with the day between Kaikōura and Christchurch through Hanmer (through), that day becomes its two halves
+// with the night in Hanmer between them (split). Otherwise the spare day moves to the nearest day the trip is in one of
+// SPARE_TOWNS, never next to another spare day; else it stays.
 function spareDays(data, ans, blocks) {
-  var look = function (id) { return data.places[id]; }, out = blocks.slice();
+  var out = blocks.slice();
   var townAt = function (p) { for (var k = p - 1; k >= 0; k--) if (out[k]) return out[k].endTown; return ans.start; };
   var inTown = function (b) { return !b || (b.startTown === SPARE.town && b.endTown === SPARE.town); };
-  var through = function (b) {
-    return !!b && [b.startTown, b.endTown].sort().join() === [SPARE.town, SPARE.instead].sort().join() &&
-      b.items.some(function (it) { return look(it.siteId).area === SPARE.night; });
-  };
-  var split = function (b) {
-    var k = 0;
-    b.items.forEach(function (it, j) { if (look(it.siteId).area === SPARE.night) k = j + 1; });
-    return [[b.startTown, SPARE.night, b.items.slice(0, k)], [SPARE.night, b.endTown, b.items.slice(k)]].map(function (h, j) {
-      return { id: b.id + "|" + SPARE.night + "|" + (j + 1), startTown: h[0], endTown: h[1], items: h[2], half: j + 1 };
-    });
-  };
   for (var i = 0; i < out.length; i++) {
     if (out[i] || SPARE_TOWNS.indexOf(townAt(i)) >= 0) continue;
     var a = i - 1, z = i + 1;
     while (a >= 0 && inTown(out[a])) a--;
     while (z < out.length && inTown(out[z])) z++;
-    if (a >= 0 && through(out[a])) { out.splice(i, 1); out.splice.apply(out, [a, 1].concat(split(out[a]))); }
-    else if (z < out.length && through(out[z])) { out.splice.apply(out, [z, 1].concat(split(out[z]))); out.splice(i, 1); }
+    if (a >= 0 && through(data, out[a])) { out.splice(i, 1); out.splice.apply(out, [a, 1].concat(split(data, out[a]))); }
+    else if (z < out.length && through(data, out[z])) { out.splice.apply(out, [z, 1].concat(split(data, out[z]))); out.splice(i, 1); }
     else {
       out.splice(i, 1);
       var to = -1;
@@ -834,6 +836,23 @@ function spareDays(data, ans, blocks) {
     i = -1; // the days moved: look again from the first
   }
   return out;
+}
+// A new card's thin spare day in Kaikōura (THIN_SPARE) is a night in Hanmer instead, giving up the Kaikōura day right after
+// it (owner, 2026-12-14: "yep go ahead with this", on Nelson to Picton in 10 days at 4 hours a day, Top of the South, whose
+// day 8 had Cathedral Cliffs alone: day 8 now drives to Hanmer for its pools, day 9 back to Kaikōura). The spare day becomes
+// the first half of the day from Kaikōura to Christchurch through Hanmer, the Kaikōura day the second half of the day back
+// (split); the drive there, 2 h 30, may be over the driving answer, and the card says so. Route r (finished: t) as a copy
+// with those two days, or null: no thin spare day in Kaikōura, or the day after it isn't a day in Kaikōura.
+function hanmerNight(data, r, t) {
+  var id = "rest-" + SPARE.town, i = r.blocks.map(function (b) { return b.id; }).indexOf(id), next = r.blocks[i + 1];
+  if (i < 0 || !thinSpare({ days: t.days.filter(function (d) { return d.block === id; }) })) return null;
+  if (!next || next.rest || next.startTown !== SPARE.town || next.endTown !== SPARE.town) return null;
+  var day = function (from, to) { return data.blocks.filter(function (b) { return b.startTown === from && b.endTown === to && through(data, b); })[0]; };
+  var go = day(SPARE.town, SPARE.instead), back = day(SPARE.instead, SPARE.town);
+  if (!go || !back) return null;
+  var blocks = r.blocks.slice();
+  blocks.splice(i, 2, split(data, go)[0], split(data, back)[1]);
+  return Object.assign({}, r, { blocks: blocks });
 }
 
 // A filled trip's driving over the visitor's limit: its days over it, and its minutes over it in all.
@@ -1088,7 +1107,8 @@ function buildTrips(data, pack, ans) {
   // (round the island is checked before the parts, so a whole-island trip is called that and not after a part it passes
   // through), or has a thin spare day (THIN_SPARE). The same route as today's built trip: that trip takes the dropped one's
   // name, once, when its own days pass the same check (Invercargill in 10 days on A little: the Deep South's route, but
-  // today's days have more nights in the lakes).
+  // today's days have more nights in the lakes). A thin spare day in Kaikōura becomes a night in Hanmer first (hanmerNight):
+  // the trip is filled again and kept only if it passes the checks again, renaming no card on a route it shares.
   var cards = trips.map(function (t) { return { trip: t, rank: -1, today: t.kind === "built" }; });
   extras.forEach(function (r) {
     if (r.lastResort) return;
@@ -1099,7 +1119,13 @@ function buildTrips(data, pack, ans) {
       if (cards[i].today && !cards[i].named && isIt(cards[i].trip)) { cards[i].named = true; cards[i].trip.label = t.label; }
       return;
     }
-    if (thinSpare(t)) return;
+    if (thinSpare(t)) {
+      var h = hanmerNight(data, r, t);
+      if (!h) return;
+      t = finish(h);
+      t.label = ans.days + " Days: " + r.what;
+      if (!isIt(t) || cards.some(function (c) { return sameRoute(c.trip, t); }) || thinSpare(t)) return;
+    }
     cards.push({ trip: t, rank: r.rank });
   });
   // Hand-checked first, in their order; then the built by how well they fit the driving answer (fewest days over it, then

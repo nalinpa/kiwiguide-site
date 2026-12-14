@@ -154,16 +154,38 @@ test("no new card has a spare day with under 3 hours of places (owner, 2026-12-1
   assert.deepEqual(thin, []);
 });
 
-test("a new card with a thin spare day is dropped: Nelson to Picton in 10 days, the Picton loop in 11 (owner, 2026-12-12)", () => {
-  const cardsOf = (x) => buildTrips(data, pack, { ...BASE, ...x }).map((t) => [t.label, t.key]);
-  // at 4 hours a day, plain answers: Top of the South had day 8 a spare day in Kaikōura with Cathedral Cliffs alone
-  assert.deepEqual(cardsOf({ start: "nelson", end: "picton", days: 10, drive: 240 }), [
-    ["10 Days: Abel Tasman, Christchurch and Kaikōura", "built-nelson-10-oneway"], ["10 Days: West Coast", "built-nelson-10-oneway-west"]]);
-  // at 2 hours a day and at 6, plain answers: Top of the South had the same Kaikōura day, day 9
-  assert.deepEqual(cardsOf({ start: "picton", end: "picton", days: 11, drive: 120 }), [
-    ["11 Days: Kaikōura, Christchurch and Abel Tasman", "built-picton-11-loop"], ["11 Days: West Coast", "built-picton-11-loop-west"]]);
-  assert.deepEqual(cardsOf({ start: "picton", end: "picton", days: 11, drive: 360 }), [
-    ["11 Days: Queenstown, Tekapo and Abel Tasman", "built-picton-11-loop"], ["11 Days: West Coast", "built-picton-11-loop-west"]]);
+// A new card's thin spare day in Kaikōura is a night in Hanmer instead, giving up the Kaikōura day after it (owner,
+// 2026-12-14: "yep go ahead with this", on Nelson to Picton in 10 days); the card is kept when it then passes every check.
+test("a thin spare day in Kaikōura becomes a night in Hanmer: Nelson to Picton in 10 days, the Picton loop in 11 (owner, 2026-12-14)", () => {
+  const tripsOf = (x) => buildTrips(data, pack, { ...BASE, ...x });
+  const cardsOf = (trips) => trips.map((t) => [t.label, t.key]);
+  // at 4 hours a day, plain answers: Top of the South had day 8 a spare day in Kaikōura with Cathedral Cliffs alone, then day
+  // 9 in Kaikōura; now day 8 is in Hanmer, with its pools, and day 9 back in Kaikōura
+  const np = tripsOf({ start: "nelson", end: "picton", days: 10, drive: 240 });
+  assert.deepEqual(cardsOf(np), [["10 Days: Abel Tasman, Christchurch and Kaikōura", "built-nelson-10-oneway"],
+    ["10 Days: Top of the South", "built-nelson-10-oneway-north"], ["10 Days: West Coast", "built-nelson-10-oneway-west"]]);
+  const north = np.find((t) => t.key === "built-nelson-10-oneway-north");
+  assert.deepEqual(north.days.slice(7).map((d) => d.town), ["hanmer-springs", "kaikoura", "picton"]);
+  assert.ok(north.days[7].items.some((it) => it.siteId === "hanmer-springs-thermal-pools-and-spa"), north.days[7].items.map((it) => it.siteId).join(", "));
+  assert.ok(!north.days.some((d) => d.block === "rest-kaikoura"));
+  assert.deepEqual(thinDays(north), []);
+  // at 2 hours a day and at 6, plain answers: Top of the South had the same Kaikōura days, the spare day on day 9
+  for (const [drive, cards] of [
+    [120, [["11 Days: Top of the South", "built-picton-11-loop-north"], ["11 Days: Kaikōura, Christchurch and Abel Tasman", "built-picton-11-loop"], ["11 Days: West Coast", "built-picton-11-loop-west"]]],
+    [360, [["11 Days: Queenstown, Tekapo and Abel Tasman", "built-picton-11-loop"], ["11 Days: Top of the South", "built-picton-11-loop-north"], ["11 Days: West Coast", "built-picton-11-loop-west"]]],
+  ]) {
+    const trips = tripsOf({ start: "picton", end: "picton", days: 11, drive });
+    assert.deepEqual(cardsOf(trips), cards, `at ${drive}`);
+    const loop = trips.find((t) => t.key === "built-picton-11-loop-north");
+    assert.deepEqual(loop.days.slice(8, 10).map((d) => d.town), ["hanmer-springs", "kaikoura"], `at ${drive}`);
+    assert.ok(!loop.days.some((d) => d.block === "rest-kaikoura"), `at ${drive}`);
+  }
+});
+
+test("a thin spare day outside Kaikōura still drops the card: Christchurch to Nelson in 18 days on Easy (owner, 2026-12-12)", () => {
+  // at 4 hours a day, the Easy answers: Southern Lakes had day 12 a spare day in Wānaka with the toy museum alone (2 h 30)
+  const trips = buildTrips(data, pack, { ...MIXES.easy, start: "christchurch", end: "nelson", days: 18, drive: 240 });
+  assert.ok(!trips.some((t) => t.key === "built-christchurch-18-oneway-lakes"), trips.map((t) => t.key).join(", "));
 });
 
 test("round the island: long loops only, the parts in order, four or more, no town twice", () => {

@@ -4,9 +4,10 @@
 // flow that ties them together is account.js (unlockPrepare, unlockCheckout, unlockFinish), the screens are quiz.js.
 // Prices are never written here: the page shows what /offers says will be charged.
 
-// The live site's Stripe key: a publishable key (pk_live_...), never a secret one. Its value is the one edit here on
-// switch-on day (README, "Taking payments"); until it is a live key, payments stay off on the live site.
-var LIVE_KEY = "pk_test_REPLACE_BEFORE_PREVIEW";
+// The live site's Stripe key: a publishable key (pk_live_...), never a secret one. Set 2026-12-14, ahead of switch-on day
+// (README, "Taking payments"): payments come on at kiwiguide.app once this code is deployed there. Were it anything but a
+// live key, payments would stay off on the live site.
+var LIVE_KEY = "pk_live_51UFQzuKL24Ka53qRz2QVhxW5ihv32dOYWxWsYL8jeJVZ0A8SQLptFFWPh4DhkTpZnaQcKHvJkhFBmPQmJThLmRmo00AUHSHqyB";
 
 // A test host: *.workers.dev, localhost or 127.0.0.1 (the one place that says so: payTarget and payCountry both ask here).
 function payTestHost(host) {

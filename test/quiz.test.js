@@ -956,7 +956,7 @@ test("unlock: the has-trip question first (Keep ends the unlock), then the offer
   assert.match(fn("doReplace"), /if \(locked\(thisTrip\(\)\) \|\| !acct\.existing\) return;/, "a stale Replace on a locked trip does nothing");
 });
 
-test("unlock: while payments are off (pay.js PAY_ON: the live key still the placeholder, or a host that isn't ours) the button says payments aren't set up and opens no checkout, and Stripe.js isn't preloaded", () => {
+test("unlock: while payments are off (pay.js PAY_ON: a host that isn't ours, or no live key) the button says payments aren't set up and opens no checkout, and Stripe.js isn't preloaded", () => {
   const pay = fn("payClick");
   assert.match(pay, /if \(!PAY_ON\) \{\s*uErr\("Payments aren't set up yet\."\);\s*return;/);
   assert.ok(pay.indexOf("PAY_ON") < pay.indexOf("unlockCheckout("), "checked before any checkout call");

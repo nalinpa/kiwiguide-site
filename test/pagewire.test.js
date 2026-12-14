@@ -11,8 +11,8 @@ const data = JSON.parse(pub("builder-data.json"));
 const pack = req("../public/plan/pack.js");
 const { STEPS, monthsOf, startDateFor, includedFor } = req("../public/plan/quiz.js");
 // this stand-in browser is at the preview host (its location, in boot; w.host plays another), so pay.js gives it what a test host
-// gets: the staging service and Stripe's test key, payments on, so the form can open (the live site's placeholder key, and any
-// host that isn't ours or a test host, keep the pay button off: pay.test.js, quiz.test.js, and "L-2: ... never asked for" here)
+// gets: the staging service and Stripe's test key, payments on, so the form can open (any host that isn't ours or a test host,
+// and the live site before switch-on, keep the pay button off: pay.test.js, quiz.test.js, and "L-2: ... never asked for" here)
 const CODE = ["account.js", "pay.js", "builder.js", "tripview.js", "quiz.js"].map(pub).join("\n");
 
 // an answer, whole. raw: text that needn't be JSON
@@ -3887,7 +3887,7 @@ test("F-7: the question asked over a pop-up (an owned trip's): Checking… with 
 });
 
 // M1 (Part T): the stand-in browser says which host it plays, the preview, so its payments go to staging with Stripe's test key
-// (pay.js's payTarget). At kiwiguide.app the placeholder key keeps the form shut (switch-on, below).
+// (pay.js's payTarget). At kiwiguide.app pay.js's live key opens it against production (switch-on, below).
 test("the stand-in browser is at the preview host: checkout goes to staging, and the form gets Stripe's test key", async () => {
   const p = boot(CHRIST_QT());
   assert.equal(p.location.hostname, "paid-kiwiguide.blacksands.workers.dev");
@@ -4264,6 +4264,9 @@ test("L-2: if Stripe.js can't be fetched as the paywall opens, the page says not
   assert.deepEqual([stripeLoads(p), p.forms.length, p.forms[0].mounted, p.text("u-err")], [2, 1, true, ""], "the tap asks again, and the form opens");
 });
 
+// pay.js's live key (set 2026-12-14, ahead of switch-on day), and the page's code as it was before that, with the placeholder.
+const LIVE_KEY = /var LIVE_KEY = "([^"]*)";/.exec(CODE)[1];
+const beforeSwitchOn = (c) => { const parts = c.split('"' + LIVE_KEY + '"'); assert.equal(parts.length, 2, "the live key once, in pay.js"); return parts.join('"pk_test_REPLACE_BEFORE_PREVIEW"'); };
 test("L-2: Stripe.js is never asked for where nothing is for sale: a paid trip to use, Premium owned, the Replace or Keep question, payments out of reach, or the live site's placeholder key", async () => {
   const OLD = { id: "old", title: "Old", startDate: "2027-01-01", endDate: "2027-01-02", updatedAt: 5 };
   const cases = {
@@ -4278,10 +4281,10 @@ test("L-2: Stripe.js is never asked for where nothing is for sale: a paid trip t
     await tick(20);
     assert.equal(stripeLoads(p), 0, what);
   }
-  // payments off (pay.js PAY_ON): the live site while its key is the placeholder, and any host that is neither ours nor a test
-  // host (M1). The paywall opens from the production service, and its button says payments aren't set up, as before
-  for (const host of ["kiwiguide.app", "www.kiwiguide.app", "kiwiguide.blacksands.app", "kiwiguide.app.example.com"]) {
-    const p = await atTrip({ host });
+  // payments off (pay.js PAY_ON): the live site while its key was the placeholder, and any host that is neither ours nor a test
+  // host (M1), live key and all. The paywall opens from the production service, and its button says payments aren't set up
+  for (const [host, code] of [["kiwiguide.app", beforeSwitchOn], ["www.kiwiguide.app", beforeSwitchOn], ["kiwiguide.blacksands.app"], ["kiwiguide.app.example.com"]]) {
+    const p = await atTrip({ host, code });
     await p.click("unlock");
     assert.ok(isPage(p) && /data-u="pay"/.test(p.udHtml()), host);
     await p.dlg("pay");
@@ -4291,21 +4294,19 @@ test("L-2: Stripe.js is never asked for where nothing is for sale: a paid trip t
   }
 });
 
-// I2: switch-on day's one edit, the live key's value in pay.js, turns payments on at kiwiguide.app and www.kiwiguide.app, and
-// nowhere else: the paywall preloads Stripe.js and the form opens with the live key; another host keeps the button off
-test("switch-on: with a live key, kiwiguide.app and www.kiwiguide.app sell through production with the live key; any other host stays off", async () => {
-  const LIVE = "pk_live_51ExampleOnlyNotARealKey";
-  const live = (c) => { const parts = c.split('"pk_test_REPLACE_BEFORE_PREVIEW"'); assert.equal(parts.length, 2, "one placeholder, in pay.js"); return parts.join('"' + LIVE + '"'); };
+// I2: pay.js's live key (set ahead of switch-on day) turns payments on at kiwiguide.app and www.kiwiguide.app, and nowhere
+// else: the paywall preloads Stripe.js and the form opens with the live key; another host keeps the button off
+test("switch-on: with pay.js's live key, kiwiguide.app and www.kiwiguide.app sell through production with it; any other host stays off", async () => {
   for (const host of ["kiwiguide.app", "www.kiwiguide.app"]) {
-    const p = await atTrip({ host, code: live });
+    const p = await atTrip({ host });
     await p.click("unlock");
     assert.equal(stripeLoads(p), 1, host + ": Stripe.js asked for as the paywall opens");
     await p.dlg("pay");
-    assert.deepEqual([p.w.checkouts, p.text("u-err"), p.forms.map((f) => f.key)], [1, "", [LIVE]], host);
+    assert.deepEqual([p.w.checkouts, p.text("u-err"), p.forms.map((f) => f.key)], [1, "", [LIVE_KEY]], host);
     assert.ok(p.w.calls.includes("POST COMMERCE/checkout"), host + ": the checkout went to production");
   }
   for (const host of ["kiwiguide.blacksands.app", "kiwiguide.app.example.com", "KIWIGUIDE.APP"]) {
-    const p = await atTrip({ host, code: live });
+    const p = await atTrip({ host });
     await p.click("unlock");
     await p.dlg("pay");
     await tick(20);

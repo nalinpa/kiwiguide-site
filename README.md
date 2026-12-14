@@ -44,8 +44,8 @@ Installs per campaign are Apple's to count: App Store Connect, Analytics, Acquis
 The trip page (`/plan/`) sells trips and Premium through Stripe's checkout form, embedded on the page.
 
 - **The pause switch:** `PAUSED` in `public/plan/quiz.js`. `true` turns the whole quiz into a "Building trips is paused" page: no trip is built, and no sign-in, save or payment request goes out.
-- **The key:** `LIVE_KEY` in `public/plan/pay.js` is the live site's Stripe key. Only ever a **publishable** key (`pk_live_…`), which is meant to be public. Never put a secret key (`sk_…`, `rk_…`) or a webhook secret anywhere in this repo: it is public, and the checks fail if one appears in `public/`. Until `LIVE_KEY` is a `pk_live_` key, kiwiguide.app shows the price, but its button says "Payments aren't set up yet." and no checkout opens.
-- **Switch-on day:** set the live key value in pay.js and PAUSED in quiz.js.
+- **The key:** `LIVE_KEY` in `public/plan/pay.js` is the live site's Stripe key. Only ever a **publishable** key (`pk_live_…`), which is meant to be public. Never put a secret key (`sk_…`, `rk_…`) or a webhook secret anywhere in this repo: it is public, and the checks fail if one appears in `public/`. Were `LIVE_KEY` anything but a `pk_live_` key, kiwiguide.app would show the price, but its button would say "Payments aren't set up yet." and no checkout would open.
+- **Switch-on day:** the live key is already in pay.js (set 2026-12-14), so deploying this code to kiwiguide.app turns payments on: deploy it only after the payment service and the live prices are in place. `PAUSED` in quiz.js stays the way to switch building off.
 - **Test hosts:** previews on `*.workers.dev`, `localhost` and `127.0.0.1` use the staging payment service and Stripe's test key, so Stripe's test cards work there and only there. Every other host apart from kiwiguide.app and www.kiwiguide.app (kiwiguide.blacksands.app, say) has payments off.
 
 ## Privacy policy and terms

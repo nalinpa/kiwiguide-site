@@ -193,8 +193,10 @@ test("pay.js is on the plan page before the quiz, and Stripe.js is not (it loads
 const PROD = "https://commerce.blacksands.app/v1/apps/southislandguide";
 const STAGING = "https://commerce-staging.blacksands.app/v1/apps/southislandguide";
 const TEST_KEY = "pk_test_51UFQzuKL24Ka53qRKEZ0uiS1Aqt8pYfism0Fxv9E5BRAVMJAxgXFpVSsKYQKhrC6xYsrnFJVxlegz1EO6tLMv7dj00JwOUhA2W";
-const PLACEHOLDER = "pk_test_REPLACE_BEFORE_PREVIEW", LIVE_KEY = "pk_live_51ExampleOnlyNotARealKey";
-const OFF = { commerce: PROD, key: PLACEHOLDER, on: false }, TEST = { commerce: STAGING, key: TEST_KEY, on: true };
+// The live key as pay.js holds it (set 2026-12-14, ahead of switch-on day); the placeholder it replaced plays the site before.
+const LIVE_KEY = /var LIVE_KEY = "([^"]*)";/.exec(read("plan/pay.js"))[1], PLACEHOLDER = "pk_test_REPLACE_BEFORE_PREVIEW";
+const ON = { commerce: PROD, key: LIVE_KEY, on: true }, OFF = { commerce: PROD, key: LIVE_KEY, on: false };
+const BEFORE = { commerce: PROD, key: PLACEHOLDER, on: false }, TEST = { commerce: STAGING, key: TEST_KEY, on: true };
 const LIVE_HOSTS = ["kiwiguide.app", "www.kiwiguide.app"];
 const TEST_HOSTS = ["paid-kiwiguide.blacksands.workers.dev", "1a2b3c4d-paid-kiwiguide.blacksands.workers.dev", "localhost", "127.0.0.1"];
 const OFF_HOSTS = ["kiwiguide.blacksands.app",
@@ -208,8 +210,8 @@ const OFF_HOSTS = ["kiwiguide.blacksands.app",
   "", undefined, null, ["kiwiguide.app"], { toString: () => "kiwiguide.app" }, ["localhost"], { toString: () => "x.workers.dev" }];
 const hostName = (h) => JSON.stringify(h) || String(h);
 
-test("payTarget: the live hosts get production and the live key, off while it's the placeholder; test hosts get staging, the test key, on; any other host is off", () => {
-  for (const h of LIVE_HOSTS) assert.deepEqual(P.payTarget(h), OFF, h);
+test("payTarget: the live hosts get production and the live key, on; test hosts get staging, the test key, on; any other host gets production and the live key, off", () => {
+  for (const h of LIVE_HOSTS) assert.deepEqual(P.payTarget(h), ON, h);
   for (const h of TEST_HOSTS) assert.deepEqual(P.payTarget(h), TEST, h);
   for (const h of OFF_HOSTS) assert.deepEqual(P.payTarget(h), OFF, hostName(h));
 });
@@ -222,29 +224,34 @@ function payOn(location, code = read("plan/pay.js")) {
 }
 const target = (M) => ({ commerce: M.COMMERCE, key: M.STRIPE_KEY, on: M.PAY_ON });
 
-test("switch-on day: the live key's value is the one edit, and it turns payments on at kiwiguide.app and www.kiwiguide.app only", () => {
+test("switch-on: pay.js holds Kiwi Guide's live key, once, and it turns payments on at kiwiguide.app and www.kiwiguide.app only", () => {
   const src = read("plan/pay.js");
-  assert.equal(src.split('"' + PLACEHOLDER + '"').length - 1, 1, "the placeholder is written once in pay.js");
-  const live = src.replace('"' + PLACEHOLDER + '"', '"' + LIVE_KEY + '"');
-  for (const h of LIVE_HOSTS) assert.deepEqual(target(payOn({ hostname: h }, live)), { commerce: PROD, key: LIVE_KEY, on: true }, h);
-  for (const h of TEST_HOSTS) assert.deepEqual(target(payOn({ hostname: h }, live)), TEST, h);
-  for (const h of OFF_HOSTS) assert.deepEqual(target(payOn({ hostname: h }, live)), { commerce: PROD, key: LIVE_KEY, on: false }, hostName(h));
-  // today, with the placeholder: off on the live hosts
-  for (const h of LIVE_HOSTS) assert.deepEqual(target(payOn({ hostname: h })), OFF, h);
+  assert.match(LIVE_KEY, /^pk_live_51UFQzuKL24Ka53qR[A-Za-z0-9]+$/, "a live publishable key of the test key's own Stripe account");
+  assert.ok(TEST_KEY.startsWith("pk_test_51UFQzuKL24Ka53qR"), "the test key's account part, as above");
+  assert.equal(LIVE_KEY.length, TEST_KEY.length, "as long as the test key: a short paste fails here");
+  assert.equal(src.split('"' + LIVE_KEY + '"').length - 1, 1, "the live key is written once in pay.js");
+  for (const h of LIVE_HOSTS) assert.deepEqual(target(payOn({ hostname: h })), ON, h);
+  for (const h of TEST_HOSTS) assert.deepEqual(target(payOn({ hostname: h })), TEST, h);
+  for (const h of OFF_HOSTS) assert.deepEqual(target(payOn({ hostname: h })), OFF, hostName(h));
+  // before it, with the placeholder: off on the live hosts
+  const before = src.replace('"' + LIVE_KEY + '"', '"' + PLACEHOLDER + '"');
+  for (const h of LIVE_HOSTS) assert.deepEqual(target(payOn({ hostname: h }, before)), BEFORE, h);
   // any other kind of key there is off too (a test key, a secret one by mistake, none)
-  for (const k of ["pk_test_51abc", "sk_live_x", "", "pk_live"]) assert.equal(payOn({ hostname: "kiwiguide.app" }, src.replace('"' + PLACEHOLDER + '"', JSON.stringify(k))).PAY_ON, false, k);
+  for (const k of ["pk_test_51abc", "sk_live_x", "", "pk_live"]) assert.equal(payOn({ hostname: "kiwiguide.app" }, src.replace('"' + LIVE_KEY + '"', JSON.stringify(k))).PAY_ON, false, k);
 });
 
-test("the placeholder key is written once in the site, in pay.js; quiz.js decides nothing from the key's text", () => {
+test("the live key is written once in the site, in pay.js, and the placeholder nowhere; quiz.js decides nothing from the key's text", () => {
   const root = fileURLToPath(new URL("..", import.meta.url));
   const walk = (d) => readdirSync(d).flatMap((n) => { if (["node_modules", ".git", ".wrangler", "test"].includes(n)) return []; const p = join(d, n); return statSync(p).isDirectory() ? walk(p) : [p]; });
-  const found = walk(root).filter((p) => !/\.(webp|png|jpg|jpeg|ico|woff2?|mp4|zip)$/i.test(p)).flatMap((p) => Array(readFileSync(p, "utf8").split(PLACEHOLDER).length - 1).fill(p));
-  assert.deepEqual(found.map((p) => p.slice(root.length).replace(/\\/g, "/")), ["public/plan/pay.js"]);
+  const files = walk(root).filter((p) => !/\.(webp|png|jpg|jpeg|ico|woff2?|mp4|zip)$/i.test(p));
+  const where = (s) => files.flatMap((p) => Array(readFileSync(p, "utf8").split(s).length - 1).fill(p.slice(root.length).replace(/\\/g, "/")));
+  assert.deepEqual(where(LIVE_KEY), ["public/plan/pay.js"]);
+  assert.deepEqual(where(PLACEHOLDER), []);
   assert.doesNotMatch(read("plan/quiz.js"), /pk_(test|live)_|STRIPE_KEY\s*[!=]==/, "no key text, and no comparison with the key");
 });
 
-test("pay.js reads the host name once, when it loads: the live site keeps the placeholder and production, off; a test host calls staging with the test key; any other host calls production, off", async () => {
-  for (const [host, want] of [["kiwiguide.app", OFF], ["www.kiwiguide.app", OFF], ["paid-kiwiguide.blacksands.workers.dev", TEST], ["localhost", TEST], ["127.0.0.1", TEST], ["xkiwiguide.app", OFF], ["kiwiguide.blacksands.app", OFF]]) {
+test("pay.js reads the host name once, when it loads: the live site gets production and the live key, on; a test host calls staging with the test key; any other host calls production, off", async () => {
+  for (const [host, want] of [["kiwiguide.app", ON], ["www.kiwiguide.app", ON], ["paid-kiwiguide.blacksands.workers.dev", TEST], ["localhost", TEST], ["127.0.0.1", TEST], ["xkiwiguide.app", OFF], ["kiwiguide.blacksands.app", OFF]]) {
     let reads = 0;
     const M = payOn({ get hostname() { reads++; return host; } });
     assert.deepEqual(target(M), want, host);
@@ -299,9 +306,9 @@ test("?country= is read once, when pay.js loads, and goes with /offers and /chec
     assert.deepEqual(await paths(payOn({ hostname: host, search: "?country=france" })), PLAIN, host + ": not two letters");
     assert.deepEqual(await paths(payOn({ hostname: host, search: "" })), PLAIN, host + ": none");
   }
-  const live = read("plan/pay.js").replace('"' + PLACEHOLDER + '"', '"' + LIVE_KEY + '"');
-  for (const host of [...LIVE_HOSTS, "kiwiguide.blacksands.app", "xkiwiguide.app"]) for (const code of [undefined, live])
-    assert.deepEqual(await paths(payOn({ hostname: host, search: "?country=fr" }, code)), PLAIN, host + (code ? ", with a live key" : ""));
+  const before = read("plan/pay.js").replace('"' + LIVE_KEY + '"', '"' + PLACEHOLDER + '"');
+  for (const host of [...LIVE_HOSTS, "kiwiguide.blacksands.app", "xkiwiguide.app"]) for (const code of [undefined, before])
+    assert.deepEqual(await paths(payOn({ hostname: host, search: "?country=fr" }, code)), PLAIN, host + (code ? ", with the placeholder" : ""));
 });
 
 // Currencies (Task 5), the words: the price is in the visitor's own currency now, so nothing says it is in US dollars only

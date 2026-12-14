@@ -643,7 +643,8 @@ test("picking a trip shows it, one trip shows on its own; nothing saves until Sa
   assert.match(src, /function doSave\(\) \{[^]*?"Saving…"[^]*?\n  \}/);
   // the cards are just the cards
   const choice = screen("choice", "reveal");
-  assert.match(choice, /list\.length === 1 \? "1 trip fits " : list\.length \+ " trips fit "/);
+  // (trip variety: "for", not "fit", as a card can have days over the driving answer)
+  assert.match(choice, /list\.length === 1 \? "1 trip for " : list\.length \+ " trips for "/);
   assert.ok(!/acct\.|q-status|q-err|q-dialog|session/.test(choice), "no save state on the cards");
   // the trip (never saved: render sends a saved one to done): the button, its status and error, the Replace/Keep dialog
   const reveal = screen("reveal", "done");
@@ -782,6 +783,16 @@ test("tripPhotos: a different photo for each trip, never Food, from day 2 on", (
   assert.deepEqual(Q.tripPhotos([{ days: [{ items: [stop("n", null)] }] }]), [""]);
   assert.deepEqual(Q.tripPhotos([{ days: [{ items: [stop("f", "f.webp", ["Food"])] }] }]), ["f.webp"]);
   assert.deepEqual(Q.tripPhotos([{ days: [{ free: true, items: [] }] }]), [""]);
+});
+
+// Trip variety (Task 4): a card says how many of its trip's days are over the driving answer (builder.js personalise marks them)
+test("longDriveDays and longDriveLine: the days over the driving answer, and the card's line for them, none for none", () => {
+  assert.equal(Q.longDriveLine(0), "");
+  assert.equal(Q.longDriveLine(1), "1 long driving day");
+  assert.equal(Q.longDriveLine(3), "3 long driving days");
+  const over = { driveMinutes: 300, overLimit: true, items: [] }, under = { driveMinutes: 90, items: [] }, free = { free: true, items: [] };
+  assert.equal(Q.longDriveDays({ days: [over, under, free, over] }), 2);
+  assert.equal(Q.longDriveDays({ days: [under, free] }), 0);
 });
 
 // The paywall's round 4 (and the trip page's card): up to three of the trip's own photos, its card photo first

@@ -462,6 +462,8 @@ html:has(.lp-bar) { scroll-padding-top: 80px; }
 .q-trip-text strong { font-size: 1.1875rem; font-weight: 800; line-height: 1.25; }
 .q-trip-text span { font-size: 0.875rem; color: var(--muted); line-height: 1.4; }
 .q-trip-text em { font-style: normal; font-size: 0.8125rem; font-weight: 800; color: var(--accent); margin-top: 6px; }
+/* trip variety: the long driving line under the foot, quiet as the towns' line (quiz.js longDriveLine) */
+.q-trip-text .q-trip-long { margin-top: 0; font-size: 0.875rem; font-weight: 400; color: var(--muted); }
 .q-btn:focus-visible, .q-trip:focus-visible, .q-town:focus-visible, .q-step:focus-visible, .q-chip:focus-visible, .q-kiwi:focus-visible, .q-back:focus-visible, .q-cta:focus-visible, .q-again:focus-visible, .q-round:focus-visible { outline: 3px solid var(--kiwi); outline-offset: 2px; }
 /* The "What are you into?" cards: the first quiz's swipe deck */
 .q-deck-head p { margin-bottom: 0; }

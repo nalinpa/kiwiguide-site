@@ -5615,7 +5615,7 @@ test("a trip that ends where it starts is a loop, never 'and back' (owner, 2026-
   p.root.fire("submit", { preventDefault() {} });
   await tick(20);
   assert.equal(step(p), "choice");
-  assert.match(p.html(), /<p class="q-kicker">\d+ trips? fits? a Christchurch loop . 2 days<\/p>/);
+  assert.match(p.html(), /<p class="q-kicker">\d+ trips? for a Christchurch loop . 2 days<\/p>/); // (trip variety: "for", not "fit")
   assert.doesNotMatch(CODE, /" and back"/, "nowhere in the planner");
 });
 
@@ -5646,4 +5646,40 @@ test("V2 fixes 3 and 5, fix rounds 1 and 2: the trip card's photos are fitted to
   // a resize at the top fits it again, its own height put back first, then measured
   p.w.resized();
   assert.deepEqual(p.w.fold.slice(0, 2), ["height ", "measure"]);
+});
+
+// ---- Trip variety (Task 4): the cards say "for", and a card whose trip has days over the driving answer says how many ----
+// Each card as drawn: its trip's key, its photo, its long driving line (undefined: none), and its words from the foot on
+const tripCards = (p) => [...p.html().matchAll(/<button type="button" class="q-trip" data-act="pick" data-val="([^"]*)">(.*?)<\/button>/g)].map((m) => ({
+  key: m[1], img: (m[2].match(/<img src="([^"]*)"/) || [])[1], long: (m[2].match(/<em class="q-trip-long">([^<]*)<\/em>/) || [])[1], end: m[2].slice(m[2].indexOf("<em>")),
+}));
+const kicker = (p) => (p.html().match(/<p class="q-kicker">([^<]*)<\/p>/) || [])[1];
+
+test("trip variety: the kicker says for; a card with days over the driving answer says how many under its foot, a hand-checked one too; a card without has no empty row", async () => {
+  // Christchurch to Queenstown in 4 days: on Some driving only the Deep South's trip has days over it (two), on A little every trip has
+  for (const [drive, want] of [
+    [240, [[HAND, undefined], [BUILT4, undefined], [BUILT4 + "-south", "2 long driving days"]]],
+    [120, [[HAND, "2 long driving days"], [BUILT4, "2 long driving days"], [BUILT4 + "-south", "2 long driving days"]]],
+  ]) {
+    const p = boot({ ...CHRIST_QT(), drive });
+    await p.signIn();
+    await p.go("choice");
+    assert.equal(kicker(p), "3 trips for Christchurch to Queenstown ∙ 4 days", drive + ": the kicker");
+    const cards = tripCards(p);
+    assert.deepEqual(cards.map((c) => [c.key, c.long]), want, drive + ": " + p.html());
+    // the line right after the foot, last on the card; no line, no row
+    for (const c of cards) assert.equal(c.end, "<em>4 days ∙ Ends in Queenstown</em>" + (c.long ? '<em class="q-trip-long">' + c.long + "</em>" : "") + "</span>", drive + ", " + c.key);
+  }
+});
+
+test("trip variety: five cards that share towns each get a photo of their own, and their long driving lines", async () => {
+  // A fortnight's loop from Christchurch on A little driving: the hand-checked trip first, then the built ones by fewest days over it
+  const p = boot(CHCH(14, { drive: 120 }));
+  await p.signIn();
+  await p.go("choice");
+  assert.equal(kicker(p), "5 trips for a Christchurch loop ∙ 14 days");
+  const cards = tripCards(p);
+  assert.deepEqual(cards.map((c) => c.long), ["7 long driving days", "4 long driving days", "4 long driving days", "5 long driving days", "5 long driving days"]);
+  assert.ok(cards.every((c) => c.img), "a photo on every card");
+  assert.equal(new Set(cards.map((c) => c.img)).size, 5, "five different photos: " + cards.map((c) => c.img).join(" "));
 });

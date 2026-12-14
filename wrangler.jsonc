@@ -5,10 +5,11 @@
 {
   "name": "kiwiguide",
   "compatibility_date": "2026-10-01",
-  // Branch previews: `npx wrangler versions upload` prints a private-ish preview URL on
-  // workers.dev. The live site itself stays only on the custom domains below.
+  // Branch previews (version URLs on workers.dev) are off since switch-on day, 2026-12-14. To preview
+  // again, set preview_urls to true and deploy, then `npx wrangler versions upload` prints a preview URL.
+  // The live site itself stays only on the custom domains below.
   "workers_dev": false,
-  "preview_urls": true,
+  "preview_urls": false,
   "main": "src/worker.js",
   "assets": { "directory": "./public", "run_worker_first": ["/go/*", "/plan/apple"] },
   "d1_databases": [
